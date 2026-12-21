@@ -4,8 +4,10 @@ import io
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import smoke_stdio
 
@@ -15,7 +17,7 @@ tools = [{"name": "threads_get_" + suffix,
           "annotations": {"readOnlyHint": True, "idempotentHint": True},
           "inputSchema": {"additionalProperties": False}}
          for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")]
-results = {1: {"protocolVersion": "2025-11-25"}, 2: {"tools": tools},
+results = {1: {"protocolVersion": "2025-11-25", "serverInfo": {"version": "1.0.0"}}, 2: {"tools": tools},
            3: {"isError": True, "structuredContent": {"code": "NOT_AUTHORIZED"}}}
 for line in sys.stdin:
     request = json.loads(line)
@@ -40,9 +42,19 @@ class SmokeShutdownTest(unittest.TestCase):
             return self.child
 
         self.output = io.StringIO()
-        with patch.object(smoke_stdio.subprocess, "Popen", launch), \
+        with TemporaryDirectory() as directory, patch.object(smoke_stdio.subprocess, "Popen", launch), \
                 patch.object(smoke_stdio, "EXIT_TIMEOUT", 1), contextlib.redirect_stdout(self.output):
-            smoke_stdio.run_smoke(Path(__file__))
+            jar = Path(directory) / "fixture.jar"
+            version = "2.0.0" if mode == "mismatch" else "1.0.0"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("META-INF/MANIFEST.MF", f"Implementation-Version: {version}\r\n\r\n")
+            smoke_stdio.run_smoke(jar)
+
+    def test_version_mismatch(self):
+        with self.assertRaisesRegex(AssertionError, "server version differs"):
+            self.run_child("mismatch")
+        self.assertNotIn("PASS:", self.output.getvalue())
+        self.assertIsNotNone(self.child.poll())
 
     def test_clean_exit(self):
         self.run_child("ok")

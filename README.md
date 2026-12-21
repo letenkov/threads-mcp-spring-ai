@@ -7,7 +7,7 @@ One local account, one executable JAR. Six tools read profiles, posts, insights
 and discussions. Enabling writes adds text posts and replies. The server uses
 STDIO and runs without a web server, database or LLM.
 
-**0.1.0-SNAPSHOT** · [Build and live checks](docs/BUILD_STATUS.md) ·
+**0.1.0 · Unreleased** · [Draft release notes](docs/RELEASE_NOTES_0.1.0.md) · [Build and live checks](docs/BUILD_STATUS.md) ·
 [Validation and known limits](docs/M4_2_VERIFICATION.md) ·
 [Проверка MCP на русском](docs/MCP_CHECK.md)
 

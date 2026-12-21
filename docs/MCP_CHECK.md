@@ -39,7 +39,7 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
 В Windows замените `python3` на `py -3`. Скрипт сам запускает и останавливает Java.
-Должно появиться три сообщения `PASS`. В первом запуске `tools/list` содержит ровно
+В каждой строке `Initialize` ожидается `server: 0.1.0`. Версия сервера должна совпадать с Implementation-Version в манифесте JAR. Версия протокола MCP указывается отдельно. Должно появиться три сообщения `PASS`. В первом запуске `tools/list` содержит ровно
 
 ```text
 threads_get_conversation
