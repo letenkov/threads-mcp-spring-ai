@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "threads": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "/absolute/path/to/threads-mcp-spring-ai/target/threads-mcp-spring-ai.jar"
+      ]
+    }
+  }
+}

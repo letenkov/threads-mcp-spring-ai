@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and verify
+        run: ./mvnw -B --no-transfer-progress clean verify
+      - name: Test local launcher with synthetic settings
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Read-only MCP STDIO smoke test
+        run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar

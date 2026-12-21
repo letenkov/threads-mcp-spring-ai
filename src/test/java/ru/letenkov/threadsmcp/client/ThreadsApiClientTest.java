@@ -1,0 +1,151 @@
+package ru.letenkov.threadsmcp.client;
+
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.*;
+
+class ThreadsApiClientTest {
+    static final String BASE = "https://graph.threads.net/v1.0/";
+    static final String TOKEN = "fixture-secret";
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer mock = MockRestServiceServer.bindTo(builder).build();
+    final ThreadsApiClient api = client(TOKEN, "");
+
+    ThreadsApiClient client(String token, String expected) {
+        var props = new ThreadsProperties(token, expected, "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
+        assertFalse(props.toString().contains(TOKEN));
+        return new ThreadsApiClient(props, builder.build());
+    }
+
+    void fixture(String path, String name) {
+        mock.expect(requestTo(BASE + path)).andExpect(header("Authorization", "Bearer " + TOKEN))
+                .andRespond(withSuccess(new ClassPathResource("fixtures/" + name + ".json"), MediaType.APPLICATION_JSON));
+    }
+
+    @Test void profileAndPosts() {
+        String fields = "?fields=id,text,timestamp,permalink,media_type,has_replies";
+        fixture("me?fields=id,username,name,threads_biography,threads_profile_picture_url", "profile");
+        fixture("me/threads" + fields + "&limit=25", "posts");
+        mock.expect(requestTo(BASE + "me/threads" + fields + "&limit=1&after=a%2B%2F%3D"))
+                .andRespond(withSuccess("{\"data\":[],\"paging\":{\"cursors\":{\"after\":\"old\"}}}", MediaType.APPLICATION_JSON));
+        fixture("123" + fields, "post");
+        assertEquals("hello", api.profile().biography());
+        var first = api.threads(null, null);
+        assertEquals("a+/=", first.nextCursor());
+        assertFalse(first.toString().contains(TOKEN));
+        assertNull(api.threads(1, first.nextCursor()).nextCursor());
+        assertEquals(first.items().getFirst(), api.thread("123"));
+        mock.verify();
+    }
+
+    @Test void validation() {
+        assertThrows(IllegalArgumentException.class, () -> client(TOKEN, "me/.."));
+        assertThrows(IllegalArgumentException.class, () -> new ThreadsProperties(TOKEN, "", "v1.0", Duration.ZERO, Duration.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> new ThreadsProperties(TOKEN, "", "../", Duration.ofSeconds(1), Duration.ofSeconds(1)));
+        assertEquals(Code.NOT_AUTHORIZED, assertThrows(Failure.class, () -> client("", "").profile()).problem.code());
+        assertThrows(Failure.class, () -> api.thread("1?url=2"));
+        assertThrows(Failure.class, () -> api.threads(51, null));
+        assertThrows(Failure.class, () -> api.threads(0, null));
+        assertThrows(Failure.class, () -> api.threads(1, "https://example.org"));
+        assertThrows(Failure.class, () -> api.threads(1, "a".repeat(1025)));
+        mock.verify();
+    }
+
+    @Test void wrongAccountStopsBeforeRead() {
+        fixture("me?fields=id,username,name,threads_biography,threads_profile_picture_url", "profile");
+        assertEquals(Code.PERMISSION_DENIED, assertThrows(Failure.class, () -> client(TOKEN, "43").thread("123")).problem.code());
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400,INVALID_ARGUMENT","401,NOT_AUTHORIZED","403,PERMISSION_DENIED","404,NOT_FOUND",
+            "429,RATE_LIMITED","500,UPSTREAM_ERROR","302,UPSTREAM_ERROR","200,UPSTREAM_ERROR"})
+    void errors(int status, Code expected) {
+        mock.expect(anything()).andRespond(withRawStatus(status).header("Retry-After", "9").body(TOKEN));
+        var problem = assertThrows(Failure.class, api::profile).problem;
+        assertEquals(expected, problem.code());
+        assertEquals(status == 429 ? 9 : null, problem.retryAfterSeconds());
+        assertFalse(problem.toString().contains(TOKEN));
+        mock.verify();
+    }
+
+    @Test void graphAndTimeout() {
+        mock.expect(anything()).andRespond(withBadRequest().body(new ClassPathResource("fixtures/token.json")));
+        mock.expect(anything()).andRespond(withException(new HttpTimeoutException(TOKEN)));
+        assertEquals(Code.NOT_AUTHORIZED, assertThrows(Failure.class, api::profile).problem.code());
+        assertEquals(Code.UPSTREAM_TIMEOUT, assertThrows(Failure.class, api::profile).problem.code());
+        mock.verify();
+    }
+
+    @Test void insightRangesAndMissingMetrics() {
+        fixture("me/threads_insights?metric=views,likes,followers_count&since=1726358400&until=1726617600", "account");
+        fixture("123/insights?metric=likes,views", "insights");
+        var account = api.insights("ACCOUNT", null, List.of("views","likes","followers_count"),
+                1726358400L, 1726617600L);
+        assertEquals(1726358400L, account.since());
+        assertEquals(1726617600L, account.until());
+        assertEquals(2, account.items().size());
+        var views = account.items().getFirst();
+        assertEquals("day", views.period());
+        assertEquals("2024-09-16T07:00:00+0000", views.values().getFirst().endTime());
+        assertNull(views.values().getLast().value());
+        assertEquals(0L, account.items().getLast().totalValue());
+        var post = api.insights("POST", "123", List.of("likes","views"), null, null);
+        assertEquals(7L, post.items().getFirst().values().getFirst().value());
+        assertNull(post.items().getLast().values());
+        assertNull(post.items().getLast().totalValue());
+        mock.verify();
+    }
+
+    @Test void invalidMetricsAndTargetsNeverReachApi() {
+        var metrics = List.of("views");
+        assertThrows(Failure.class, () -> api.insights("OTHER", "1", metrics, null, null));
+        assertThrows(Failure.class, () -> api.insights("POST", null, metrics, null, null));
+        assertThrows(Failure.class, () -> api.insights("POST", "1", List.of("followers_count"), null, null));
+        assertThrows(Failure.class, () -> api.insights("POST", "1", metrics, 1726358400L, 1726617600L));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", "1", metrics, null, null));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, List.of(), null, null));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, List.of("views","views"), null, null));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, List.of("views&x"), null, null));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, metrics, 1712991599L, 1726617600L));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, metrics, 1726617600L, 1726358400L));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, metrics, 1726617600L, Long.MAX_VALUE));
+        assertThrows(Failure.class, () -> api.insights("ACCOUNT", null, metrics, 1726617600L, null));
+        mock.verify();
+    }
+
+    @Test void discussions() {
+        String fields = "?fields=id,text,username,timestamp,permalink&limit=50&after=start";
+        fixture("123/replies" + fields, "replies");
+        fixture("123/conversation" + fields, "conversation");
+        var replies = api.replies("123", 50, "start");
+        assertEquals("next1", replies.nextCursor());
+        assertEquals("reader", replies.items().getFirst().username());
+        var conversation = api.conversation("123", 50, "start");
+        assertEquals("next2", conversation.nextCursor());
+        assertEquals("789", conversation.items().getLast().id());
+        mock.verify();
+    }
+
+    @Test void graphQuotaAndEchoedSecret() {
+        mock.expect(anything()).andRespond(withBadRequest().body("{\"error\":{\"code\":613}}"));
+        mock.expect(anything()).andRespond(withSuccess("{\"id\":\"123\",\"text\":\"fixture-secret\"}", MediaType.APPLICATION_JSON));
+        mock.expect(anything()).andRespond(withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON));
+        assertEquals(Code.RATE_LIMITED, assertThrows(Failure.class, api::profile).problem.code());
+        assertEquals(Code.UPSTREAM_ERROR, assertThrows(Failure.class, () -> api.thread("123")).problem.code());
+        assertEquals(Code.UPSTREAM_ERROR, assertThrows(Failure.class, () -> api.replies("123", 1, null)).problem.code());
+        mock.verify();
+    }
+}

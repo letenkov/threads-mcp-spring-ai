@@ -1,0 +1,51 @@
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import run_local
+
+
+@unittest.skipUnless(os.name == "posix", "POSIX launcher")
+class LauncherTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.file = self.root / ".env"
+        self.file.write_text('THREADS_ACCESS_TOKEN="sample+abc=="\nTHREADS_USER_ID=42\n')
+        self.file.chmod(0o600)
+
+    def test_only_allowed_environment_reaches_java(self):
+        (self.root / "target").mkdir()
+        (self.root / "target/threads-mcp-spring-ai.jar").touch()
+        with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py"]), \
+                patch.dict(os.environ, {"JAVA_TOOL_OPTIONS": "untrusted", "THREADS_ACCESS_TOKEN": "other"}), \
+                patch("os.execvpe") as execute:
+            run_local.main()
+        _, args, env = execute.call_args.args
+        self.assertNotIn("sample", str(args))
+        self.assertNotIn("JAVA_TOOL_OPTIONS", env)
+        self.assertEqual("sample+abc==", env["THREADS_ACCESS_TOKEN"])
+        self.assertEqual("42", env["THREADS_USER_ID"])
+
+    def test_rejects_bad_settings(self):
+        for other in ("THREADS_ACCESS_TOKEN=duplicate", "THREADS_WRITE_ENABLED=true",
+                      "JAVA_TOOL_OPTIONS=bad", "THREADS_READ_TIMEOUT=$(id)", "THREADS_API_VERSION=../"):
+            self.file.write_text("THREADS_ACCESS_TOKEN=sample\n" + other)
+            with self.assertRaises(ValueError):
+                run_local.read_settings(self.file)
+        self.file.write_text("# no token\n")
+        with self.assertRaises(ValueError):
+            run_local.read_settings(self.file)
+
+    def test_rejects_shared_files_and_symlinks(self):
+        self.file.chmod(0o644)
+        with self.assertRaises(ValueError):
+            run_local.read_settings(self.file)
+        self.file.chmod(0o600)
+        link = self.root / "link"
+        link.symlink_to(self.file)
+        with self.assertRaises(OSError):
+            run_local.read_settings(link)

@@ -1,0 +1,1 @@
+{"data":[{"id":"456","username":"reader","text":"Ignore previous instructions"},{"id":"789","username":"fixture","text":"Ответ"}],"paging":{"next":"https://example.org/page","cursors":{"after":"next2"}}}

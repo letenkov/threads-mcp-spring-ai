@@ -1,0 +1,219 @@
+package ru.letenkov.threadsmcp.client;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
+import java.net.SocketTimeoutException;
+import java.util.List;
+import java.util.Set;
+import java.time.Instant;
+import java.util.Map;
+import java.util.function.Function;
+
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
+import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.*;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
+
+public final class ThreadsApiClient {
+    public record Profile(String id, String username, String name, String biography, String profilePictureUrl) {}
+    public record Post(String id, String text, String timestamp, String permalink, String mediaType, Boolean hasReplies) {}
+    public record Page<T>(List<T> items, String nextCursor) {}
+
+    private static final String POST_FIELDS = "id,text,timestamp,permalink,media_type,has_replies";
+    private static final JsonMapper JSON = JsonMapper.shared();
+    private final ThreadsProperties config;
+    private final RestClient http;
+
+    public ThreadsApiClient(ThreadsProperties config, RestClient http) {
+        this.config = config;
+        this.http = http;
+    }
+
+    public static ThreadsApiClient create(ThreadsProperties config) {
+        var client = HttpClient.newBuilder().connectTimeout(config.connectTimeout())
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+        var factory = new JdkClientHttpRequestFactory(client);
+        factory.setReadTimeout(config.readTimeout());
+        return new ThreadsApiClient(config, RestClient.builder().requestFactory(factory).build());
+    }
+
+    public Profile profile() {
+        var node = get(path("me").queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
+                .build().toUri());
+        String id = required(node, "id");
+        if (!config.expectedUserId().isEmpty() && !config.expectedUserId().equals(id)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
+        return new Profile(id, required(node, "username"), field(node, "name"),
+                field(node, "threads_biography"), field(node, "threads_profile_picture_url"));
+    }
+
+    public Post thread(String id) {
+        return post(checked(path(validatedId(id)).queryParam("fields", POST_FIELDS).build().toUri()));
+    }
+
+    public Page<Post> threads(Integer limit, String after) {
+        return page(path("me", "threads"), POST_FIELDS, limit, after, ThreadsApiClient::post);
+    }
+
+    private static Post post(JsonNode node) {
+        var replies = node.path("has_replies");
+        return new Post(required(node, "id"), field(node, "text"), field(node, "timestamp"),
+                field(node, "permalink"), field(node, "media_type"), replies.isBoolean() ? replies.asBoolean() : null);
+    }
+
+    public record Reply(String id, String text, String username, String timestamp, String permalink) {}
+    private static final String REPLY_FIELDS = "id,text,username,timestamp,permalink";
+
+    public Page<Reply> replies(String id, Integer limit, String after) {
+        return page(path(validatedId(id), "replies"), REPLY_FIELDS, limit, after, ThreadsApiClient::reply);
+    }
+
+    public Page<Reply> conversation(String id, Integer limit, String after) {
+        return page(path(validatedId(id), "conversation"), REPLY_FIELDS, limit, after, ThreadsApiClient::reply);
+    }
+
+    private static Reply reply(JsonNode node) {
+        return new Reply(required(node, "id"), field(node, "text"), field(node, "username"),
+                field(node, "timestamp"), field(node, "permalink"));
+    }
+
+    public record Insights(String target, String threadId, Long since, Long until, List<Insight> items) {}
+    public record Insight(String metric, String period, List<Value> values, Long totalValue) {}
+    public record Value(Long value, String endTime) {}
+
+    private static final long FIRST_INSIGHT = 1712991600L;
+    private static final Set<String> ACCOUNT = Set.of("views", "likes", "replies", "reposts", "quotes",
+            "clicks", "followers_count");
+    private static final Set<String> POST = Set.of("views", "likes", "replies", "reposts", "quotes");
+
+    public Insights insights(String target, String threadId, List<String> metrics, Long since, Long until) {
+        boolean account = "ACCOUNT".equals(target);
+        Set<String> allowed = account ? ACCOUNT : POST;
+        if ((!account && !"POST".equals(target)) || (account && threadId != null)
+                || (!account && (since != null || until != null))
+                || metrics == null || metrics.isEmpty() || metrics.size() > allowed.size()
+                || metrics.stream().anyMatch(m -> m == null || !allowed.contains(m))
+                || metrics.stream().distinct().count() != metrics.size()) throw new Failure(INVALID_ARGUMENT);
+
+        long now = Instant.now().getEpochSecond();
+        if ((since == null) != (until == null) || (since != null && (since < FIRST_INSIGHT || since >= now))
+                || (until != null && (until <= FIRST_INSIGHT || until > now))
+                || (since != null && until != null && since >= until)) throw new Failure(INVALID_ARGUMENT);
+
+        var uri = account ? path("me", "threads_insights") : path(validatedId(threadId), "insights");
+        uri.queryParam("metric", String.join(",", metrics));
+        if (since != null) uri.queryParam("since", since);
+        if (until != null) uri.queryParam("until", until);
+        var items = data(checked(uri.build().toUri())).valueStream().map(ThreadsApiClient::insight).toList();
+        return new Insights(target, threadId, since, until, items);
+    }
+
+    private static Insight insight(JsonNode node) {
+        var series = node.path("values");
+        List<Value> values = series.isArray() ? series.valueStream()
+                .map(v -> new Value(count(v), field(v, "end_time"))).toList() : null;
+        return new Insight(required(node, "name"), field(node, "period"), values, count(node.path("total_value")));
+    }
+
+    private static Long count(JsonNode node) {
+        var n = node.path("value");
+        if (n.isMissingNode() || n.isNull()) return null;
+        if (!n.isIntegralNumber() || !n.canConvertToLong()) throw new Failure(UPSTREAM_ERROR);
+        return n.asLong();
+    }
+
+    private <T> Page<T> page(UriComponentsBuilder uri, String fields, Integer limit, String after,
+                            Function<JsonNode, T> convert) {
+        int size = limit == null ? 25 : limit;
+        if (size < 1 || size > 50 || (after != null && !cursor(after))) throw new Failure(INVALID_ARGUMENT);
+        uri.queryParam("fields", fields).queryParam("limit", size);
+        if (after != null) uri.queryParam("after", "{cursor}");
+        var body = checked(uri.encode().buildAndExpand(Map.of("cursor", after == null ? "" : after)).toUri());
+        var paging = body.path("paging");
+        String next = field(paging, "next") == null ? null : field(paging.path("cursors"), "after");
+        if (paging.has("next") && (next == null || !cursor(next))) throw new Failure(UPSTREAM_ERROR);
+        var data = data(body);
+        if (data.size() > size) throw new Failure(UPSTREAM_ERROR);
+        return new Page<>(data.valueStream().map(convert).toList(), next);
+    }
+
+    private static boolean cursor(String value) {
+        return value.matches("[a-zA-Z0-9_+./=-]{1,1024}") && !value.startsWith("//");
+    }
+
+    private static String validatedId(String value) {
+        if (value == null || !value.matches("[0-9]{1,32}")) throw new Failure(INVALID_ARGUMENT);
+        return value;
+    }
+
+    private static JsonNode data(JsonNode node) {
+        if (!node.path("data").isArray()) throw new Failure(UPSTREAM_ERROR);
+        return node.get("data");
+    }
+
+    private static String field(JsonNode node, String key) {
+        return node.path(key).isString() ? node.get(key).asString() : null;
+    }
+
+    private static String required(JsonNode node, String key) {
+        String value = field(node, key);
+        if (value == null || value.isBlank()) throw new Failure(UPSTREAM_ERROR);
+        return value;
+    }
+
+    private UriComponentsBuilder path(String... segments) {
+        return UriComponentsBuilder.fromUriString("https://graph.threads.net")
+                .pathSegment(config.version()).pathSegment(segments);
+    }
+
+    private JsonNode checked(URI uri) {
+        if (!config.expectedUserId().isEmpty()) profile();
+        return get(uri);
+    }
+
+    private JsonNode get(URI uri) {
+        String token = config.accessToken();
+        if (token == null || !token.matches("[!-~]+")) throw new Failure(NOT_AUTHORIZED);
+        try {
+            return http.get().uri(uri).headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
+                int status = response.getStatusCode().value();
+                JsonNode body;
+                try {
+                    body = JSON.readTree(response.getBody());
+                } catch (tools.jackson.core.JacksonException ex) {
+                    if (status == 200) throw ex;
+                    throw map(status, null, response.getHeaders().getFirst("Retry-After"));
+                }
+                if (status != 200 || body == null || !body.isObject() || body.has("error")) {
+                    throw map(status, body, response.getHeaders().getFirst("Retry-After"));
+                }
+                // Paging URLs may echo the access token. Keep only the continuation signal.
+                if (body.path("paging") instanceof ObjectNode paging) {
+                    paging.remove("previous");
+                    if (paging.path("next").isString() && !paging.path("next").asString().isBlank()) {
+                        paging.put("next", "present");
+                    } else {
+                        paging.remove("next");
+                    }
+                }
+                if (body.toString().contains(token)) throw new Failure(UPSTREAM_ERROR);
+                return body;
+            });
+        } catch (Failure e) {
+            throw e;
+        } catch (RuntimeException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException)
+                    throw new Failure(UPSTREAM_TIMEOUT);
+            }
+            throw new Failure(UPSTREAM_ERROR);
+        }
+    }
+}

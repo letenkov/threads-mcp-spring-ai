@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: threads-mcp-spring-ai
+  main:
+    web-application-type: none
+    banner-mode: 'off'
+    log-startup-info: false
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: threads-mcp-spring-ai
+        version: 0.1.0-SNAPSHOT
+        type: SYNC
+        stdio: true
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+        annotation-scanner:
+          enabled: true
+
+threads:
+  api:
+    version: ${THREADS_API_VERSION:v1.0}
+    access-token: ${THREADS_ACCESS_TOKEN:}
+    expected-user-id: ${THREADS_USER_ID:}
+    connect-timeout: ${THREADS_CONNECT_TIMEOUT:5s}
+    read-timeout: ${THREADS_READ_TIMEOUT:30s}
+  write-enabled: ${THREADS_WRITE_ENABLED:false}
+  bootstrap:
+    smoke-enabled: false

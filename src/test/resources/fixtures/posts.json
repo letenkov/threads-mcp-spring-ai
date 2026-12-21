@@ -1,0 +1,1 @@
+{"data":[{"id":"123","text":"Привет","media_type":"TEXT_POST","has_replies":true}],"paging":{"cursors":{"after":"a+/="},"next":"https://example.org/?access_token=fixture-secret"}}
