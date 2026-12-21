@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 0.1.0-SNAPSHOT
+- Confirmed discovery of all six read tools in Codex CLI via the local launcher.
 - Verified all six read tools against Meta over STDIO, including pagination and both insight targets.
 - Added an opt-in POSIX launcher for private read-only .env settings and tests with synthetic values.
 - Added a Russian guide to Meta developer registration, Threads tester invitations and read-only user tokens.
