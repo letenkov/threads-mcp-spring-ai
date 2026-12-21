@@ -6,9 +6,9 @@ import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 
 final class ToolResults {
-    static CallToolResult call(Supplier<?> read) {
+    static CallToolResult call(Supplier<?> operation) {
         try {
-            return result(read.get(), false);
+            return result(operation.get(), false);
         } catch (Failure failure) {
             return result(failure.problem, true);
         }

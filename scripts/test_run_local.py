@@ -30,8 +30,15 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual("sample+abc==", env["THREADS_ACCESS_TOKEN"])
         self.assertEqual("42", env["THREADS_USER_ID"])
 
+    def test_explicit_write_mode_only(self):
+        with patch.dict(os.environ, {"THREADS_WRITE_ENABLED": "true"}):
+            self.assertNotIn("THREADS_WRITE_ENABLED", run_local.read_settings(self.file))
+        with self.file.open("a") as file:
+            file.write("THREADS_WRITE_ENABLED=true\n")
+        self.assertEqual("true", run_local.read_settings(self.file)["THREADS_WRITE_ENABLED"])
+
     def test_rejects_bad_settings(self):
-        for other in ("THREADS_ACCESS_TOKEN=duplicate", "THREADS_WRITE_ENABLED=true",
+        for other in ("THREADS_ACCESS_TOKEN=duplicate", "THREADS_WRITE_ENABLED=yes",
                       "JAVA_TOOL_OPTIONS=bad", "THREADS_READ_TIMEOUT=$(id)", "THREADS_API_VERSION=../"):
             self.file.write_text("THREADS_ACCESS_TOKEN=sample\n" + other)
             with self.assertRaises(ValueError):

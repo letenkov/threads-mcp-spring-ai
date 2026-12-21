@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 0.1.0-SNAPSHOT
+- M3 adds opt-in text posts and replies, a container readiness check and non-retryable write errors. Verified one approved live post and one reply through the API.
 - Confirmed discovery of all six read tools in Codex CLI via the local launcher.
 - Verified all six read tools against Meta over STDIO, including pagination and both insight targets.
 - Added an opt-in POSIX launcher for private read-only .env settings and tests with synthetic values.

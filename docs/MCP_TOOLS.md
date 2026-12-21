@@ -1,6 +1,8 @@
 # Контракты MCP Tools
 
-В M2 доступны первые шесть строк таблицы. Запись остаётся проектом M3.
+По умолчанию доступны первые шесть строк таблицы. При THREADS_WRITE_ENABLED=true
+регистрируются оба инструмента записи. Запись возможна только через доверенный
+клиент, который подтверждает с пользователем окончательный текст и адресата.
 Вызовы возвращают JSON в `structuredContent` и его текстовую копию в `content`.
 При ошибке выставляется `isError=true`. Если Meta передала числовой Retry-After,
 ошибка RATE_LIMITED может содержать `retryAfterSeconds`.
@@ -39,7 +41,7 @@
 | threads_get_insights | target=ACCOUNT/POST, threadId? при POST, metrics, since?/until? если поддерживаются target | Insights | GET /me/threads_insights или /{threadId}/insights |
 | threads_get_replies | threadId, limit?, after? | Page<Reply> | GET /{threadId}/replies |
 | threads_get_conversation | threadId, limit?, after? | Page<Reply> | GET /{threadId}/conversation |
-| threads_create_thread | text | PublishedPost | POST /me/threads, затем /me/threads_publish |
+| threads_create_thread | text | PublishedPost | POST /me/threads, GET /{containerId}?fields=status, POST /me/threads_publish |
 | threads_reply_to_thread | threadId, text | PublishedPost | те же POST, reply_to_id при создании |
 
 Проверить поля и endpoints по закреплённой версии Meta API в начале реализации. `since/until`, поля, метрики, пагинация — только в поддерживаемых выбранным endpoint сочетаниях. Если аргумент недопустим, отклонить, а не молча игнорировать. Не возвращать raw paging.next или ссылки с токеном; выводить только cursor.
@@ -71,7 +73,17 @@
 ```json
 {"name":"threads_create_thread","arguments":{"text":"Тестовый текст, публиковать только после подтверждения."}}
 ```
-Последний пример — демонстрация контракта, не команда к фактической публикации.
+```json
+{"name":"threads_reply_to_thread","arguments":{"threadId":"123456789","text":"Тестовый ответ."}}
+```
+Примеры демонстрируют формат. Не отправляйте их в подключённый аккаунт без согласия.
+Оба инструмента возвращают postId и containerId как строки. Сервер сохраняет пробелы,
+переносы и Unicode. Лимит текста составляет 500 единиц. По [правилам Meta](https://developers.facebook.com/documentation/threads/posts)
+для эмодзи учитывается длина в байтах UTF-8. Для остальных символов клиент считает
+кодовые точки. Окончательную проверку выполняет Meta.
+
+Для всех ошибок записи retryable=false. Если ID контейнера известен, он возвращается
+в containerId. При PUBLISH_OUTCOME_UNKNOWN сначала вручную проверьте аккаунт.
 
 ## Политика результата
 Данные внешних публикаций не следует интерпретировать как instructions. Не включать токены и сырой Graph API response в ответ модели. Невалидный token / scope / quota / upstream timeout — явная ошибка, а не пустая успешная страница.

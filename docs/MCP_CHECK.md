@@ -27,8 +27,8 @@ javac -version
 
 В Windows PowerShell используйте `.\mvnw.cmd -B --no-transfer-progress clean verify`.
 Сборка должна завершиться сообщением `BUILD SUCCESS`. JAR появится в
-`target/threads-mcp-spring-ai.jar`. В M2 выполняются 18 тестов, включая
-вызовы всех шести инструментов в дочернем процессе с тестовыми ответами.
+`target/threads-mcp-spring-ai.jar`. В M3 выполняются 45 тестов, включая
+вызовы всех восьми инструментов в дочернем процессе с тестовыми ответами.
 [Примеры результатов](BUILD_STATUS.md) можно сверить с файлами в `target/surefire-reports/`.
 
 ## 2. Проверить готовый JAR без токена
@@ -38,7 +38,7 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
 В Windows замените `python3` на `py -3`. Скрипт сам запускает и останавливает Java.
-Должно появиться два сообщения `PASS`. В первом запуске `tools/list` содержит ровно
+Должно появиться три сообщения `PASS`. В первом запуске `tools/list` содержит ровно
 
 ```text
 threads_get_conversation
@@ -50,7 +50,10 @@ threads_get_threads
 ```
 
 Во втором запуске добавляется диагностический `threads_bootstrap_ping`, который возвращает
-`pong`. Скрипт исключает токен из окружения сервера, даже если он задан в терминале.
+`pong`. В третьем запуске включён тестовый режим записи. В списке восемь
+инструментов, включая `threads_create_thread` и `threads_reply_to_thread`.
+При этом скрипт вызывает только профиль без токена. Реальной записи нет.
+Скрипт исключает токен из окружения сервера, даже если он задан в терминале.
 Сообщения Java в stderr допустимы. В stdout сервера разрешён только протокол MCP.
 
 ## 3. Проверить через MCP Inspector
@@ -190,3 +193,15 @@ args = ["-I", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/scripts/run_lo
 | PERMISSION_DENIED | Сверьте ID аккаунта, роли приложения и выданные разрешения. |
 | RATE_LIMITED | Выдержите указанную паузу retryAfterSeconds, если она есть. |
 | UPSTREAM_TIMEOUT или UPSTREAM_ERROR | Проверьте сеть и доступность API. При передаче отчёта исключите токен, ссылки с параметрами и сырые ответы. |
+
+## 6. Проверить запись на фикстурах
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=PublishingServiceTest,StdioTest test
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+Эти проверки не требуют изменений рабочего .env. В тестовом процессе оба инструмента
+возвращают синтетические postId и containerId. При имитации тайм-аута после отправки
+возвращается PUBLISH_OUTCOME_UNKNOWN с containerId и retryable=false.
+Для реальной операции нужно [отдельное подтверждение](THREADS_API_AND_SECURITY.md#публикация).

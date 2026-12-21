@@ -5,6 +5,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
+import java.net.http.HttpTimeoutException;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import ru.letenkov.threadsmcp.ThreadsMcpApplication;
@@ -27,6 +29,19 @@ public class FixtureServer {
                     .andRespond(withSuccess(new ClassPathResource("fixtures/" + file + ".json"), MediaType.APPLICATION_JSON));
         }
         mock.expect(anything()).andRespond(withBadRequest().body(new ClassPathResource("fixtures/token.json")));
+        for (String parent : new String[]{"", "&reply_to_id=123"}) {
+            mock.expect(method(HttpMethod.POST)).andExpect(content().string("media_type=TEXT&text=test" + parent))
+                    .andRespond(withSuccess(new ClassPathResource("fixtures/container.json"), MediaType.APPLICATION_JSON));
+            mock.expect(method(HttpMethod.GET))
+                    .andRespond(withSuccess(new ClassPathResource("fixtures/ready.json"), MediaType.APPLICATION_JSON));
+            mock.expect(method(HttpMethod.POST)).andExpect(content().string("creation_id=7001"))
+                    .andRespond(withSuccess(new ClassPathResource("fixtures/published.json"), MediaType.APPLICATION_JSON));
+        }
+        mock.expect(method(HttpMethod.POST))
+                .andRespond(withSuccess(new ClassPathResource("fixtures/container.json"), MediaType.APPLICATION_JSON));
+        mock.expect(method(HttpMethod.GET))
+                .andRespond(withSuccess(new ClassPathResource("fixtures/ready.json"), MediaType.APPLICATION_JSON));
+        mock.expect(method(HttpMethod.POST)).andRespond(withException(new HttpTimeoutException("fixture-secret")));
         return new ThreadsApiClient(properties, builder.build());
     }
 }
