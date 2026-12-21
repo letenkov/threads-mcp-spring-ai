@@ -11,7 +11,7 @@ M0–M2 реализованы локально. Ограничения сбор
 | M4 — Release | T15 README, env example, примеры клиентского конфига; T16 GitHub Actions, smoke test, исключение секретов; T17 review всех требований, CHANGELOG, tag после подтверждения | Release candidate accepted; артефакт JAR собирается, документированы ограничения и результаты тестирования |
 
 ## Рабочие задачи для GitHub Issues
-- [ ] T01 Scope and repository naming
+- [x] T01 Scope, repository name and [MIT license](../LICENSE)
 - [ ] T02 Resolve dependencies and Threads API contract
 - [x] T03 Bootstrap local MCP server
 - [x] T04 Configuration and secrets

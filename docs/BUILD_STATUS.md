@@ -219,3 +219,7 @@ SHA-256 совпал с M4.5. Проверка файла threads-mcp-spring-ai.
 Вызов threads_get_profile без токена вернул NOT_AUTHORIZED (код выхода 5).
 Новых обращений к Meta и публикаций в Threads не было.
 Streamable HTTP запланирован для v0.2.0.
+
+Владелец подтвердил [лицензию MIT](../LICENSE) и строку
+`Copyright (c) 2026 Evgeny Letenkov`. Визуальная сверка поста и ответа
+в Threads остаётся открытой.

@@ -2,6 +2,8 @@
 
 **Draft for review · Unreleased**
 
+[MIT License](../LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
+
 Connect a local MCP client to one Threads account. The server runs as a
 Java 21 process over STDIO. It needs no database, web server or model credentials.
 

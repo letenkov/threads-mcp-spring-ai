@@ -6,6 +6,7 @@
 
 ### Distribution
 
+- Licensed under the [MIT License](LICENSE).
 - The executable Java 21 JAR uses STDIO. [Verification instructions](docs/RELEASE_NOTES_0.1.0.md#verify-the-executable-jar) cover the companion SHA-256 file.
 
 ### Added
