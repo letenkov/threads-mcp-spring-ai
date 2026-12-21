@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added [English and Russian guides](docs/README.md) for Meta setup, clients, Inspector, all eight tools, publishing, limits and troubleshooting.
 - Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md) and a credential-free MCP Inspector walkthrough for the downloaded JAR.
 
 ## 0.1.0 — 2026-12-21

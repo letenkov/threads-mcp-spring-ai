@@ -41,7 +41,7 @@ This verifies the local connection. It does not check your Meta permissions.
 
 ## 4. Read your own profile
 
-Switch to a [client configured for your account](../../README.md#connect-your-account).
+Switch to a [Inspector with a private token](mcp-inspector.md) or [a configured client](clients.md).
 The test commands above always clear the token. Never paste a token into a command.
 Call `threads_get_profile` with `{}`. Verify the returned `id` and `username` before reading posts.
 
@@ -54,4 +54,4 @@ Call `threads_get_profile` with `{}`. Verify the returned `id` and `username` be
 | npx is unavailable | Check Node.js and npm installation or use the [direct client config](installation.md#connect-a-client) |
 | The real profile still returns NOT_AUTHORIZED | Check expiry and the server process environment. A direct JAR ignores .env |
 
-[More diagnostics in Russian](../MCP_CHECK.md#диагностика) · [Documentation](../README.md)
+[More diagnostics](troubleshooting.md) · [Documentation](../README.md)

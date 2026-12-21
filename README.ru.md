@@ -40,6 +40,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 | Опубликовать текстовый пост | `threads_create_thread` | Запись по выбору |
 | Ответить на пост или комментарий | `threads_reply_to_thread` | Запись по выбору |
 
+[Справочник инструментов и примеры ответов](docs/ru/tools.md) · [Ограничения](docs/ru/limitations.md)
+
 ## Какие клиенты подходят
 
 ```mermaid
@@ -50,15 +52,15 @@ flowchart LR
 
 | Клиент | v0.1.0 |
 |---|---|
-| MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/MCP_CHECK.md#3-проверить-через-mcp-inspector) |
+| MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
 | Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
 | ChatGPT | Прямого подключения в v0.1.0 нет. Streamable HTTP [в плане v0.2.0](docs/IMPLEMENTATION_PLAN.md) |
 
 ## Как подключить аккаунт
 
-1. [Получите пользовательский токен Threads](docs/META_SETUP.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`.
-2. В [настройках клиента](examples) укажите абсолютный путь к проверенному JAR. Передайте `THREADS_ACCESS_TOKEN` через окружение процесса сервера. Не сохраняйте токен в JSON, TOML, чате или Git. При прямом запуске JAR игнорирует `.env`. Его читает только [локальный загрузчик](docs/ru/installation.md#как-использовать-env).
+1. [Получите пользовательский токен Threads](docs/ru/meta-setup.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`.
+2. В [настройках клиента](docs/ru/clients.md) укажите абсолютный путь к проверенному JAR. Передайте `THREADS_ACCESS_TOKEN` через окружение процесса сервера. Не сохраняйте токен в JSON, TOML, чате или Git. При прямом запуске JAR игнорирует `.env`. Его читает только [локальный загрузчик](docs/ru/configuration.md#как-использовать-env).
 3. Перезапустите клиент. Вызовите `threads_get_profile` с аргументами `{}` и сверьте имя пользователя. Для дальнейших проверок укажите числовой ID профиля в `THREADS_USER_ID`. После смены настроек перезапускайте сервер.
 4. Чтобы получить пять постов, выберите `threads_get_threads` и передайте аргументы.
 
@@ -76,7 +78,7 @@ flowchart LR
 
 Для постов нужно право `threads_content_publish`, для ответов дополнительно `threads_manage_replies`.
 Только после проверки условий включите `THREADS_WRITE_ENABLED=true` и перезапустите сервер.
-После работы верните `false` и снова перезапустите. [Порядок публикации и ошибки](docs/THREADS_API_AND_SECURITY.md#публикация).
+После работы верните `false` и снова перезапустите. [Порядок публикации и ошибки](docs/ru/publishing.md).
 
 - Один аккаунт на процесс. Только локальный STDIO. Нет HTTP-сервера, базы данных и встроенной LLM.
 - Только текст до 500 единиц. Эмодзи могут занимать несколько единиц. Загрузка медиа и отложенные публикации не поддерживаются.
@@ -84,7 +86,7 @@ flowchart LR
 
 ## Помощь и разработка
 
-[Диагностика](docs/ru/getting-started.md#диагностика) · [Сборка и тесты](docs/development/building.md) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/letenkov/threads-mcp-spring-ai/issues)
+[Частые вопросы](docs/ru/faq.md) · [Диагностика](docs/ru/troubleshooting.md) · [Сборка и тесты](docs/development/building.md) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/letenkov/threads-mcp-spring-ai/issues)
 
 Перед отправкой диагностики уберите токены, личные данные и исходные ответы API.
 

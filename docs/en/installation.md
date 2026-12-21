@@ -47,7 +47,7 @@ the hash in the checksum file, ignoring letter case. Windows has not been tested
 
 ## Connect a client
 
-Continue to [MCP Inspector](getting-started.md), or copy the [JSON](../../examples/mcp-client.example.json)
+Continue to [MCP Inspector](mcp-inspector.md), or copy the [JSON](../../examples/mcp-client.example.json)
 or [Codex TOML](../../examples/codex.example.toml) settings into your client.
 Replace the entire JAR path, including the example `target/` directory, with your file's
 absolute path. Keep the arguments separate. The client starts Java and talks to it over
@@ -55,31 +55,4 @@ standard input and output. There is no URL or listening port.
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.1.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.1.0.zip).
-Extract them, create `target/` at the project root and place the verified JAR there.
-In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
-
-```bash
-if [ ! -e .env ] && [ ! -L .env ]; then
-  (umask 077 && cp -n .env.example .env)
-fi
-[ -f .env ] && [ ! -L .env ] && chmod 600 .env
-```
-
-Use a regular file owned by you, never a symlink. Enter a Threads user token in a
-local editor and leave writing disabled. The [launcher](../../scripts/run_local.py)
-requires a nonempty token. Select the [POSIX client settings](../../examples/codex-posix.example.toml)
-and restart. For a credential-free test, use the direct JAR instead.
-
-## Server settings
-
-| Variable | Meaning |
-|---|---|
-| `THREADS_ACCESS_TOKEN` | User token for live calls. Required by the optional launcher |
-| `THREADS_USER_ID` | Optional expected profile ID, 1–32 digits |
-| `THREADS_API_VERSION` | Only `v1.0` |
-| `THREADS_WRITE_ENABLED` | Defaults to `false`. Read [the safeguards](../../README.md#publishing-and-limits) before enabling writes |
-| `THREADS_CONNECT_TIMEOUT` | Connect timeout per request, default `5s` |
-| `THREADS_READ_TIMEOUT` | Read timeout per request, default `30s` |
-
-Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
+Follow the [launcher setup](configuration.md#use-a-private-env-file) for macOS/Linux. See [server settings](configuration.md#server-settings) for all six variables.

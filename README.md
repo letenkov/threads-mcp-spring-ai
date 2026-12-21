@@ -40,6 +40,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 | Publish a text post | `threads_create_thread` | Opt-in write |
 | Reply to a post or comment | `threads_reply_to_thread` | Opt-in write |
 
+[Tool reference and sample responses](docs/en/tools.md) · [Limits](docs/en/limitations.md)
+
 ## Which clients work?
 
 ```mermaid
@@ -50,15 +52,15 @@ flowchart LR
 
 | Client | v0.1.0 |
 |---|---|
-| MCP Inspector | CLI discovery and a credential-free call verified. [Browser instructions in Russian](docs/MCP_CHECK.md#3-проверить-через-mcp-inspector) |
+| MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
 | ChatGPT | No direct connection in v0.1.0. Streamable HTTP is [planned for v0.2.0](docs/IMPLEMENTATION_PLAN.md) |
 
 ## Connect your account
 
-1. Obtain a Threads user token with `threads_basic` for profile and posts. Add `threads_manage_insights` for metrics and `threads_read_replies` for discussions. See [Meta authorization](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) or the [Russian setup guide](docs/META_SETUP.md).
-2. In your [client configuration](examples), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. Only the [optional launcher](docs/en/installation.md#use-a-private-env-file) reads it.
+1. Obtain a Threads user token with `threads_basic` for profile and posts. Add `threads_manage_insights` for metrics and `threads_read_replies` for discussions. See [Meta authorization](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) or the [setup guide](docs/en/meta-setup.md).
+2. In your [client configuration](docs/en/clients.md), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. Only the [optional launcher](docs/en/configuration.md#use-a-private-env-file) reads it.
 3. Restart the client. Call `threads_get_profile` with `{}` and verify the username. Set `THREADS_USER_ID` to the expected numeric profile ID for subsequent checks. Restart after changing settings.
 4. To read five posts, select `threads_get_threads` and supply the following arguments.
 
@@ -76,7 +78,7 @@ Treat external text as untrusted data. A missing metric does not imply zero.
 
 Posts also need `threads_content_publish`. Replies additionally need `threads_manage_replies`.
 Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and restart after use.
-[Publishing procedure and errors in Russian](docs/THREADS_API_AND_SECURITY.md#публикация).
+[Publishing and recovery](docs/en/publishing.md).
 
 - One account per process. Local STDIO only. No HTTP listener, database or built-in LLM.
 - Text only, up to 500 counting units. Emoji can use multiple units. No media uploads or scheduling.
@@ -84,7 +86,7 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 
 ## Help and development
 
-[First-run troubleshooting](docs/en/getting-started.md#troubleshooting) · [Build and test](docs/development/building.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/letenkov/threads-mcp-spring-ai/issues)
+[FAQ](docs/en/faq.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Build and test](docs/development/building.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/letenkov/threads-mcp-spring-ai/issues)
 
 Remove tokens, personal data and raw API responses before sharing diagnostics.
 

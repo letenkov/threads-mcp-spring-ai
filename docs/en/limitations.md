@@ -1,0 +1,24 @@
+# Capabilities and limits
+
+[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.1.0
+
+| Area | Behavior in v0.1.0 |
+|---|---|
+| Transport | Local STDIO. The server starts with the client. No remote HTTP endpoint or direct ChatGPT connection |
+| Identity | One user token per process. No built-in OAuth callback, renewal or account switch |
+| Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. No general search or mentions feed |
+| Write access | Two opt-in text tools. No uploads, scheduling, editing or deletion. No server approval UI or durable duplicate protection |
+| Pagination | Default 25, maximum 50 per page. No automatic page traversal. `after` accepts 1–1024 ASCII letters, digits or `_+./=-`, excluding a leading `//` |
+| Insights | Separate account and post targets. Only account requests accept a time range. No estimates, demographic breakdown or stored history |
+| Timeouts | Per HTTP request, 5 s connect and 30 s read by default. A single tool call may make several requests |
+| Platform checks | Tested locally on macOS and in Linux CI. Windows and interactive write approval in Codex remain unverified |
+
+## Text length
+
+The service rejects blank text and counts up to 500 units. It counts emoji clusters by UTF-8 bytes and other text by Unicode code points. A single visible emoji can consume several units. Whitespace and line breaks are preserved. Meta makes the final decision. See [publishing](publishing.md).
+
+## Reading data
+
+The server limits each page, not the total number you may request. Stop when `nextCursor` is null. Do not assume a quota size from the page limit. Availability depends on Meta, the account and the token. Treat `null`, an omitted metric and a measured zero as different results. See [tool examples](tools.md) and [rate limits](troubleshooting.md).
+
+[Version roadmap](../IMPLEMENTATION_PLAN.md) · [Verification history](../BUILD_STATUS.md)
