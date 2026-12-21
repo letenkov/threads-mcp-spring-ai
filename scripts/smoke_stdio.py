@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Dependency-free local JSON-RPC smoke test. Never calls Meta."""
+from email.parser import BytesHeaderParser
 from pathlib import Path
+from zipfile import ZipFile
 import json
 import os
 import queue
@@ -16,6 +18,11 @@ EXIT_TIMEOUT = 5
 def run_smoke(jar: Path, ping=False, writes=False) -> None:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
+    with ZipFile(jar) as archive:
+        manifest = BytesHeaderParser().parsebytes(archive.read("META-INF/MANIFEST.MF"))
+    version = manifest.get("Implementation-Version")
+    if not version:
+        raise AssertionError("Missing JAR implementation version")
     messages = queue.Queue()
     child = subprocess.Popen(
         ["java", "-jar", str(jar.resolve()), "--spring.config.location=classpath:/application.yml"] + (["--threads.bootstrap.smoke-enabled=true"] if ping else []),
@@ -83,7 +90,9 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
         })
         if not initialize.get("protocolVersion"):
             raise AssertionError("Missing negotiated protocol version")
-        print("Initialize:", initialize["protocolVersion"])
+        if initialize.get("serverInfo", {}).get("version") != version:
+            raise AssertionError("MCP server version differs from JAR implementation version")
+        print("Initialize:", initialize["protocolVersion"], "server:", version)
         send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         listing = call(2, "tools/list", {})
         names = {tool["name"] for tool in listing.get("tools", [])}
