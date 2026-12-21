@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an opt-in [Streamable HTTP profile](docs/en/streamable-http.md) for a single owner with JWT authorization, OAuth resource metadata, Origin checks and six read tools. STDIO remains the default. See the [v0.2.0 verification plan](docs/development/v0.2.0-plan.md).
+
 - Linked each tool in both READMEs to its request and response examples and clarified that writes are disabled by default.
 - Added [developer guides](docs/development/architecture.md), contribution and security policies, and GitHub templates. Preserved milestone reports in the [archive](docs/archive/README.md).
 - Added [English and Russian guides](docs/README.md) for Meta setup, clients, Inspector, all eight tools, publishing, limits and troubleshooting.

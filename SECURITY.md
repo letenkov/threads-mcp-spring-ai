@@ -22,7 +22,10 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-This repository ships a single-account local STDIO server. Security-sensitive
+Release v0.1.0 ships a single-account local STDIO server. For the optional
+[HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
+or proxy issues privately. Revoke affected OAuth credentials at their issuer.
+Security-sensitive
 changes include token handling, logging, unintended writes, target validation
 and unexpected outbound requests. Identify the exact release or commit in a report.
 See [published versions](https://github.com/letenkov/threads-mcp-spring-ai/releases)

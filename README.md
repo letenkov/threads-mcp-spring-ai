@@ -2,6 +2,9 @@
 
 English · [Русский](README.ru.md)
 
+**From source · v0.2.0-SNAPSHOT** — [Test Streamable HTTP](docs/en/streamable-http.md).
+The optional HTTP profile requires OAuth and supports reads only. The v0.1.0 download uses STDIO.
+
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/release-v0.1.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
@@ -55,7 +58,7 @@ flowchart LR
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT | No direct connection in v0.1.0. Streamable HTTP is [planned for v0.2.0](docs/roadmap.md) |
+| ChatGPT | No direct connection in v0.1.0. [HTTP development status](docs/roadmap.md) |
 
 ## Connect your account
 

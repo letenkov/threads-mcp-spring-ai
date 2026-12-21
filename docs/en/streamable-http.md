@@ -1,0 +1,67 @@
+# Streamable HTTP · v0.2.0-SNAPSHOT
+
+[Documentation](../README.md) · [Русский](../ru/streamable-http.md)
+
+Build from this checkout with JDK 21. The published v0.1.0 JAR only supports STDIO.
+HTTP exposes the six [read tools](tools.md) for a single owner. Live ChatGPT
+compatibility still requires verification.
+
+## Test without accounts
+
+Run in Bash from the repository root. No tokens, identity provider or Meta calls are required.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=HttpTransportTest clean test
+```
+
+Expect three passing tests. The test starts Tomcat on a temporary loopback port,
+uses locally signed test JWTs, lists tools, reads a fixture profile and closes
+the sessions. It checks access denials and configuration errors.
+
+## Start the server
+
+[Build the JAR](../development/building.md). Replace all example values below.
+Use an OAuth provider supporting the [ChatGPT authorization flow](https://developers.openai.com/plugins/build/auth)
+and RS256 JWT access tokens. The provider handles sign-in and client registration.
+Set the exact issuer, its public JWKS URL, the public MCP URL as audience and the
+owner's stable subject. Require the scope `threads.read` and an expiration time.
+These credentials are separate from the [Threads user token](meta-setup.md).
+Supply `THREADS_ACCESS_TOKEN` through the server environment for actual reads.
+Never send it to the MCP client. The JAR ignores .env.
+
+```bash
+export THREADS_HTTP_ISSUER=https://issuer.example.org
+export THREADS_HTTP_JWKS=https://issuer.example.org/keys
+export THREADS_HTTP_RESOURCE=https://mcp.example.org/mcp
+export THREADS_HTTP_SUBJECT=example-owner
+export THREADS_WRITE_ENABLED=false
+java -jar target/threads-mcp-spring-ai.jar --spring.profiles.active=streamable-http
+```
+
+In another terminal, check the metadata and the authentication challenge.
+
+```bash
+curl -i http://127.0.0.1:8080/.well-known/oauth-protected-resource/mcp
+curl -i http://127.0.0.1:8080/mcp
+```
+
+Expect HTTP 200 with the public resource URL, then 401 with `WWW-Authenticate`.
+An invalid token returns 401. A different owner, missing scope or disallowed
+Origin returns 403. Without `THREADS_HTTP_ORIGIN`, only requests with no Origin
+are accepted. Set one exact HTTPS origin without a trailing slash if needed.
+Authentication remains mandatory on /mcp. Writes and bootstrap ping prevent HTTP startup.
+
+## Connect a client
+
+1. Place an HTTPS reverse proxy on the same host. Forward /mcp and the metadata
+   path above to 127.0.0.1:8080. Keep Authorization, Origin, MCP headers and SSE
+   streams intact. Disable response buffering, limit body size and request rate,
+   and keep tokens, session IDs and bodies out of logs. Do not expose the HTTP port.
+2. Use Inspector with Streamable HTTP and the public resource URL. Authenticate
+   with the OAuth provider. Check six tools and verify the profile before sharing data.
+3. Follow [Connect to ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt)
+   if your workspace permits it. Use the same HTTPS URL and OAuth. Results are sent
+   to ChatGPT. Never paste secrets into chat. Reinitialize after a session expires
+   (15 minutes idle, up to 32 sessions per process). Keep one server instance.
+4. To stop, disable the proxy route and stop the process. Start without the profile
+   to return to STDIO. Clear any active Spring profile in the environment first.

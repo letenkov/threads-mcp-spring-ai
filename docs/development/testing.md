@@ -8,6 +8,9 @@ the wrapper distribution and dependencies.
 
 ## Local verification
 
+The [HTTP integration test](../en/streamable-http.md) needs an ephemeral port on
+`127.0.0.1`. It generates temporary signing keys and uses a mock Threads client.
+
 ```bash
 ./mvnw -B --no-transfer-progress clean verify
 python3 -m unittest discover -s scripts -p 'test_*.py'
