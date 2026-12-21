@@ -2,6 +2,8 @@
 
 [Documentation](../README.md) · [Русский](../ru/streamable-http.md)
 
+[Deploy behind an HTTPS proxy](http-deployment.md) · [Review findings in Russian](../development/v0.2.0-review.md)
+
 Build from this checkout with JDK 21. The published v0.1.0 JAR only supports STDIO.
 HTTP exposes the six [read tools](tools.md) for a single owner. Live ChatGPT
 compatibility still requires verification.
@@ -14,7 +16,7 @@ Run in Bash from the repository root. No tokens, identity provider or Meta calls
 ./mvnw -B --no-transfer-progress -Dtest=HttpTransportTest clean test
 ```
 
-Expect three passing tests. The test starts Tomcat on a temporary loopback port,
+Expect four passing tests. The suite starts Tomcat on a temporary loopback port,
 uses locally signed test JWTs, lists tools, reads a fixture profile and closes
 the sessions. It checks access denials and configuration errors.
 

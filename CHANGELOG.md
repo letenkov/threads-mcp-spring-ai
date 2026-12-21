@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject invalid, unsupported or repeated MCP protocol version headers with HTTP 400 after authorization. Added regression tests for session isolation, expiry and reconnection.
+- Added [deployment steps](docs/en/http-deployment.md) and [transport review results](docs/development/v0.2.0-review.md).
 - Added an opt-in [Streamable HTTP profile](docs/en/streamable-http.md) for a single owner with JWT authorization, OAuth resource metadata, Origin checks and six read tools. STDIO remains the default. See the [v0.2.0 verification plan](docs/development/v0.2.0-plan.md).
 
 - Linked each tool in both READMEs to its request and response examples and clarified that writes are disabled by default.

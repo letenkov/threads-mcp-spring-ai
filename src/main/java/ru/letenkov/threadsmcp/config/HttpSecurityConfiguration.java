@@ -3,6 +3,7 @@ package ru.letenkov.threadsmcp.config;
 import java.io.IOException;
 import java.util.List;
 
+import io.modelcontextprotocol.spec.McpStreamableServerTransportProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -55,7 +57,8 @@ class HttpSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain mcpSecurity(HttpSecurity http, HttpSettings settings, JwtDecoder decoder) {
+    SecurityFilterChain mcpSecurity(HttpSecurity http, HttpSettings settings, JwtDecoder decoder,
+                                    McpStreamableServerTransportProvider transport) {
         AuthenticationEntryPoint challenge = (request, response, error) -> {
             response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\"" + settings.metadataUrl()
                     + "\", scope=\"" + HttpSettings.SCOPE + "\"");
@@ -66,6 +69,7 @@ class HttpSecurityConfiguration {
                 .requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new OriginFilter(settings.origin()), SecurityContextHolderFilter.class)
+                .addFilterAfter(new ProtocolVersionFilter(transport.protocolVersions()), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpSettings.METADATA).permitAll()
                         .requestMatchers("/mcp").access((authn, context) -> {
@@ -84,6 +88,31 @@ class HttpSecurityConfiguration {
                         .jwt(jwt -> jwt.decoder(decoder))
                         .authenticationEntryPoint(challenge))
                 .build();
+    }
+
+    private static final class ProtocolVersionFilter extends OncePerRequestFilter {
+        private final List<String> supported;
+
+        ProtocolVersionFilter(List<String> supported) {
+            this.supported = List.copyOf(supported);
+        }
+
+        @Override
+        protected boolean shouldNotFilter(HttpServletRequest request) {
+            return !"/mcp".equals(request.getServletPath());
+        }
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws IOException, ServletException {
+            // Initialization negotiates the version in the body. Older clients may omit the header.
+            var versions = request.getHeaders("MCP-Protocol-Version");
+            if (versions.hasMoreElements() && (!supported.contains(versions.nextElement()) || versions.hasMoreElements())) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                return;
+            }
+            chain.doFilter(request, response);
+        }
     }
 
     private static final class OriginFilter extends OncePerRequestFilter {
