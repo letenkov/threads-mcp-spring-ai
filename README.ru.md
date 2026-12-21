@@ -12,7 +12,7 @@
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
 **[Скачать v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/RELEASE_NOTES_0.1.0.md)
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.1.0.md)
 
 ## Быстрый старт без аккаунта Threads
 
@@ -55,7 +55,7 @@ flowchart LR
 | MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
 | Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
-| ChatGPT | Прямого подключения в v0.1.0 нет. Streamable HTTP [в плане v0.2.0](docs/IMPLEMENTATION_PLAN.md) |
+| ChatGPT | Прямого подключения в v0.1.0 нет. Streamable HTTP [в плане v0.2.0](docs/roadmap.md) |
 
 ## Как подключить аккаунт
 
@@ -85,6 +85,8 @@ flowchart LR
 - На странице до 50 элементов, по умолчанию запрашивается 25. Обновлять токен нужно вручную.
 
 ## Помощь и разработка
+
+[Как участвовать](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [Архитектура](docs/development/architecture.md) · [План версий](docs/roadmap.md)
 
 [Частые вопросы](docs/ru/faq.md) · [Диагностика](docs/ru/troubleshooting.md) · [Сборка и тесты](docs/development/building.md) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/letenkov/threads-mcp-spring-ai/issues)
 

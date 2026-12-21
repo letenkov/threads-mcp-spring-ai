@@ -1,6 +1,6 @@
 # Threads MCP documentation · Документация
 
-[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](RELEASE_NOTES_0.1.0.md)
+[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md)
 
 ## Start here · Начало работы
 
@@ -25,18 +25,11 @@
 
 ## Development · Разработка
 
-[Build and test](development/building.md) · [Changelog](../CHANGELOG.md) · [MIT License](../LICENSE)
+- [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
+- [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
+- [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
+- [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
-- [План версий](IMPLEMENTATION_PLAN.md) · [Требования](REQUIREMENTS.md)
-- [Архитектура](ARCHITECTURE.md) · [Решение о локальном STDIO](adr/001-minimal-stdio-server.md)
-- [Стратегия тестирования](TEST_STRATEGY.md) · [Журнал проверок](BUILD_STATUS.md)
+## Releases and history · Версии и история
 
-## Project history · История проекта
-
-- [Исходное описание проекта](PROJECT_BRIEF.md) · [Задание на реализацию](../CODEX_TASK.md)
-- [Ревью](M4_1_REVIEW.md) · [Матрица проверок](M4_2_VERIFICATION.md)
-- [План обновления документации](DOCUMENTATION_REFACTORING_PLAN.md)
-
-## Earlier guides · Прежние адреса
-
-[Meta](META_SETUP.md) · [MCP](MCP_CHECK.md) · [Tools](MCP_TOOLS.md) · [Security](THREADS_API_AND_SECURITY.md)
+[Changelog](../CHANGELOG.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)

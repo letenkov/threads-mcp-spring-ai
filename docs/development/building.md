@@ -42,4 +42,4 @@ on macOS or Linux with `shasum` installed. Use the same JDK, Maven and dependenc
 ```
 
 The POM fixes archive timestamps. Use the Git commit to identify the source
-revision. See [verification results](../BUILD_STATUS.md) for the tested environment.
+revision. See [verification results](../archive/v0.1.0/build-status.md) for the tested environment.

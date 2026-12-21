@@ -35,3 +35,5 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 > Never retry a write automatically. For a lost connection or uncertain publication use the [recovery steps](publishing.md). Even if a read is marked retryable, check the cause and any delay first.
 
 For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) include OS, Java version, client, server version, tool name and a minimal synthetic example. Remove secrets, environment dumps, account identifiers, personal data and raw responses. Never post credentials or sensitive security details in a public issue.
+
+For a potential vulnerability, follow the [security policy](../../SECURITY.md).

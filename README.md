@@ -12,7 +12,7 @@ Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
 **[Download v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/RELEASE_NOTES_0.1.0.md)
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.1.0.md)
 
 ## Quick start without a Threads account
 
@@ -55,7 +55,7 @@ flowchart LR
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT | No direct connection in v0.1.0. Streamable HTTP is [planned for v0.2.0](docs/IMPLEMENTATION_PLAN.md) |
+| ChatGPT | No direct connection in v0.1.0. Streamable HTTP is [planned for v0.2.0](docs/roadmap.md) |
 
 ## Connect your account
 
@@ -85,6 +85,8 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 - Pages contain up to 50 items, with 25 requested by default. Token renewal is manual.
 
 ## Help and development
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Architecture](docs/development/architecture.md) · [Roadmap](docs/roadmap.md)
 
 [FAQ](docs/en/faq.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Build and test](docs/development/building.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/letenkov/threads-mcp-spring-ai/issues)
 

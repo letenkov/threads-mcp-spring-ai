@@ -1,0 +1,21 @@
+name: Documentation feedback
+description: Report missing, outdated or confusing instructions.
+title: "[Docs] "
+body:
+  - type: markdown
+    attributes:
+      value: Use public documentation links only. Remove secrets, local paths and account details.
+  - type: input
+    id: page
+    attributes:
+      label: Page, heading and language
+      placeholder: "docs/ru/installation.md"
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What was unclear and what did you expect?
+      description: Include the release and client version if relevant. Use synthetic examples.
+    validations:
+      required: true

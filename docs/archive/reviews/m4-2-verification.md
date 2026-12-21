@@ -1,8 +1,10 @@
 # M4.2 · Исправления и проверка требований
 
+> Архив v0.1.0 · [Контекст и актуальная документация](../README.md)
+
 21 декабря 2026 года · локальная ветка `fix/m4-2-tool-validation` от `b3d49c3`
 
-Все пять замечаний [ревью M4.1](M4_1_REVIEW.md) обработаны. Блокирующий
+Все пять замечаний [ревью M4.1](m4-1-review.md) обработаны. Блокирующий
 сценарий M41-01 закрыт в локальной сборке. Изменения ещё не опубликованы.
 Реальные запросы к Meta на этом этапе не выполнялись.
 
@@ -22,16 +24,16 @@ JDK 21, Maven 3.9.9. Сборка прошла. Surefire выполнил 50 т�
 
 | Замечание | Изменение и результат |
 |---|---|
-| M41-01 | [ToolConfiguration](../src/main/java/ru/letenkov/threadsmcp/mcp/ToolConfiguration.java) регистрирует аннотированные инструменты с `additionalProperties=false`. [StdioTest](../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) проверяет лишние поля на всех восьми инструментах. Создание с threadId и ответ с лишним полем отклонены до HTTP. Следом прошли корректные создание и ответ на исходных ожиданиях. |
-| M41-02 | [ThreadsApiClient](../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java) сверяет ID. Запрос 999 с ответом 123 дал UPSTREAM_ERROR без текста чужого поста в обеих частях результата. |
-| M41-03 | Сохранена валидация SDK. Дробный limit, отсутствие threadId и числовой text дают текст INVALID_ARGUMENT без отражения входных данных. При limit=0 обработчик возвращает структурированную ошибку. [Контракт клиента](MCP_TOOLS.md) описывает оба случая. |
-| M41-04 | [ThreadsApiClientTest](../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) проверяет ACCOUNT и POST. Неизвестные и незапрошенные метрики исключены. Повтор запрошенного имени даёт UPSTREAM_ERROR. Отсутствующая строка, null и 0 различаются. |
-| M41-05 | [Smoke-тест](../scripts/smoke_stdio.py) ждёт код 0 и EOF stdout. [Тесты завершения](../scripts/test_smoke_stdio.py) исключают PASS при зависании, коде 7 и постороннем выводе. |
+| M41-01 | [ToolConfiguration](../../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolConfiguration.java) регистрирует аннотированные инструменты с `additionalProperties=false`. [StdioTest](../../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) проверяет лишние поля на всех восьми инструментах. Создание с threadId и ответ с лишним полем отклонены до HTTP. Следом прошли корректные создание и ответ на исходных ожиданиях. |
+| M41-02 | [ThreadsApiClient](../../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java) сверяет ID. Запрос 999 с ответом 123 дал UPSTREAM_ERROR без текста чужого поста в обеих частях результата. |
+| M41-03 | Сохранена валидация SDK. Дробный limit, отсутствие threadId и числовой text дают текст INVALID_ARGUMENT без отражения входных данных. При limit=0 обработчик возвращает структурированную ошибку. [Контракт клиента](https://github.com/letenkov/threads-mcp-spring-ai/blob/v0.1.0/docs/MCP_TOOLS.md) описывает оба случая. |
+| M41-04 | [ThreadsApiClientTest](../../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) проверяет ACCOUNT и POST. Неизвестные и незапрошенные метрики исключены. Повтор запрошенного имени даёт UPSTREAM_ERROR. Отсутствующая строка, null и 0 различаются. |
+| M41-05 | [Smoke-тест](../../../scripts/smoke_stdio.py) ждёт код 0 и EOF stdout. [Тесты завершения](../../../scripts/test_smoke_stdio.py) исключают PASS при зависании, коде 7 и постороннем выводе. |
 
 ## Матрица приёмки
 
-Номера соответствуют [требованиям](REQUIREMENTS.md) и [стратегии тестирования](TEST_STRATEGY.md).
-Ручные результаты M0–M3 взяты из [журнала проверок](BUILD_STATUS.md).
+Номера соответствуют [требованиям](../../development/requirements.md) и [стратегии тестирования](../v0.1.0/test-strategy.md).
+Ручные результаты M0–M3 взяты из [журнала проверок](../v0.1.0/build-status.md).
 Они относятся к предыдущей сборке.
 
 | ID | Проверка и границы результата |
@@ -44,11 +46,11 @@ JDK 21, Maven 3.9.9. Сборка прошла. Surefire выполнил 50 т�
 | FR-06 | TC-06, курсоры и непустые обсуждения на фикстурах. При предыдущей реальной проверке оба списка пусты. |
 | FR-07 | TC-07/10/12, создание, FINISHED и однократная публикация на фикстурах. Предыдущий ручной тест T14 подтверждён через API. |
 | FR-08 | TC-07/11/12, передача reply_to_id и защита от лишних полей. Ранее T14 подтвердил ответ через API. |
-| FR-09 | TC-01/09, каталог по умолчанию и независимый запрет в [PublishingServiceTest](../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java). |
+| FR-09 | TC-01/09, каталог по умолчанию и независимый запрет в [PublishingServiceTest](../../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java). |
 | FR-10 | TC-07/08/12/15, ошибки HTTP, Graph, квота, тайм-ауты и отсутствие повторной записи. Два формата ошибок описаны выше. |
-| FR-11 | Частично. [README](../README.md), [настройка Meta](META_SETUP.md) и [проверка MCP](MCP_CHECK.md) доступны. Полная сверка установки и примеров клиента остаётся на M4.3. |
-| NFR-01 | Частично. Версии заданы в [pom.xml](../pom.xml) и [Wrapper](../.mvn/wrapper/maven-wrapper.properties). Чистая сборка прошла локально. Независимая пересборка и CI ветки остаются на M4.4. |
-| NFR-02 | [Настройки](../src/main/resources/application.yml) задают 5 и 30 секунд. TC-03/06/07/08 проверяют границы страниц и обработку имитированного тайм-аута. Фактическое время сетевого ожидания не измерялось. |
+| FR-11 | Частично. [README](../../../README.md), [настройка Meta](https://github.com/letenkov/threads-mcp-spring-ai/blob/v0.1.0/docs/META_SETUP.md) и [проверка MCP](https://github.com/letenkov/threads-mcp-spring-ai/blob/v0.1.0/docs/MCP_CHECK.md) доступны. Полная сверка установки и примеров клиента остаётся на M4.3. |
+| NFR-01 | Частично. Версии заданы в [pom.xml](../../../pom.xml) и [Wrapper](../../../.mvn/wrapper/maven-wrapper.properties). Чистая сборка прошла локально. Независимая пересборка и CI ветки остаются на M4.4. |
+| NFR-02 | [Настройки](../../../src/main/resources/application.yml) задают 5 и 30 секунд. TC-03/06/07/08 проверяют границы страниц и обработку имитированного тайм-аута. Фактическое время сетевого ожидания не измерялось. |
 | NFR-03 | TC-13, проверены схемы, результаты, журналы и передача тестовых секретов загрузчиком. Артефакты CI этой ветки ещё не проверены. |
 | NFR-04 | Тестовый HTTP-клиент использует фикстуры. Готовый JAR проверен без токена, Python-тесты используют локальные процессы. |
 | NFR-05 | TC-05 и M41-04, пропущенные значения не заменяются нулём. |

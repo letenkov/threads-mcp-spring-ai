@@ -5,14 +5,15 @@ Build a small, independent Threads MCP server, not a content platform.
 User goal: use Spring AI solely as MCP server integration; no LLM in the server.
 
 ## Working order
-- Read README.md, docs/PROJECT_BRIEF.md, ARCHITECTURE.md, REQUIREMENTS.md,
-  MCP_TOOLS.md, THREADS_API_AND_SECURITY.md, IMPLEMENTATION_PLAN.md and TEST_STRATEGY.md.
-- Use CODEX_TASK.md as the implementation task.
-- Follow M0 → M1 → M2. At M2 stop for user review. Implement M3 writing
-  only after explicit approval; then M4 as agreed.
-- Do not claim that the starter already compiles: resolve versions and run
-  build + protocol smoke first. If dependencies are incompatible, explain and
-  propose a supported pair rather than silently changing the selected stack.
+- Start with [README](README.md), the [documentation index](docs/README.md)
+  and [roadmap](docs/roadmap.md). Review the [architecture](docs/development/architecture.md),
+  [requirements](docs/development/requirements.md), [tools](docs/en/tools.md),
+  [Threads adapter](docs/development/threads-api.md), [publishing](docs/en/publishing.md)
+  and [testing](docs/development/testing.md) before implementation.
+- M0–M4 and the [original task](docs/archive/v0.1.0/codex-task.md) describe v0.1.0.
+  Follow the current approved task. Roadmap proposals do not authorize implementation.
+- Verify builds and protocol smoke tests. If dependencies are incompatible,
+  explain and propose a supported pair before changing the selected stack.
 - Don't leave tests red; report actual results.
 
 ## Architecture constraints
@@ -21,7 +22,7 @@ User goal: use Spring AI solely as MCP server integration; no LLM in the server.
 - No databases, brokers, HTTP server, UI, agent runtime or platform.
 - MCP tools delegate to the client or PublishingService. Upstream calls live
   in ThreadsApiClient. Add interfaces only when needed.
-- Public tool names from docs/MCP_TOOLS.md; DTOs/fields validated against Meta.
+- Public tool names from [the tool reference](docs/en/tools.md); DTOs/fields validated against Meta.
 - Keep the temporary bootstrap ping opt-in. It is not part of the production
   tool list. Update integration smoke tests as real tools are added.
 

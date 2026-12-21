@@ -21,4 +21,4 @@ The service rejects blank text and counts up to 500 units. It counts emoji clust
 
 The server limits each page, not the total number you may request. Stop when `nextCursor` is null. Do not assume a quota size from the page limit. Availability depends on Meta, the account and the token. Treat `null`, an omitted metric and a measured zero as different results. See [tool examples](tools.md) and [rate limits](troubleshooting.md).
 
-[Version roadmap](../IMPLEMENTATION_PLAN.md) · [Verification history](../BUILD_STATUS.md)
+[Version roadmap](../roadmap.md) · [Verification history](../archive/v0.1.0/build-status.md)

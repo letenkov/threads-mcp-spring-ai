@@ -1,5 +1,7 @@
 # CODEX TASK — Threads MCP Spring AI v0.1.0
 
+> Historical v0.1.0 task. See the [current contributor guide](../../../CONTRIBUTING.md).
+
 Implement the agreed local Threads MCP starter in this repository. Do not build
 a separate platform. The current archive contains only an M0 bootstrap scaffold;
 do not mistake the temporary ping for actual API integration.
