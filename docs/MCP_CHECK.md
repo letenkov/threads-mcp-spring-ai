@@ -5,14 +5,15 @@
 
 ## 1. Подготовить терминал и собрать JAR
 
-На macOS откройте терминал в корне проекта. Для текущей рабочей копии выполните
+Установите JDK 21, например [Temurin](https://adoptium.net/temurin/releases/?version=21),
+и Python 3. Откройте терминал в корне проекта. На macOS выполните
 
 ```bash
-cd /Users/eugen/github/letenkov/threads-mcp-spring-ai
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 javac -version
+python3 --version
 ./mvnw -version
 ```
 
@@ -67,7 +68,7 @@ threads_get_threads
 
 ```bash
 node -v
-unset THREADS_ACCESS_TOKEN THREADS_USER_ID
+unset THREADS_ACCESS_TOKEN THREADS_USER_ID THREADS_WRITE_ENABLED
 JAR="$PWD/target/threads-mcp-spring-ai.jar"
 npx -y @modelcontextprotocol/inspector@2.20.0 --cli "$JAVA_HOME/bin/java" -jar "$JAR" --spring.config.location=classpath:/application.yml --method tools/list
 ```
@@ -96,18 +97,22 @@ npx -y @modelcontextprotocol/inspector@2.20.0 "$JAVA_HOME/bin/java" -jar "$JAR" 
 
 ## 4. Подключить к Codex по желанию
 
-В [конфигурации Codex](https://developers.openai.com/codex/mcp/) в файле
-`~/.codex/config.toml` добавьте секцию или обновите существующую секцию threads.
-Сохраните остальные настройки. Для другой рабочей копии замените абсолютный путь.
+Выберите один вариант. Скопируйте секцию `[mcp_servers.threads]` из шаблона
+в [конфигурацию Codex](https://developers.openai.com/codex/mcp/) в
+`~/.codex/config.toml`. Если секция уже есть, обновите её, сохранив остальные
+настройки. Замените `/absolute/path/to/threads-mcp-spring-ai` на результат
+`pwd` из корня проекта. Не разделяйте путь с пробелами на несколько аргументов.
 
-```toml
-[mcp_servers.threads]
-command = "/usr/bin/java"
-args = ["-jar", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/target/threads-mcp-spring-ai.jar", "--spring.config.location=classpath:/application.yml"]
-```
+- [Прямой запуск JAR](../examples/codex.example.toml) подходит для проверки
+  без токена. Оставьте строку `env_vars` закомментированной.
+- [Запуск через Python на macOS/Linux](../examples/codex-posix.example.toml)
+  используйте только после подготовки приватного файла в шаге 5.
+- Для клиентов с ключом `mcpServers` есть [пример JSON](../examples/mcp-client.example.json).
+  Не вставляйте JSON в TOML.
 
-На macOS проверьте `/usr/bin/java -version`. Если запускается другая версия,
-подставьте в command полный путь к bin/java из JDK 21.
+Проверьте, что клиент видит JDK 21 в PATH. Для прямого запуска можно указать
+в `command` абсолютный путь к `bin/java`. Для проверки настроек выполните
+`codex mcp get threads`. Не публикуйте вывод с локальными настройками.
 После перезапуска клиента проверьте `codex mcp list`. В новой сессии запросите
 «Покажи список инструментов MCP-сервера threads без вызова инструментов».
 Сверьте результат с шагом 2. Для проверки только протокола на этом можно остановиться.
@@ -116,19 +121,18 @@ args = ["-jar", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/target/threa
 
 ### Вариант с локальным .env на macOS и Linux
 
-Используйте доверенную рабочую копию. Скопируйте .env.example в .env только
-если файла ещё нет. Заполните его в локальном редакторе и выполните `chmod 600 .env`.
-Укажите пользовательский токен без префикса Bearer. Для сверки аккаунта
-используйте числовой THREADS_USER_ID профиля Threads. Оставьте запись выключенной.
+Используйте доверенную рабочую копию. Если `.env` уже существует, сохраните
+его содержимое. Для нового файла в корне проекта выполните
 
-Вместо конфигурации шага 4 можно указать в Codex следующий запуск на macOS.
-Не добавляйте вторую секцию с тем же именем.
-
-```toml
-[mcp_servers.threads]
-command = "/usr/bin/python3"
-args = ["-I", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/scripts/run_local.py"]
+```bash
+(umask 077 && cp -n .env.example .env)
 ```
+
+Убедитесь, что это обычный файл текущего пользователя, затем выполните
+`chmod 600 .env`. В локальном редакторе укажите пользовательский токен
+без префикса Bearer. Для сверки аккаунта используйте числовой THREADS_USER_ID
+профиля Threads. Оставьте `THREADS_WRITE_ENABLED=false`. Выберите
+[шаблон с загрузчиком](../examples/codex-posix.example.toml) из шага 4.
 
 Перезапустите клиент после изменения файла. Для прямого запуска из корня проекта
 используйте `python3 -I scripts/run_local.py`. Процесс ждёт сообщений STDIO.
@@ -150,7 +154,7 @@ args = ["-I", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/scripts/run_lo
    `threads_manage_insights`, для обсуждений — `threads_read_replies`.
    Права на запись не нужны.
 3. Передайте секрет через защищённое окружение доверенного клиента. Для Codex
-   добавьте в секцию из шага 4 строку `env_vars = ["THREADS_ACCESS_TOKEN", "THREADS_USER_ID"]`.
+   раскомментируйте в шаблоне прямого запуска JAR строку `env_vars = ["THREADS_ACCESS_TOKEN", "THREADS_USER_ID"]`.
    Она разрешает передачу переменных из процесса клиента. Значения в TOML не записывайте.
    Файл .env автоматически не загружается.
 4. Для разовой проверки в zsh на macOS запустите Codex CLI из корня проекта.
@@ -186,6 +190,9 @@ args = ["-I", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/scripts/run_lo
 
 ## Диагностика
 
+При `isError=true` сначала проверьте `structuredContent.code`. Если его нет,
+прочитайте текст из `content`. Подробнее в [контракте ошибок](MCP_TOOLS.md).
+
 | Симптом | Что проверить |
 |---|---|
 | macOS не находит Java | Выполните `brew install openjdk@21`, затем `export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"` и `export PATH="$JAVA_HOME/bin:$PATH"`. В Codex используйте абсолютный путь к этой Java. |
@@ -194,6 +201,10 @@ args = ["-I", "/Users/eugen/github/letenkov/threads-mcp-spring-ai/scripts/run_lo
 | Java запустилась и ждёт ввода | При прямом запуске STDIO ждёт JSON-RPC от клиента. Завершите процесс и запустите шаг 2. |
 | NOT_AUTHORIZED с реальным аккаунтом | Проверьте срок действия и передачу токена в дочерний процесс. Перезапустите клиент после смены окружения. |
 | PERMISSION_DENIED | Сверьте ID аккаунта, роли приложения и выданные разрешения. |
+| INVALID_ARGUMENT | Сверьте типы и имена аргументов. Для создания поста передают только text. Для ответа нужны text и строковый threadId. |
+| Загрузчик отклоняет .env | Проверьте владельца, права 600, непустой токен, отсутствие повторов и лишних ключей. |
+| После включения записи видно шесть инструментов | Сверьте выбранный способ запуска и перезапустите клиент. Прямой запуск JAR игнорирует .env. |
+| PUBLISH_OUTCOME_UNKNOWN | Не повторяйте вызов. Сверьте посты или обсуждение вручную, даже если получен containerId. |
 | RATE_LIMITED | Выдержите указанную паузу retryAfterSeconds, если она есть. |
 | UPSTREAM_TIMEOUT или UPSTREAM_ERROR | Проверьте сеть и доступность API. При передаче отчёта исключите токен, ссылки с параметрами и сырые ответы. |
 
@@ -207,4 +218,23 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 Эти проверки не требуют изменений рабочего .env. В тестовом процессе оба инструмента
 возвращают синтетические postId и containerId. При имитации тайм-аута после отправки
 возвращается PUBLISH_OUTCOME_UNKNOWN с containerId и retryable=false.
-Для реальной операции нужно [отдельное подтверждение](THREADS_API_AND_SECURITY.md#публикация).
+
+## 7. Публикация только после согласования
+
+[Примеры аргументов](MCP_TOOLS.md#примеры-вызова) показывают формат вызовов.
+У сервера нет режима предварительного просмотра. Вызов с действующим токеном
+и разрешённой записью может сразу опубликовать текст.
+
+1. Проверьте [права и правила публикации](THREADS_API_AND_SECURITY.md#публикация).
+   Сверьте профиль и ожидаемый THREADS_USER_ID. Для ответа прочитайте целевой
+   пост или комментарий и проверьте его ID.
+2. Если клиент запрашивает подтверждение каждого действия, включите
+   `THREADS_WRITE_ENABLED=true` в приватном .env загрузчика и перезапустите
+   процесс. Для прямого запуска передайте флаг через окружение сервера.
+   Для Codex в этом случае добавьте имя переменной в список `env_vars`.
+   В каталоге должно быть восемь инструментов.
+3. Подтвердите аккаунт, точный текст и адресата до вызова. Любое изменение
+   требует нового подтверждения. Сверьте postId в публикациях или обсуждении.
+   При неизвестном результате повторять вызов нельзя.
+4. Верните `THREADS_WRITE_ENABLED=false`, перезапустите сервер и проверьте,
+   что остались только шесть инструментов чтения.
