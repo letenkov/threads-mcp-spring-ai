@@ -1,0 +1,79 @@
+package ru.letenkov.threadsmcp.service;
+
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ThreadsApiClient;
+
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
+
+@Service
+public class PublishingService {
+    public record PublishedPost(String postId, String containerId) {}
+
+    private static final int TEXT_LIMIT = 500;
+    private static final Pattern GRAPHEME = Pattern.compile("\\X");
+    private final ThreadsApiClient client;
+    private final boolean enabled;
+
+    public PublishingService(ThreadsApiClient client, @Value("${threads.write-enabled:false}") String mode) {
+        this.client = client;
+        this.enabled = "true".equalsIgnoreCase(mode);
+    }
+
+    public PublishedPost create(String text) {
+        requireEnabled();
+        return publish(null, text);
+    }
+
+    public PublishedPost reply(String threadId, String text) {
+        requireEnabled();
+        if (threadId == null) throw new Failure(INVALID_ARGUMENT);
+        return publish(threadId, text);
+    }
+
+    private void requireEnabled() {
+        if (!enabled) throw new Failure(WRITE_DISABLED);
+    }
+
+    private PublishedPost publish(String threadId, String text) {
+        validateText(text);
+        String containerId = null;
+        try {
+            containerId = client.createTextContainer(text, threadId);
+            switch (client.containerStatus(containerId)) {
+                case "FINISHED" -> {
+                    return new PublishedPost(client.publishContainer(containerId), containerId);
+                }
+                case "PUBLISHED" -> throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                case "IN_PROGRESS" -> throw new Failure(CONTAINER_NOT_READY);
+                case "ERROR", "EXPIRED" -> throw new Failure(CONTAINER_FAILED);
+                default -> throw new Failure(UPSTREAM_ERROR);
+            }
+        } catch (Failure failure) {
+            // Never instruct a client to replay either POST, even on a rate limit.
+            throw failure.forWrite(containerId);
+        }
+    }
+
+    private static void validateText(String text) {
+        if (text == null || text.length() > 2 * TEXT_LIMIT || text.codePoints().allMatch(
+                cp -> Character.isWhitespace(cp) || Character.isSpaceChar(cp))
+                || !StandardCharsets.UTF_8.newEncoder().canEncode(text)) {
+            throw new Failure(INVALID_ARGUMENT);
+        }
+        // Meta counts emoji by UTF-8 bytes. Preserve the exact approved text on the wire.
+        int length = 0;
+        var matcher = GRAPHEME.matcher(text);
+        while (matcher.find()) {
+            String cluster = matcher.group();
+            boolean emoji = cluster.codePoints().anyMatch(cp -> Character.isEmoji(cp) || cp == 0x20E3);
+            length += emoji ? cluster.getBytes(StandardCharsets.UTF_8).length
+                    : cluster.codePointCount(0, cluster.length());
+            if (length > TEXT_LIMIT) throw new Failure(INVALID_ARGUMENT);
+        }
+    }
+}

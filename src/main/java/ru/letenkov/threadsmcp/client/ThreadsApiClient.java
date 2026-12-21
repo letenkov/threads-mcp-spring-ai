@@ -10,6 +10,9 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -148,8 +151,12 @@ public final class ThreadsApiClient {
         return value.matches("[a-zA-Z0-9_+./=-]{1,1024}") && !value.startsWith("//");
     }
 
+    private static boolean validId(String value) {
+        return value != null && value.matches("[0-9]{1,32}");
+    }
+
     private static String validatedId(String value) {
-        if (value == null || !value.matches("[0-9]{1,32}")) throw new Failure(INVALID_ARGUMENT);
+        if (!validId(value)) throw new Failure(INVALID_ARGUMENT);
         return value;
     }
 
@@ -178,20 +185,63 @@ public final class ThreadsApiClient {
         return get(uri);
     }
 
+    public String createTextContainer(String text, String replyTo) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.set("media_type", "TEXT");
+        form.set("text", text);
+        if (replyTo != null) form.set("reply_to_id", validatedId(replyTo));
+        if (!config.expectedUserId().isEmpty()) profile();
+        return postForId("threads", form);
+    }
+
+    public String containerStatus(String containerId) {
+        var uri = path(validatedId(containerId)).queryParam("fields", "status").build().toUri();
+        return required(get(uri), "status");
+    }
+
+    public String publishContainer(String containerId) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.set("creation_id", validatedId(containerId));
+        return postForId("threads_publish", form);
+    }
+
+    private String postForId(String edge, MultiValueMap<String, String> form) {
+        var request = http.post().uri(path("me", edge).build().toUri())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form);
+        try {
+            String id = field(exchange(request, true), "id");
+            if (!validId(id)) throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+            return id;
+        } catch (Failure failure) {
+            // A transport failure or unusable success response cannot rule out a committed write.
+            throw switch (failure.problem.code()) {
+                case UPSTREAM_TIMEOUT, UPSTREAM_ERROR -> new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                default -> failure;
+            };
+        }
+    }
+
     private JsonNode get(URI uri) {
+        return exchange(http.get().uri(uri), false);
+    }
+
+    private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
         String token = config.accessToken();
         if (token == null || !token.matches("[!-~]+")) throw new Failure(NOT_AUTHORIZED);
         try {
-            return http.get().uri(uri).headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
+            return spec.headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
                 int status = response.getStatusCode().value();
+                if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
+                    throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                }
                 JsonNode body;
                 try {
                     body = JSON.readTree(response.getBody());
                 } catch (tools.jackson.core.JacksonException ex) {
-                    if (status == 200) throw ex;
+                    if (status >= 200 && status < 300) throw ex;
                     throw map(status, null, response.getHeaders().getFirst("Retry-After"));
                 }
-                if (status != 200 || body == null || !body.isObject() || body.has("error")) {
+                if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {
                     throw map(status, body, response.getHeaders().getFirst("Retry-After"));
                 }
                 // Paging URLs may echo the access token. Keep only the continuation signal.

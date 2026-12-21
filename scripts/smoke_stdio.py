@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free local read-only JSON-RPC smoke test. Never calls Meta."""
+"""Dependency-free local JSON-RPC smoke test. Never calls Meta."""
 from pathlib import Path
 import json
 import os
@@ -11,13 +11,14 @@ import time
 
 EOF_MARKER = object()
 
-def run_smoke(jar: Path, ping=False) -> None:
+def run_smoke(jar: Path, ping=False, writes=False) -> None:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
     messages = queue.Queue()
     child = subprocess.Popen(
         ["java", "-jar", str(jar.resolve()), "--spring.config.location=classpath:/application.yml"] + (["--threads.bootstrap.smoke-enabled=true"] if ping else []),
-        env={"PATH": os.environ["PATH"], "THREADS_ACCESS_TOKEN": ""},
+        env={"PATH": os.environ["PATH"], "THREADS_ACCESS_TOKEN": "",
+             "THREADS_WRITE_ENABLED": "true" if writes else "false"},
         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=None, text=True, encoding="utf-8", bufsize=1,
     )
@@ -81,13 +82,20 @@ def run_smoke(jar: Path, ping=False) -> None:
         listing = call(2, "tools/list", {})
         names = {tool["name"] for tool in listing.get("tools", [])}
         expected = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
+        write_names = {"threads_create_thread", "threads_reply_to_thread"}
+        if writes:
+            expected.update(write_names)
         if ping:
             expected.add("threads_bootstrap_ping")
         if names != expected or len(names) != len(listing["tools"]) or listing.get("nextCursor"):
             raise AssertionError(f"Unexpected catalog: {names}")
         for tool in listing["tools"]:
-            if not tool["annotations"]["readOnlyHint"] or "token" in json.dumps(tool["inputSchema"]).lower():
-                raise AssertionError("Unexpected write or credential parameter")
+            read_only = tool["name"] not in write_names
+            annotations = tool["annotations"]
+            if annotations["readOnlyHint"] != read_only or annotations["idempotentHint"] != read_only:
+                raise AssertionError("Unexpected write hints")
+            if "token" in json.dumps(tool["inputSchema"]).lower():
+                raise AssertionError("Unexpected credential parameter")
         print("tools/list:", sorted(names))
         if ping:
             result = call(3, "tools/call", {"name": "threads_bootstrap_ping", "arguments": {}})
@@ -117,3 +125,4 @@ if __name__ == "__main__":
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("target/threads-mcp-spring-ai.jar")
     run_smoke(path)
     run_smoke(path, ping=True)
+    run_smoke(path, writes=True)

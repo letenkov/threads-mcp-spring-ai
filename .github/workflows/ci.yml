@@ -18,5 +18,5 @@ jobs:
         run: ./mvnw -B --no-transfer-progress clean verify
       - name: Test local launcher with synthetic settings
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
-      - name: Read-only MCP STDIO smoke test
+      - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar

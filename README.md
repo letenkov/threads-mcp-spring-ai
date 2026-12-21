@@ -3,10 +3,11 @@
 Local Model Context Protocol server for Meta Threads API built with Java 21,
 Spring Boot and Spring AI.
 
-**M2 read-only review.** One local account, one executable JAR, six read tools.
-No writing, web server, database or LLM. Fixture tests and STDIO passed locally
+**M3 review.** One local account, one executable JAR, six read tools by default.
+A live check verified one approved text post and one reply through the API.
+No web server, database or LLM. Fixture tests and STDIO passed locally
 with the standard Spring Boot 4.2.1 packaging plugin. See [build evidence and limitations](docs/BUILD_STATUS.md).
-All six tools passed a live read check on one account. The selected post had no replies.
+All six read tools passed a live read check on one account. The M3 check also verified a non-empty conversation.
 
 See [project brief](docs/PROJECT_BRIEF.md), [architecture](docs/ARCHITECTURE.md),
 [requirements](docs/REQUIREMENTS.md), [tool contracts](docs/MCP_TOOLS.md),
@@ -29,8 +30,8 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
 The Python 3 smoke test starts a clean process without credentials, verifies the
-exact catalog and a missing-token error, then tests opt-in diagnostic ping.
-Maven also exercises every read tool over STDIO with simulated API responses.
+exact catalog and a missing-token error, then checks the diagnostic and write catalogs separately.
+Maven also exercises all eight tools over STDIO with simulated API responses.
 Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
 
 ## Manual account check after approval
@@ -57,12 +58,26 @@ Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
    scopes and app roles. For RATE_LIMITED wait before manually retrying.
    Missing insights can reflect unavailable data. The server never refreshes tokens.
 
+## Optional text publishing
+
+Keep `THREADS_WRITE_ENABLED=false` for normal use. With explicit operator approval,
+set it to `true` in the launch environment or private .env and restart the server.
+This adds `threads_create_thread(text)` and `threads_reply_to_thread(threadId, text)`.
+Use only a trusted client that shows the exact account, target and final text and
+obtains approval for every publication. The server cannot verify client consent.
+
+Posts need `threads_basic` and `threads_content_publish`. Replies also require
+`threads_manage_replies`. See [Meta replies](https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies)
+and [operator instructions](docs/THREADS_API_AND_SECURITY.md).
+Never automatically retry a write. If the result is unknown, check the account
+manually before taking further action. Restore read-only mode and restart after use.
+
 ## Configuration
 
 For local macOS/Linux use, run `chmod 600 .env` and start the server with
 `python3 -I scripts/run_local.py`. See [local setup](docs/MCP_CHECK.md).
 Only the launcher reads the private project file. Direct JAR startup and smoke
-tests ignore it. Use the keys in `.env.example` and keep writes disabled.
+tests ignore it. Use the keys in `.env.example` and keep writes disabled unless explicitly needed.
 Without a token discovery works and valid reads return NOT_AUTHORIZED.
 
 | Variable | Meaning |
@@ -70,7 +85,7 @@ Without a token discovery works and valid reads return NOT_AUTHORIZED.
 | THREADS_ACCESS_TOKEN | User token for real reads |
 | THREADS_USER_ID | Optional expected numeric account ID verified via /me |
 | THREADS_API_VERSION | v1.0 only |
-| THREADS_WRITE_ENABLED | Reserved for M3, no effect in M2 |
+| THREADS_WRITE_ENABLED | false by default. Set true only for a trusted client with confirmation |
 | THREADS_CONNECT_TIMEOUT | 5s |
 | THREADS_READ_TIMEOUT | 30s |
 

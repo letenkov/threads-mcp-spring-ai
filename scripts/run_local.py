@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch the read-only STDIO server with the project's private .env on POSIX."""
+"""Launch the STDIO server with the project's private .env on POSIX."""
 import os
 from pathlib import Path
 import re
@@ -11,7 +11,7 @@ FIELDS = {
     "THREADS_ACCESS_TOKEN": r"[A-Za-z0-9._~+|/=-]+",
     "THREADS_USER_ID": r"[0-9]{0,32}",
     "THREADS_API_VERSION": r"v1\.0",
-    "THREADS_WRITE_ENABLED": r"false",
+    "THREADS_WRITE_ENABLED": r"false|true",
     "THREADS_CONNECT_TIMEOUT": r"[0-9]+(?:ms|s|m)",
     "THREADS_READ_TIMEOUT": r"[0-9]+(?:ms|s|m)",
 }

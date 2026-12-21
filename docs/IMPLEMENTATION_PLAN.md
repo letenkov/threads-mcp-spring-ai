@@ -1,6 +1,6 @@
 # План реализации v0.1.0
 
-M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). M3 и M4 не начаты.
+M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). В M3 выполнены T11–T14. Согласованные пост и ответ проверены через API. Визуальная проверка в Threads остаётся открытой. M4 не начат.
 
 | Этап | Задачи | Результат и условие перехода |
 |---|---|---|
@@ -21,10 +21,10 @@ M0–M2 реализованы локально. Ограничения сбор
 - [x] T08 Insights
 - [x] T09 Replies and conversations
 - [x] T10 Read-only acceptance
-- [ ] T11 Write mode policy
-- [ ] T12 Text publish and reply
-- [ ] T13 Publishing failure cases
-- [ ] T14 Controlled live verification
+- [x] T11 Write mode policy
+- [x] T12 Text publish and reply
+- [x] T13 Publishing failure cases
+- [x] T14 Controlled live verification
 - [ ] T15 README and examples
 - [ ] T16 CI and protocol smoke test
 - [ ] T17 Release readiness review

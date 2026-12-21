@@ -10,7 +10,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import fixture.FixtureServer;
-import org.junit.jupiter.api.Test;
+import java.util.HashSet;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -36,7 +38,11 @@ class StdioTest {
     }
 
     private JsonNode call(String name, Object args, boolean error) throws Exception {
-        var result = rpc("tools/call", Map.of("name", "threads_get_" + name, "arguments", args));
+        return invoke("threads_get_" + name, args, error);
+    }
+
+    private JsonNode invoke(String name, Object args, boolean error) throws Exception {
+        var result = rpc("tools/call", Map.of("name", name, "arguments", args));
         assertEquals(error, result.path("isError").asBoolean(), result::toString);
         var body = result.get("structuredContent");
         assertEquals(body, JSON.readTree(result.at("/content/0/text").asString()));
@@ -44,13 +50,16 @@ class StdioTest {
         return body;
     }
 
-    @Test @Timeout(40)
-    void readOnlyProtocol(@TempDir Path temp) throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @Timeout(40)
+    void protocol(boolean writes, @TempDir Path temp) throws Exception {
         var log = temp.resolve("stderr");
         var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
                 "-cp", System.getProperty("java.class.path"), FixtureServer.class.getName(), "--spring.config.location=classpath:/application.yml");
         builder.environment().clear();
         builder.environment().put("THREADS_ACCESS_TOKEN", "fixture-secret");
+        if (writes) builder.environment().put("THREADS_WRITE_ENABLED", "true");
         var child = builder.redirectError(log.toFile()).start();
         try {
             child.onExit().orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
@@ -61,11 +70,24 @@ class StdioTest {
                     "clientInfo",Map.of("name","test","version","1")));
             in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
             var tools = rpc("tools/list", Map.of()).get("tools");
-            assertEquals(6, tools.size());
-            assertEquals(Set.of("threads_get_profile","threads_get_thread","threads_get_threads",
-                    "threads_get_insights","threads_get_replies","threads_get_conversation"),
-                    tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
-            for (var tool : tools) assertTrue(tool.at("/annotations/readOnlyHint").asBoolean());
+            var expected = new HashSet<>(Set.of("threads_get_profile","threads_get_thread","threads_get_threads",
+                    "threads_get_insights","threads_get_replies","threads_get_conversation"));
+            var writeNames = Set.of("threads_create_thread", "threads_reply_to_thread");
+            if (writes) expected.addAll(writeNames);
+            assertEquals(expected.size(), tools.size());
+            assertEquals(expected, tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
+            for (var tool : tools) {
+                String name = tool.get("name").asString();
+                boolean read = !writeNames.contains(name);
+                assertEquals(read, tool.at("/annotations/readOnlyHint").booleanValue());
+                assertEquals(read, tool.at("/annotations/idempotentHint").booleanValue());
+                if (!read) {
+                    var fields = name.equals("threads_create_thread") ? Set.of("text") : Set.of("threadId","text");
+                    assertEquals(fields, tool.at("/inputSchema/properties").propertyNames());
+                    assertEquals(fields, tool.at("/inputSchema/required").valueStream()
+                            .map(JsonNode::asString).collect(Collectors.toSet()));
+                }
+            }
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",51), true).get("code").asString());
             assertEquals("fixture", call("profile",Map.of(),false).get("username").asString());
             assertEquals("a+/=", call("threads",Map.of(),false).get("nextCursor").asString());
@@ -78,6 +100,19 @@ class StdioTest {
             assertEquals(1, call("replies",post,false).get("items").size());
             assertEquals(2, call("conversation",post,false).get("items").size());
             assertEquals("NOT_AUTHORIZED", call("profile",Map.of(),true).get("code").asString());
+            if (writes) {
+                assertEquals("INVALID_ARGUMENT", invoke("threads_reply_to_thread",
+                        Map.of("threadId","../me","text","test"),true).get("code").asString());
+                var created = invoke("threads_create_thread", Map.of("text","test"),false);
+                assertEquals("8001", created.get("postId").asString());
+                assertEquals("7001", created.get("containerId").asString());
+                var reply = invoke("threads_reply_to_thread", Map.of("threadId","123","text","test"),false);
+                assertEquals("8001", reply.get("postId").asString());
+                var failure = invoke("threads_create_thread", Map.of("text","test"),true);
+                assertEquals("PUBLISH_OUTCOME_UNKNOWN", failure.get("code").asString());
+                assertEquals("7001", failure.get("containerId").asString());
+                assertFalse(failure.get("retryable").asBoolean());
+            }
             in.close();
             assertTrue(child.waitFor(5, java.util.concurrent.TimeUnit.SECONDS));
             assertEquals(0, child.exitValue());

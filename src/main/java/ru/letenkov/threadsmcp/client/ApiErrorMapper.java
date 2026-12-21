@@ -4,6 +4,10 @@ import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
     public enum Code {
+        WRITE_DISABLED("Publishing is disabled.", false),
+        CONTAINER_FAILED("Container expired or failed. No publish request was sent.", false),
+        CONTAINER_NOT_READY("Container is not ready. No publish request was sent.", false),
+        PUBLISH_OUTCOME_UNKNOWN("Outcome unknown. Check Threads manually before attempting another write.", false),
         INVALID_ARGUMENT("Check tool arguments.", false),
         NOT_AUTHORIZED("Check the Threads access token and its expiry.", false),
         PERMISSION_DENIED("Check the account and permissions.", false),
@@ -21,7 +25,7 @@ public final class ApiErrorMapper {
         }
     }
 
-    public record Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds) {}
+    public record Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
 
     public static final class Failure extends RuntimeException {
         public final Problem problem;
@@ -31,8 +35,17 @@ public final class ApiErrorMapper {
         }
 
         private Failure(Code code, Integer delay) {
-            super(code.message);
-            problem = new Problem(code, code.message, code.retryable, delay);
+            this(new Problem(code, code.message, code.retryable, delay, null));
+        }
+
+        private Failure(Problem problem) {
+            super(problem.message());
+            this.problem = problem;
+        }
+
+        public Failure forWrite(String containerId) {
+            return new Failure(new Problem(problem.code(), problem.message(), false,
+                    problem.retryAfterSeconds(), containerId));
         }
     }
 

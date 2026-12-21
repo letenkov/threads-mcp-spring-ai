@@ -13,12 +13,16 @@
 | TC-07 | Невалидный ID, размер страницы, metrics, text | Ошибка до запроса |
 | TC-08 | 400/401/403/429/5xx, Graph error JSON, timeout | Типизированная ошибка, отсутствие секретов |
 | TC-09 | WRITE_DISABLED | Write tools отсутствуют, прямой вызов сервиса запрещён |
-| TC-10 | Write-enabled, create | Container POST, затем publish POST ровно один раз, ID из fixture |
+| TC-10 | Write-enabled, create | Container POST, GET статуса FINISHED, затем publish POST ровно один раз, ID из fixture |
 | TC-11 | Reply | reply_to_id в запросе создания |
 | TC-12 | Container create failed / publish timeout | Не публикует при неудаче создания; не повторяет POST при тайм-ауте |
 | TC-13 | Token accidental log / response | Не выводится в logs/result; raw paging.next не виден |
 | TC-14 | STDIO | stdout только JSON MCP, логи stderr; клиент корректно завершает процесс |
 | TC-15 | Missing config / wrong expected account | Понятная ошибка, действие не выполняется |
+
+При включении записи проверяются восемь инструментов, их параметры и подсказки
+readOnlyHint и idempotentHint. Тесты имитируют тайм-аут на каждом этапе, ошибку
+контейнера, HTTP 5xx и неподтверждённый ID. Повторный POST проваливает тест.
 
 ## Ручная приёмка
 - Запустить JAR в локальном доверенном MCP-клиенте с собственным валидным токеном (чтение).
