@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 0.1.0-SNAPSHOT
+- Stabilize JAR timestamps and compare two clean builds in CI. Reject root-level private environment files in Git and environment files or fixtures in the JAR.
 - Added [Codex and JSON client examples](examples) and updated setup, validation and publishing instructions for M4.3.
 - [M4.2](docs/M4_2_VERIFICATION.md) rejects unexpected tool arguments before HTTP, including a reply target on standalone posts. SDK validation errors use a safe INVALID_ARGUMENT message.
 - Reject mismatched post IDs and duplicate requested metrics. Return only requested insights.

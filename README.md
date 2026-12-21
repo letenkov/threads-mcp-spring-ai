@@ -40,6 +40,23 @@ exact catalog and a missing-token error, then checks the diagnostic and write ca
 Maven also exercises all eight tools over STDIO with simulated API responses.
 Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
 
+## Verify reproducible packaging
+
+After the first successful build, run these commands from the same directory
+on macOS or Linux. Use the same JDK, Maven and dependencies for both builds.
+
+```bash
+(
+  set -e
+  first=$(shasum -a 256 target/threads-mcp-spring-ai.jar)
+  ./mvnw -B --no-transfer-progress clean verify
+  printf '%s\n' "$first" | shasum -a 256 -c -
+)
+```
+
+The POM fixes archive timestamps. Use the Git commit to identify the source
+revision. See [verification results](docs/BUILD_STATUS.md) for the tested environment.
+
 ## Connect a local client
 
 Choose one configuration. Replace `/absolute/path/to/threads-mcp-spring-ai`
