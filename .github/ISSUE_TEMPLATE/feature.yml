@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a change to the local Threads MCP server.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](https://github.com/letenkov/threads-mcp-spring-ai/blob/main/docs/roadmap.md) first.
+        Use synthetic examples only. Keep credentials, account data and private URLs out of this public form.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Who needs this and what are they trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and limits
+      description: Mention any additional permissions or write actions and how you would verify the change safely.
+    validations:
+      required: true

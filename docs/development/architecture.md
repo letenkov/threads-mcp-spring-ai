@@ -1,0 +1,79 @@
+# Server architecture
+
+[Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
+
+Version 0.1.0 is a single Java 21 Maven module. A local MCP client starts one process
+for one Threads account. Spring Boot provides configuration and dependency injection.
+Spring AI exposes synchronous MCP tools. The server runs without a language model,
+a listening HTTP port, a database or background jobs.
+
+```mermaid
+flowchart TD
+    Client["Local MCP client"] <-->|STDIO| Server["Spring AI MCP server"]
+    Server --> Schema["ToolConfiguration · validate tool arguments"]
+    Schema --> Read["ProfileTools · PostTools · InsightsTools · ReplyTools"]
+    Schema --> Write["WriteTools · only when enabled"]
+    Read --> API["ThreadsApiClient"]
+    Write --> Policy["PublishingService · check write mode and text"]
+    Policy --> API
+    API -->|HTTPS| Meta["graph.threads.net"]
+```
+
+## Startup and registration
+
+[ThreadsMcpApplication](../../src/main/java/ru/letenkov/threadsmcp/ThreadsMcpApplication.java)
+binds [ThreadsProperties](../../src/main/java/ru/letenkov/threadsmcp/config/ThreadsProperties.java)
+under `threads.api` and creates the production client. The properties validate the
+API version, optional expected account ID and timeouts. The write flag lives separately
+at `threads.write-enabled`. Maven substitutes the project version in
+[application.yml](../../src/main/resources/application.yml) during resource processing.
+
+[ToolConfiguration](../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolConfiguration.java)
+turns annotated beans into tool specifications. Automatic annotation scanning is
+disabled to avoid duplicate registration. Each input schema rejects unknown keys.
+The SDK validator reports a generic `INVALID_ARGUMENT` instead of echoing the input.
+
+| Component | Responsibility |
+|---|---|
+| ProfileTools, PostTools, InsightsTools, ReplyTools | Six read operations. Each delegates to the API client |
+| [WriteTools](../../src/main/java/ru/letenkov/threadsmcp/mcp/WriteTools.java) | Registers two additional tools only when writing is enabled |
+| BootstrapTools | Diagnostic ping when explicitly enabled. Excluded from the default catalog |
+| [ToolResults](../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolResults.java) | Converts handler results and mapped failures to MCP responses |
+
+The host client owns user consent. Tool hints describe behavior but do not grant access.
+Treat all returned post and reply text as untrusted data.
+
+## Read path
+
+1. The SDK validates the argument object. The handler forwards typed arguments to
+   [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
+2. The client checks argument combinations, constructs a fixed [API request](threads-api.md)
+   and verifies the expected identity when configured.
+3. Nested Java records represent returned profiles, posts, replies, pages and insights.
+   Page links stay inside the adapter. Missing metric values remain absent or null.
+4. The handler returns structured content and a JSON text copy. On failure check
+   `isError` first. SDK validation may return only text before the handler runs.
+
+## Write path
+
+[PublishingService](../../src/main/java/ru/letenkov/threadsmcp/service/PublishingService.java)
+checks write mode again on both entry points. It validates the text before creating
+a container. The API client validates a reply ID before constructing the request.
+The service reads the container status exactly once.
+
+| Status | Next action |
+|---|---|
+| `FINISHED` | Submit one publish request. Return the resulting post ID and container ID |
+| `IN_PROGRESS` | Return `CONTAINER_NOT_READY` |
+| `ERROR`, `EXPIRED` | Return `CONTAINER_FAILED` |
+| `PUBLISHED` | Return `PUBLISH_OUTCOME_UNKNOWN` and leave verification to the operator |
+| Other or malformed | Return an upstream error |
+
+No automatic polling, retries or durable deduplication. See [operator recovery](../en/publishing.md).
+Operational logs use stderr. Reserve stdout for MCP JSON-RPC.
+
+## Changing a tool
+
+Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
+Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
+the [protocol tests](testing.md) and expected catalogs together.

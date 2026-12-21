@@ -1,5 +1,7 @@
 # Журнал сборок и проверок
 
+> Архив v0.1.0 · [Контекст и актуальная документация](../README.md)
+
 ## M0–M2 · 21.12.2026
 
 Итоговый прогон на macOS arm64 выполнен с Homebrew OpenJDK 21.0.13.1,
@@ -30,7 +32,7 @@ spring-boot-maven-plugin 4.2.1 успешно собрал JAR. Повторны
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-[Инструкция по проверке](MCP_CHECK.md) включает MCP Inspector и Codex.
+[Инструкция по проверке](https://github.com/letenkov/threads-mcp-spring-ai/blob/v0.1.0/docs/MCP_CHECK.md) включает MCP Inspector и Codex.
 В Inspector CLI 2.20.0 с Node.js 26.15.1 проверены tools/list и
 tools/call для threads_get_profile без токена. Получены шесть инструментов
 и ожидаемая ошибка NOT_AUTHORIZED (код выхода Inspector 5).
@@ -119,7 +121,7 @@ Codex CLI 0.179.0 запускает сервер threads через локал�
 
 ## M4.1–M4.3 · 21.12.2026
 
-[Ревью](M4_1_REVIEW.md) и [исправления](M4_2_VERIFICATION.md) объединены в
+[Ревью](../reviews/m4-1-review.md) и [исправления](../reviews/m4-2-verification.md) объединены в
 main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull/2).
 [CI для d580f1e](https://github.com/letenkov/threads-mcp-spring-ai/actions/runs/50789943154)
 прошёл. Это проверка сборки после слияния, до правок документации M4.3.
@@ -127,8 +129,8 @@ main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull
 В M4.3 локально повторены clean verify (50 Java-тестов без пропусков),
 6 Python-тестов и три запуска smoke-теста готового JAR. Все прошли.
 
-Для проверки FR-11 и T15 использовали [инструкцию](MCP_CHECK.md) и
-[три шаблона](../examples). Временный каталог с пробелами в пути содержал
+Для проверки FR-11 и T15 использовали [инструкцию](https://github.com/letenkov/threads-mcp-spring-ai/blob/v0.1.0/docs/MCP_CHECK.md) и
+[три шаблона](../../../examples). Временный каталог с пробелами в пути содержал
 копии JAR, загрузчика и .env.example с синтетическим токеном в приватном .env.
 Codex CLI прочитал оба TOML через `codex mcp get threads --json` с отдельным
 CODEX_HOME. Команды из полученных настроек и JSON запущены локальным
@@ -149,7 +151,7 @@ Windows, вызовы из чата Codex, графические интерфе
 В обеих прошли 50 Java-тестов. У JAR различались SHA-256. Содержимое и порядок
 всех 227 записей совпали, у 46 записей различались метки времени.
 
-После установки `project.build.outputTimestamp` в [pom.xml](../pom.xml)
+После установки `project.build.outputTimestamp` в [pom.xml](../../../pom.xml)
 повторены две сборки из отдельных каталогов на macOS arm64, Homebrew OpenJDK
 21.0.13.1 и Maven Wrapper 3.3.4 с Maven 3.9.9. На каждом прогоне выполнены
 50 Java-тестов (4 XML Surefire, 0 ошибок, отказов и пропусков), 6 Python-тестов
@@ -169,7 +171,7 @@ Windows, вызовы из чата Codex, графические интерфе
 в содержимом записей JAR, журналах сборки и smoke-теста, отчётах Surefire.
 Рабочие секреты и реальные вызовы Meta не использовались.
 
-[Workflow](../.github/workflows/ci.yml) проверен через actionlint. Все команды
+[Workflow](../../../.github/workflows/ci.yml) проверен через actionlint. Все команды
 run выполнены локально. Две последовательные сборки дали тот же SHA-256.
 Временный репозиторий с отслеживаемым .env.local и тестовые архивы с .env,
 .env.prod или fixtures отклонены. Проверки путей дополняют защиту GitHub и
@@ -177,7 +179,7 @@ run выполнены локально. Две последовательные
 
 Обновлённый workflow ещё не запускался на GitHub. Сравнение выполняется
 внутри одного окружения. Совпадение между разными ОС и версиями JDK
-не проверялось. [Инструкция для повторения](../README.md#verify-reproducible-packaging).
+не проверялось. [Инструкция для повторения](../../development/building.md#verify-reproducible-packaging).
 
 ### Завершение T16
 
@@ -191,8 +193,8 @@ run выполнены локально. Две последовательные
 
 ## M4.5 · Подготовка 0.1.0 · 21.12.2026
 
-В локальной ветке подготовлены [CHANGELOG](../CHANGELOG.md) и
-[черновик описания релиза](RELEASE_NOTES_0.1.0.md). Maven подставляет
+В локальной ветке подготовлены [CHANGELOG](../../../CHANGELOG.md) и
+[черновик описания релиза](../../releases/v0.1.0.md). Maven подставляет
 версию проекта в application.yml при сборке. Значения в POM, манифесте
 JAR, упакованном application.yml и serverInfo.version совпали во всех
 трёх запусках STDIO. Версия сервера 0.1.0, версия протокола 2025-11-25.
@@ -220,7 +222,7 @@ SHA-256 совпал с M4.5. Проверка файла threads-mcp-spring-ai.
 Новых обращений к Meta и публикаций в Threads не было.
 Streamable HTTP запланирован для v0.2.0.
 
-Владелец подтвердил [лицензию MIT](../LICENSE) и строку
+Владелец подтвердил [лицензию MIT](../../../LICENSE) и строку
 `Copyright (c) 2026 Evgeny Letenkov`. Владелец также подтвердил, что в интерфейсе Threads видны
 ранее опубликованный пост и ответ под ним. Подтверждение записи через
 интерфейс Codex и запуск на Windows не проверялись.

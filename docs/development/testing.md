@@ -1,0 +1,50 @@
+# Test the server
+
+[Build prerequisites](building.md) · [Test cases TC-01–15](../archive/v0.1.0/test-strategy.md) · [CI workflow](../../.github/workflows/ci.yml)
+
+Run commands at the repository root with Java 21 and Python 3. Use a shell without
+real Threads credentials. Automated checks require no Meta account. Maven may download
+the wrapper distribution and dependencies.
+
+## Local verification
+
+```bash
+./mvnw -B --no-transfer-progress clean verify
+python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+```
+
+For v0.1.0 on macOS, expect 50 Java tests, 7 Python tests and three smoke passes.
+Inspect the fresh XML reports in `target/surefire-reports/` for failures, errors
+and skips. The launcher tests require POSIX. A successful build alone does not
+exercise the packaged STDIO server in all three modes.
+
+| Layer | What it checks |
+|---|---|
+| [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
+| [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |
+| [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, six or eight tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
+| [BootstrapToolsTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/BootstrapToolsTest.java) | Diagnostic ping |
+| [Python tests](../../scripts) | Synthetic private files and environment, version mismatch, process exit, timeout and trailing stdout |
+| [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 6, 7 and 8 tools, calls and clean exit |
+
+For a focused check during development run
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=PublishingServiceTest,StdioTest test
+```
+
+Run the full verification again after focused tests. Keep HTTP mocks inside test
+configuration and order expectations so unexpected requests fail the test.
+
+## CI and release evidence
+
+CI runs on pushes and pull requests with Java 21. It compares two clean builds
+byte for byte, checks root-level tracked environment filenames and packaged
+resources, then runs the Python and STDIO suites. These filename checks cannot
+detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
+
+Live checks are separate. With explicit operator approval, [inspect the profile](../en/mcp-inspector.md)
+and compare the selected account and post with Threads. Never publish as part of CI.
+A manual write requires separate approval for the exact text and target. Record
+what was actually verified and any untested platforms without exposing user data.

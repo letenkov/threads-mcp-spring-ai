@@ -1,0 +1,35 @@
+# Threads MCP documentation · Документация
+
+[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md)
+
+## Start here · Начало работы
+
+| English | Русский |
+|---|---|
+| [Install Java and verify the JAR](en/installation.md) | [Установить Java и проверить JAR](ru/installation.md) |
+| [Try the server without an AI client](en/getting-started.md) | [Проверить сервер без AI-клиента](ru/getting-started.md) |
+| [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |
+| [Configure the server](en/configuration.md) | [Настроить сервер](ru/configuration.md) |
+| [Use Inspector with your account](en/mcp-inspector.md) | [Проверить аккаунт через Inspector](ru/mcp-inspector.md) |
+| [Connect Codex or a JSON client](en/clients.md) | [Подключить Codex или JSON-клиент](ru/clients.md) |
+| [Explore eight tools and example responses](en/tools.md) | [Изучить восемь инструментов и примеры ответов](ru/tools.md) |
+| [Publish or reply safely](en/publishing.md) | [Опубликовать пост или ответ](ru/publishing.md) |
+| [Check limits and compatibility](en/limitations.md) | [Проверить ограничения и совместимость](ru/limitations.md) |
+| [Diagnose errors](en/troubleshooting.md) | [Разобраться с ошибками](ru/troubleshooting.md) |
+| [Frequently asked questions](en/faq.md) | [Частые вопросы](ru/faq.md) |
+
+## Client examples · Примеры подключения
+
+- [STDIO JSON](../examples/mcp-client.example.json) · [Codex TOML](../examples/codex.example.toml)
+- [Codex with a private .env on macOS/Linux](../examples/codex-posix.example.toml) · [.env.example](../.env.example)
+
+## Development · Разработка
+
+- [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
+- [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
+- [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
+- [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
+
+## Releases and history · Версии и история
+
+[Changelog](../CHANGELOG.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)

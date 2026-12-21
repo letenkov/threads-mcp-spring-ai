@@ -1,0 +1,43 @@
+# Security policy
+
+## Reporting a potential vulnerability
+
+Keep technical details private. Do not put an exploit, token, personal information,
+private URL, request dump or account data in a public issue or pull request.
+
+Sign in to GitHub and [report a vulnerability privately](https://github.com/letenkov/threads-mcp-spring-ai/security/advisories/new).
+You can also open the repository's [Security page](https://github.com/letenkov/threads-mcp-spring-ai/security)
+and select **Report a vulnerability**.
+
+In the private report, include the affected version, platform, impact and minimal
+steps using synthetic data. Never include a real credential. For ordinary bugs
+and documentation changes, see [Contributing](CONTRIBUTING.md).
+
+## If a token may have leaked
+
+1. Stop the affected client and server. Revoke the exposed access in Threads.
+2. Remove it from local files, logs and shared material where possible. Deleting a copy does not revoke the credential.
+3. Review the account for unexpected posts or replies. Replace the token in the [private configuration](docs/en/configuration.md).
+4. Restart with writing disabled and verify the profile before restoring access.
+
+## Scope
+
+This repository ships a single-account local STDIO server. Security-sensitive
+changes include token handling, logging, unintended writes, target validation
+and unexpected outbound requests. Identify the exact release or commit in a report.
+See [published versions](https://github.com/letenkov/threads-mcp-spring-ai/releases)
+and [publishing safeguards](docs/en/publishing.md).
+
+## Как сообщить о проблеме
+
+Войдите в GitHub и [отправьте приватный отчёт](https://github.com/letenkov/threads-mcp-spring-ai/security/advisories/new).
+Форму также можно открыть на [странице безопасности](https://github.com/letenkov/threads-mcp-spring-ai/security)
+кнопкой **Report a vulnerability**.
+
+Укажите версию или коммит, платформу, последствия и минимальные шаги на
+синтетических данных. Не публикуйте детали уязвимости в Issues или PR.
+Не передавайте реальные токены даже в приватном отчёте.
+
+При утечке остановите клиент и сервер, отзовите доступ в Threads и проверьте
+аккаунт. Замените токен в [приватной конфигурации](docs/ru/configuration.md),
+запустите сервер с выключенной записью и сверьте профиль.
