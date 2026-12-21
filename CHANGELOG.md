@@ -4,6 +4,10 @@
 
 [Draft release notes](docs/RELEASE_NOTES_0.1.0.md) · [Verification history](docs/BUILD_STATUS.md)
 
+### Distribution
+
+- The executable Java 21 JAR uses STDIO. [Verification instructions](docs/RELEASE_NOTES_0.1.0.md#verify-the-executable-jar) cover the companion SHA-256 file.
+
 ### Added
 
 - Local Java 21 MCP server for one Threads account over STDIO. Spring AI provides the MCP integration.

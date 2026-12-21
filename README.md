@@ -16,6 +16,9 @@ See [project brief](docs/PROJECT_BRIEF.md), [architecture](docs/ARCHITECTURE.md)
 [security](docs/THREADS_API_AND_SECURITY.md), [implementation plan](docs/IMPLEMENTATION_PLAN.md)
 and [test strategy](docs/TEST_STRATEGY.md).
 
+**Transport roadmap.** Version 0.1.0 uses local STDIO. [Version 0.2.0](docs/IMPLEMENTATION_PLAN.md)
+will add Streamable HTTP for ChatGPT while keeping STDIO for local clients.
+
 ## Build and smoke test
 
 Install a JDK 21 distribution such as [Temurin 21](https://adoptium.net/temurin/releases/?version=21)

@@ -15,6 +15,19 @@ Java 21 process over STDIO. It needs no database, web server or model credential
 | Read direct replies or a flattened discussion | `threads_get_replies`, `threads_get_conversation` |
 | Publish text or reply after confirmation | `threads_create_thread`, `threads_reply_to_thread` |
 
+## Verify the executable JAR
+
+Place `threads-mcp-spring-ai.jar` and `threads-mcp-spring-ai.jar.sha256` in
+the same directory. Check the digest before running the JAR. On macOS use
+`shasum -a 256 -c threads-mcp-spring-ai.jar.sha256`. On Linux use
+`sha256sum -c threads-mcp-spring-ai.jar.sha256`. Expect
+`threads-mcp-spring-ai.jar: OK`. Stop if verification fails.
+
+With Java 21 installed, point a local STDIO client at the verified JAR using
+the [direct JAR example](../examples/mcp-client.example.json). Set the absolute
+path to the downloaded file. The optional POSIX launcher expects a source
+checkout with the JAR in `target/`.
+
 ## Try it without credentials
 
 From the repository root with JDK 21 and Python 3 installed, run
