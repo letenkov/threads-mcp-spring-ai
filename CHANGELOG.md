@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased — 0.1.0-SNAPSHOT
+- [M4.2](docs/M4_2_VERIFICATION.md) rejects unexpected tool arguments before HTTP, including a reply target on standalone posts. SDK validation errors use a safe INVALID_ARGUMENT message.
+- Reject mismatched post IDs and duplicate requested metrics. Return only requested insights.
+- Require a clean JAR exit and stdout EOF before reporting smoke test success.
+- Recorded the [M4.1 review](docs/M4_1_REVIEW.md), including a release blocker for unexpected publishing arguments.
 - M3 adds opt-in text posts and replies, a container readiness check and non-retryable write errors. Verified one approved live post and one reply through the API.
 - Confirmed discovery of all six read tools in Codex CLI via the local launcher.
 - Verified all six read tools against Meta over STDIO, including pagination and both insight targets.

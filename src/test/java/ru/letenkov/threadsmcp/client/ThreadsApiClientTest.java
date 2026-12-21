@@ -109,6 +109,43 @@ class ThreadsApiClientTest {
         mock.verify();
     }
 
+    @Test void mismatchedPostNeverReturnsContent() {
+        fixture("999?fields=id,text,timestamp,permalink,media_type,has_replies", "post");
+        var failure = assertThrows(Failure.class, () -> api.thread("999"));
+        assertEquals(Code.UPSTREAM_ERROR, failure.problem.code());
+        assertFalse(failure.problem.toString().contains("Привет"));
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ACCOUNT,me/threads_insights", "POST,123/insights"})
+    void onlyRequestedMetricsSurvive(String target, String path) {
+        mock.expect(requestTo(BASE + path + "?metric=likes,views,replies")).andRespond(withSuccess("""
+                {"data":[{"name":"new_metric","values":[{"value":"unexpected"}]},
+                         {"name":"quotes","total_value":{"value":15}},
+                         {"name":"likes","total_value":{"value":0}},
+                         {"name":"views","values":[{}]}]}
+                """, MediaType.APPLICATION_JSON));
+        var result = api.insights(target, target.equals("POST") ? "123" : null,
+                List.of("likes", "views", "replies"), null, null);
+        assertEquals(List.of("likes", "views"), result.items().stream().map(ThreadsApiClient.Insight::metric).toList());
+        assertEquals(0L, result.items().getFirst().totalValue());
+        assertNull(result.items().getLast().values().getFirst().value());
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ACCOUNT,me/threads_insights", "POST,123/insights"})
+    void duplicateMetricFailsWithoutChoosingAValue(String target, String path) {
+        mock.expect(requestTo(BASE + path + "?metric=views")).andRespond(withSuccess("""
+                {"data":[{"name":"views","total_value":{"value":0}},{"name":"views","total_value":{"value":4}}]}
+                """, MediaType.APPLICATION_JSON));
+        var failure = assertThrows(Failure.class, () -> api.insights(target, target.equals("POST") ? "123" : null,
+                List.of("views"), null, null));
+        assertEquals(Code.UPSTREAM_ERROR, failure.problem.code());
+        mock.verify();
+    }
+
     @Test void invalidMetricsAndTargetsNeverReachApi() {
         var metrics = List.of("views");
         assertThrows(Failure.class, () -> api.insights("OTHER", "1", metrics, null, null));

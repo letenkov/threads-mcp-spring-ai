@@ -4,6 +4,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.net.SocketTimeoutException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.time.Instant;
@@ -58,7 +60,9 @@ public final class ThreadsApiClient {
     }
 
     public Post thread(String id) {
-        return post(checked(path(validatedId(id)).queryParam("fields", POST_FIELDS).build().toUri()));
+        var result = post(checked(path(validatedId(id)).queryParam("fields", POST_FIELDS).build().toUri()));
+        if (!id.equals(result.id())) throw new Failure(UPSTREAM_ERROR);
+        return result;
     }
 
     public Page<Post> threads(Integer limit, String after) {
@@ -114,15 +118,22 @@ public final class ThreadsApiClient {
         uri.queryParam("metric", String.join(",", metrics));
         if (since != null) uri.queryParam("since", since);
         if (until != null) uri.queryParam("until", until);
-        var items = data(checked(uri.build().toUri())).valueStream().map(ThreadsApiClient::insight).toList();
-        return new Insights(target, threadId, since, until, items);
+        var items = new ArrayList<Insight>();
+        var seen = new HashSet<String>();
+        for (var row : data(checked(uri.build().toUri()))) {
+            String name = required(row, "name");
+            if (!metrics.contains(name)) continue;
+            if (!seen.add(name)) throw new Failure(UPSTREAM_ERROR);
+            items.add(insight(name, row));
+        }
+        return new Insights(target, threadId, since, until, List.copyOf(items));
     }
 
-    private static Insight insight(JsonNode node) {
+    private static Insight insight(String name, JsonNode node) {
         var series = node.path("values");
         List<Value> values = series.isArray() ? series.valueStream()
                 .map(v -> new Value(count(v), field(v, "end_time"))).toList() : null;
-        return new Insight(required(node, "name"), field(node, "period"), values, count(node.path("total_value")));
+        return new Insight(name, field(node, "period"), values, count(node.path("total_value")));
     }
 
     private static Long count(JsonNode node) {

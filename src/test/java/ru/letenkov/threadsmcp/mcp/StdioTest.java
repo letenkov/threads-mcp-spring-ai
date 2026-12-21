@@ -50,6 +50,13 @@ class StdioTest {
         return body;
     }
 
+    private void invalidSchema(String name, Map<String, ?> args) throws Exception {
+        var result = rpc("tools/call", Map.of("name", name, "arguments", args));
+        assertTrue(result.path("isError").asBoolean());
+        assertTrue(result.at("/content/0/text").asString().contains("INVALID_ARGUMENT"), result::toString);
+        assertFalse(result.toString().contains("private-marker"));
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @Timeout(40)
@@ -81,6 +88,7 @@ class StdioTest {
                 boolean read = !writeNames.contains(name);
                 assertEquals(read, tool.at("/annotations/readOnlyHint").booleanValue());
                 assertEquals(read, tool.at("/annotations/idempotentHint").booleanValue());
+                assertEquals(JSON.readTree("false"), tool.at("/inputSchema/additionalProperties"), name);
                 if (!read) {
                     var fields = name.equals("threads_create_thread") ? Set.of("text") : Set.of("threadId","text");
                     assertEquals(fields, tool.at("/inputSchema/properties").propertyNames());
@@ -88,19 +96,38 @@ class StdioTest {
                             .map(JsonNode::asString).collect(Collectors.toSet()));
                 }
             }
+            // These must not consume any of the subsequent HTTP expectations.
+            invalidSchema("threads_get_profile", Map.of("private-marker", "extra"));
+            invalidSchema("threads_get_threads", Map.of("limit", 1.5));
+            invalidSchema("threads_get_threads", Map.of("limit", "private-marker"));
+            invalidSchema("threads_get_thread", Map.of());
+            invalidSchema("threads_get_thread", Map.of("threadId","123","text","extra"));
+            invalidSchema("threads_get_threads", Map.of("page",2));
+            invalidSchema("threads_get_insights", Map.of("target","ACCOUNT","metrics",List.of("views"),"other",0));
+            invalidSchema("threads_get_replies", Map.of("threadId","123","other",0));
+            invalidSchema("threads_get_conversation", Map.of("threadId","123","other",0));
+            assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",51), true).get("code").asString());
             assertEquals("fixture", call("profile",Map.of(),false).get("username").asString());
             assertEquals("a+/=", call("threads",Map.of(),false).get("nextCursor").asString());
             var post = Map.of("threadId","123");
             assertEquals("Привет", call("thread",post,false).get("text").asString());
-            assertEquals(12, call("insights", Map.of("target","ACCOUNT","metrics",List.of("views","likes")),
-                    false).at("/items/0/values/0/value").asInt());
-            assertEquals(7, call("insights", Map.of("target","POST","threadId","123","metrics",List.of("likes","views")),
-                    false).at("/items/0/values/0/value").asInt());
+            var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views")), false);
+            assertEquals(1, account.get("items").size());
+            assertEquals(12, account.at("/items/0/values/0/value").asInt());
+            var insights = call("insights", Map.of("target","POST","threadId","123","metrics",List.of("likes")), false);
+            assertEquals(1, insights.get("items").size());
+            assertEquals(7, insights.at("/items/0/values/0/value").asInt());
             assertEquals(1, call("replies",post,false).get("items").size());
             assertEquals(2, call("conversation",post,false).get("items").size());
+            var mismatch = call("thread", Map.of("threadId","999"), true);
+            assertEquals("UPSTREAM_ERROR", mismatch.get("code").asString());
+            assertFalse(mismatch.toString().contains("Привет"));
             assertEquals("NOT_AUTHORIZED", call("profile",Map.of(),true).get("code").asString());
             if (writes) {
+                invalidSchema("threads_create_thread", Map.of("threadId","123","text","test"));
+                invalidSchema("threads_create_thread", Map.of("text",12));
+                invalidSchema("threads_reply_to_thread", Map.of("threadId","123","text","test","private-marker",1));
                 assertEquals("INVALID_ARGUMENT", invoke("threads_reply_to_thread",
                         Map.of("threadId","../me","text","test"),true).get("code").asString());
                 var created = invoke("threads_create_thread", Map.of("text","test"),false);
@@ -120,7 +147,7 @@ class StdioTest {
         } finally {
             child.destroyForcibly();
             var logs = Files.readString(log);
-            assertFalse(logs.contains("fixture-secret") || logs.contains("raw error"));
+            assertFalse(logs.contains("fixture-secret") || logs.contains("raw error") || logs.contains("private-marker"));
         }
     }
 }
