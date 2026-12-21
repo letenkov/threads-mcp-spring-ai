@@ -9,11 +9,11 @@
 - Для списков `limit` — целое число 1–50, по умолчанию 25. Передавайте `nextCursor` без изменений как `after` тому же инструменту. При null остановитесь. Не передавайте URL.
 - Права в примерах относятся к [токену пользователя](meta-setup.md). У всех вызовов возможны `NOT_AUTHORIZED` и `RATE_LIMITED`.
 
-[Профиль](#профиль--threads_get_profile) · [Последние публикации](#последние-публикации--threads_get_threads) · [Отдельный пост](#отдельный-пост--threads_get_thread) · [Статистика](#статистика--threads_get_insights) · [Прямые ответы](#прямые-ответы--threads_get_replies) · [Обсуждение](#обсуждение--threads_get_conversation) · [Создать текстовый пост](#создать-текстовый-пост--threads_create_thread) · [Отправить ответ](#отправить-ответ--threads_reply_to_thread)
+[Профиль](#threads_get_profile) · [Последние публикации](#threads_get_threads) · [Отдельный пост](#threads_get_thread) · [Статистика](#threads_get_insights) · [Прямые ответы](#threads_get_replies) · [Обсуждение](#threads_get_conversation) · [Создать текстовый пост](#threads_create_thread) · [Отправить ответ](#threads_reply_to_thread)
 
-## Профиль · `threads_get_profile`
+## `threads_get_profile`
 
-**Чтение** · `threads_basic`
+**Профиль** · **Чтение** · `threads_basic`
 
 Без аргументов. Сверьте `id` и `username` с нужным профилем. Несовпадение настроенного ID даёт `PERMISSION_DENIED`.
 
@@ -34,9 +34,9 @@
 }
 ```
 
-## Последние публикации · `threads_get_threads`
+## `threads_get_threads`
 
-**Чтение** · `threads_basic`
+**Последние публикации** · **Чтение** · `threads_basic`
 
 Необязательные `limit` и `after`. Посты находятся в `items`. Следующая страница примера запрашивается с `{"limit":5,"after":"a+/="}`. Некорректный курсор даёт `INVALID_ARGUMENT`.
 
@@ -65,9 +65,9 @@
 }
 ```
 
-## Отдельный пост · `threads_get_thread`
+## `threads_get_thread`
 
-**Чтение** · `threads_basic`
+**Отдельный пост** · **Чтение** · `threads_basic`
 
 Обязателен `threadId`. Возьмите ID из списка постов. Для недоступного поста возможен `NOT_FOUND`. Другой ID в ответе приводит к `UPSTREAM_ERROR`.
 
@@ -91,9 +91,9 @@
 }
 ```
 
-## Статистика · `threads_get_insights`
+## `threads_get_insights`
 
-**Чтение** · `threads_basic` + `threads_manage_insights`
+**Статистика** · **Чтение** · `threads_basic` + `threads_manage_insights`
 
 Обязательны `target` и `metrics`. Передайте непустой массив уникальных имён. Неверные сочетания дают `INVALID_ARGUMENT`. Для обеих целей доступны `views`, `likes`, `replies`, `reposts`, `quotes`. Только для `ACCOUNT` дополнительно доступны `clicks`, `followers_count`.
 
@@ -188,9 +188,9 @@
 }
 ```
 
-## Прямые ответы · `threads_get_replies`
+## `threads_get_replies`
 
-**Чтение** · `threads_basic` + `threads_read_replies`
+**Прямые ответы** · **Чтение** · `threads_basic` + `threads_read_replies`
 
 Обязателен `threadId`, необязательны `limit` и `after`. Только ответы верхнего уровня под постом. При нехватке прав возможен `PERMISSION_DENIED`.
 
@@ -219,9 +219,9 @@
 }
 ```
 
-## Обсуждение · `threads_get_conversation`
+## `threads_get_conversation`
 
-**Чтение** · `threads_basic` + `threads_read_replies`
+**Обсуждение** · **Чтение** · `threads_basic` + `threads_read_replies`
 
 Обязателен `threadId`, необязательны `limit` и `after`. Включает вложенные ответы одним списком. Продолжайте по курсору. При нехватке прав возможен `PERMISSION_DENIED`.
 
@@ -257,9 +257,9 @@
 }
 ```
 
-## Создать текстовый пост · `threads_create_thread`
+## `threads_create_thread`
 
-**Запись** · `threads_basic` + `threads_content_publish`
+**Создать текстовый пост** · **Запись** · `threads_basic` + `threads_content_publish`
 
 > [!WARNING]
 > Вызов может сразу опубликовать текст. Не отправляйте тестовый пример. [Подтвердите аккаунт, адресата и текст](publishing.md).
@@ -282,9 +282,9 @@
 }
 ```
 
-## Отправить ответ · `threads_reply_to_thread`
+## `threads_reply_to_thread`
 
-**Запись** · `threads_basic` + `threads_content_publish` + `threads_manage_replies`
+**Отправить ответ** · **Запись** · `threads_basic` + `threads_content_publish` + `threads_manage_replies`
 
 > [!WARNING]
 > Вызов может сразу опубликовать текст. Не отправляйте тестовый пример. [Подтвердите аккаунт, адресата и текст](publishing.md).

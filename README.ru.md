@@ -31,14 +31,14 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 | Задача | Инструмент | Доступ |
 |---|---|---|
-| Проверить подключённый профиль | `threads_get_profile` | Чтение |
-| Получить страницу своих публикаций | `threads_get_threads` | Чтение |
-| Найти пост по ID | `threads_get_thread` | Чтение |
-| Получить метрики аккаунта или поста | `threads_get_insights` | Чтение |
-| Прочитать прямые ответы | `threads_get_replies` | Чтение |
-| Получить обсуждение с вложенными ответами одним списком | `threads_get_conversation` | Чтение |
-| Опубликовать текстовый пост | `threads_create_thread` | Запись по выбору |
-| Ответить на пост или комментарий | `threads_reply_to_thread` | Запись по выбору |
+| Проверить подключённый профиль | [`threads_get_profile`](docs/ru/tools.md#threads_get_profile) | Чтение |
+| Получить страницу своих публикаций | [`threads_get_threads`](docs/ru/tools.md#threads_get_threads) | Чтение |
+| Найти пост по ID | [`threads_get_thread`](docs/ru/tools.md#threads_get_thread) | Чтение |
+| Получить метрики аккаунта или поста | [`threads_get_insights`](docs/ru/tools.md#threads_get_insights) | Чтение |
+| Прочитать прямые ответы | [`threads_get_replies`](docs/ru/tools.md#threads_get_replies) | Чтение |
+| Получить обсуждение с вложенными ответами одним списком | [`threads_get_conversation`](docs/ru/tools.md#threads_get_conversation) | Чтение |
+| Опубликовать текстовый пост | [`threads_create_thread`](docs/ru/tools.md#threads_create_thread) | Запись отключена по умолчанию |
+| Ответить на пост или комментарий | [`threads_reply_to_thread`](docs/ru/tools.md#threads_reply_to_thread) | Запись отключена по умолчанию |
 
 [Справочник инструментов и примеры ответов](docs/ru/tools.md) · [Ограничения](docs/ru/limitations.md)
 
@@ -59,7 +59,7 @@ flowchart LR
 
 ## Как подключить аккаунт
 
-1. [Получите пользовательский токен Threads](docs/ru/meta-setup.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`.
+1. [Получите пользовательский токен Threads](docs/ru/meta-setup.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`. См. также [руководство Meta по авторизации](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions).
 2. В [настройках клиента](docs/ru/clients.md) укажите абсолютный путь к проверенному JAR. Передайте `THREADS_ACCESS_TOKEN` через окружение процесса сервера. Не сохраняйте токен в JSON, TOML, чате или Git. При прямом запуске JAR игнорирует `.env`. Его читает только [локальный загрузчик](docs/ru/configuration.md#как-использовать-env).
 3. Перезапустите клиент. Вызовите `threads_get_profile` с аргументами `{}` и сверьте имя пользователя. Для дальнейших проверок укажите числовой ID профиля в `THREADS_USER_ID`. После смены настроек перезапускайте сервер.
 4. Чтобы получить пять постов, выберите `threads_get_threads` и передайте аргументы.

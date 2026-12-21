@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Linked each tool in both READMEs to its request and response examples and clarified that writes are disabled by default.
 - Added [developer guides](docs/development/architecture.md), contribution and security policies, and GitHub templates. Preserved milestone reports in the [archive](docs/archive/README.md).
 - Added [English and Russian guides](docs/README.md) for Meta setup, clients, Inspector, all eight tools, publishing, limits and troubleshooting.
 - Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md) and a credential-free MCP Inspector walkthrough for the downloaded JAR.

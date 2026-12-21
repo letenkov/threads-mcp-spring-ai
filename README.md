@@ -31,14 +31,14 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 | Task | Tool | Access |
 |---|---|---|
-| Verify the connected account | `threads_get_profile` | Read |
-| Page through your posts | `threads_get_threads` | Read |
-| Look up a post by ID | `threads_get_thread` | Read |
-| Get account or post metrics | `threads_get_insights` | Read |
-| Read direct replies | `threads_get_replies` | Read |
-| Read a flattened discussion | `threads_get_conversation` | Read |
-| Publish a text post | `threads_create_thread` | Opt-in write |
-| Reply to a post or comment | `threads_reply_to_thread` | Opt-in write |
+| Verify the connected account | [`threads_get_profile`](docs/en/tools.md#threads_get_profile) | Read |
+| Page through your posts | [`threads_get_threads`](docs/en/tools.md#threads_get_threads) | Read |
+| Look up a post by ID | [`threads_get_thread`](docs/en/tools.md#threads_get_thread) | Read |
+| Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read |
+| Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read |
+| Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read |
+| Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Write disabled by default |
+| Reply to a post or comment | [`threads_reply_to_thread`](docs/en/tools.md#threads_reply_to_thread) | Write disabled by default |
 
 [Tool reference and sample responses](docs/en/tools.md) · [Limits](docs/en/limitations.md)
 

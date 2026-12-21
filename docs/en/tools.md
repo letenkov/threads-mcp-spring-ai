@@ -9,11 +9,11 @@ In Inspector select a tool by name and fill in only the fields inside `arguments
 - For lists, `limit` is an integer from 1 to 50, default 25. Pass `nextCursor` unchanged as `after` to the same tool. Stop at null. Never pass a URL.
 - The listed permissions apply to the [user token](meta-setup.md). Any call can return `NOT_AUTHORIZED` or `RATE_LIMITED`.
 
-[Profile](#profile--threads_get_profile) · [Recent posts](#recent-posts--threads_get_threads) · [One post](#one-post--threads_get_thread) · [Insights](#insights--threads_get_insights) · [Direct replies](#direct-replies--threads_get_replies) · [Conversation](#conversation--threads_get_conversation) · [Create a text post](#create-a-text-post--threads_create_thread) · [Send a reply](#send-a-reply--threads_reply_to_thread)
+[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
 
-## Profile · `threads_get_profile`
+## `threads_get_profile`
 
-**Read** · `threads_basic`
+**Profile** · **Read** · `threads_basic`
 
 No arguments. Compare `id` and `username` with the intended profile. A configured ID mismatch returns `PERMISSION_DENIED`.
 
@@ -34,9 +34,9 @@ No arguments. Compare `id` and `username` with the intended profile. A configure
 }
 ```
 
-## Recent posts · `threads_get_threads`
+## `threads_get_threads`
 
-**Read** · `threads_basic`
+**Recent posts** · **Read** · `threads_basic`
 
 Optional `limit` and `after`. Read `items`. For the next page of this example use `{"limit":5,"after":"a+/="}`. A malformed cursor returns `INVALID_ARGUMENT`.
 
@@ -65,9 +65,9 @@ Optional `limit` and `after`. Read `items`. For the next page of this example us
 }
 ```
 
-## One post · `threads_get_thread`
+## `threads_get_thread`
 
-**Read** · `threads_basic`
+**One post** · **Read** · `threads_basic`
 
 Required `threadId`. Start with an ID from the previous page. An inaccessible post may return `NOT_FOUND`. A different ID in the response produces `UPSTREAM_ERROR`.
 
@@ -91,9 +91,9 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 }
 ```
 
-## Insights · `threads_get_insights`
+## `threads_get_insights`
 
-**Read** · `threads_basic` + `threads_manage_insights`
+**Insights** · **Read** · `threads_basic` + `threads_manage_insights`
 
 Required `target` and `metrics`. Supply a nonempty array of unique names. Invalid combinations return `INVALID_ARGUMENT`. Both targets support `views`, `likes`, `replies`, `reposts`, `quotes`. Only `ACCOUNT` also supports `clicks`, `followers_count`.
 
@@ -188,9 +188,9 @@ Required `target` and `metrics`. Supply a nonempty array of unique names. Invali
 }
 ```
 
-## Direct replies · `threads_get_replies`
+## `threads_get_replies`
 
-**Read** · `threads_basic` + `threads_read_replies`
+**Direct replies** · **Read** · `threads_basic` + `threads_read_replies`
 
 Required `threadId`, optional `limit` and `after`. Lists top-level responses to the post. Missing access may return `PERMISSION_DENIED`.
 
@@ -219,9 +219,9 @@ Required `threadId`, optional `limit` and `after`. Lists top-level responses to 
 }
 ```
 
-## Conversation · `threads_get_conversation`
+## `threads_get_conversation`
 
-**Read** · `threads_basic` + `threads_read_replies`
+**Conversation** · **Read** · `threads_basic` + `threads_read_replies`
 
 Required `threadId`, optional `limit` and `after`. Includes nested replies in a flat list. Follow the cursor to continue. Missing access may return `PERMISSION_DENIED`.
 
@@ -257,9 +257,9 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
 }
 ```
 
-## Create a text post · `threads_create_thread`
+## `threads_create_thread`
 
-**Write** · `threads_basic` + `threads_content_publish`
+**Create a text post** · **Write** · `threads_basic` + `threads_content_publish`
 
 > [!WARNING]
 > This call can publish immediately. Do not submit the test example. [Confirm the account, target and text](publishing.md).
@@ -282,9 +282,9 @@ Required `text` only. Passing a reply target produces `INVALID_ARGUMENT`. Use `p
 }
 ```
 
-## Send a reply · `threads_reply_to_thread`
+## `threads_reply_to_thread`
 
-**Write** · `threads_basic` + `threads_content_publish` + `threads_manage_replies`
+**Send a reply** · **Write** · `threads_basic` + `threads_content_publish` + `threads_manage_replies`
 
 > [!WARNING]
 > This call can publish immediately. Do not submit the test example. [Confirm the account, target and text](publishing.md).
