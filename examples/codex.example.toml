@@ -1,0 +1,8 @@
+# Merge this section into ~/.codex/config.toml only once.
+# Replace the absolute project path. Keep tokens out of this file.
+[mcp_servers.threads]
+command = "java"
+args = ["-jar", "/absolute/path/to/threads-mcp-spring-ai/target/threads-mcp-spring-ai.jar", "--spring.config.location=classpath:/application.yml"]
+
+# For read access via the client environment, uncomment the following line.
+# env_vars = ["THREADS_ACCESS_TOKEN", "THREADS_USER_ID"]

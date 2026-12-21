@@ -4,7 +4,8 @@
       "command": "java",
       "args": [
         "-jar",
-        "/absolute/path/to/threads-mcp-spring-ai/target/threads-mcp-spring-ai.jar"
+        "/absolute/path/to/threads-mcp-spring-ai/target/threads-mcp-spring-ai.jar",
+        "--spring.config.location=classpath:/application.yml"
       ]
     }
   }
