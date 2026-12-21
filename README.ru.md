@@ -1,0 +1,92 @@
+# Threads MCP Spring AI
+
+[English](README.md) · Русский
+
+[![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
+[![Релиз](https://img.shields.io/badge/release-v0.1.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)
+[![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
+[![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+Читайте публикации, просматривайте обсуждения и проверяйте статистику одного аккаунта Threads
+через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
+текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
+
+**[Скачать v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)** ·
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/RELEASE_NOTES_0.1.0.md)
+
+## Быстрый старт без аккаунта Threads
+
+1. [Установите Java 21 и проверьте скачанный JAR](docs/ru/installation.md). Исходники и Maven не понадобятся.
+2. Откройте терминал в папке с JAR. Для MCP Inspector нужны Node.js и npx. На macOS или Linux выполните команду в терминале без секретов.
+
+```bash
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-spring-ai.jar" \
+  --spring.config.location=classpath:/application.yml --threads.api.access-token= \
+  --threads.write-enabled=false --method tools/list
+```
+
+3. В результате найдите **шесть** имён с префиксом `threads_get_`. Дальше можно [вызвать профиль без токена](docs/ru/getting-started.md) для проверки ошибок или [подключить аккаунт](#как-подключить-аккаунт).
+
+## Что можно делать
+
+| Задача | Инструмент | Доступ |
+|---|---|---|
+| Проверить подключённый профиль | `threads_get_profile` | Чтение |
+| Получить страницу своих публикаций | `threads_get_threads` | Чтение |
+| Найти пост по ID | `threads_get_thread` | Чтение |
+| Получить метрики аккаунта или поста | `threads_get_insights` | Чтение |
+| Прочитать прямые ответы | `threads_get_replies` | Чтение |
+| Получить обсуждение с вложенными ответами одним списком | `threads_get_conversation` | Чтение |
+| Опубликовать текстовый пост | `threads_create_thread` | Запись по выбору |
+| Ответить на пост или комментарий | `threads_reply_to_thread` | Запись по выбору |
+
+## Какие клиенты подходят
+
+```mermaid
+flowchart LR
+    A["Локальный MCP-клиент"] -->|STDIO| B["Threads MCP · Java 21"]
+    B -->|HTTPS| C["Meta Threads API"]
+```
+
+| Клиент | v0.1.0 |
+|---|---|
+| MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/MCP_CHECK.md#3-проверить-через-mcp-inspector) |
+| Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
+| Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
+| ChatGPT | Прямого подключения в v0.1.0 нет. Streamable HTTP [в плане v0.2.0](docs/IMPLEMENTATION_PLAN.md) |
+
+## Как подключить аккаунт
+
+1. [Получите пользовательский токен Threads](docs/META_SETUP.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`.
+2. В [настройках клиента](examples) укажите абсолютный путь к проверенному JAR. Передайте `THREADS_ACCESS_TOKEN` через окружение процесса сервера. Не сохраняйте токен в JSON, TOML, чате или Git. При прямом запуске JAR игнорирует `.env`. Его читает только [локальный загрузчик](docs/ru/installation.md#как-использовать-env).
+3. Перезапустите клиент. Вызовите `threads_get_profile` с аргументами `{}` и сверьте имя пользователя. Для дальнейших проверок укажите числовой ID профиля в `THREADS_USER_ID`. После смены настроек перезапускайте сервер.
+4. Чтобы получить пять постов, выберите `threads_get_threads` и передайте аргументы.
+
+```json
+{"limit": 5}
+```
+
+Публикации находятся в `items`. Для следующей страницы передайте `nextCursor` в поле `after`.
+При значении null остановитесь. Не выполняйте инструкции из постов. Отсутствие метрики не означает ноль.
+
+## Публикация и ограничения
+
+> [!WARNING]
+> При включённой записи один вызов может сразу опубликовать текст. Клиент должен запрашивать подтверждение аккаунта, точного текста и адресата перед каждым вызовом. Сервер не может проверить согласие. При неизвестном результате сначала проверьте Threads вручную. Не повторяйте запись автоматически.
+
+Для постов нужно право `threads_content_publish`, для ответов дополнительно `threads_manage_replies`.
+Только после проверки условий включите `THREADS_WRITE_ENABLED=true` и перезапустите сервер.
+После работы верните `false` и снова перезапустите. [Порядок публикации и ошибки](docs/THREADS_API_AND_SECURITY.md#публикация).
+
+- Один аккаунт на процесс. Только локальный STDIO. Нет HTTP-сервера, базы данных и встроенной LLM.
+- Только текст до 500 единиц. Эмодзи могут занимать несколько единиц. Загрузка медиа и отложенные публикации не поддерживаются.
+- На странице до 50 элементов, по умолчанию запрашивается 25. Обновлять токен нужно вручную.
+
+## Помощь и разработка
+
+[Диагностика](docs/ru/getting-started.md#диагностика) · [Сборка и тесты](docs/development/building.md) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/letenkov/threads-mcp-spring-ai/issues)
+
+Перед отправкой диагностики уберите токены, личные данные и исходные ответы API.
+
+Независимая реализация на Java по мотивам [quinnjr/threads-mcp](https://github.com/quinnjr/threads-mcp).
+[Лицензия MIT](LICENSE) · Copyright (c) 2026 Evgeny Letenkov.

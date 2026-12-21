@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md) and a credential-free MCP Inspector walkthrough for the downloaded JAR.
+
 ## 0.1.0 — 2026-12-21
 
 [Release notes](docs/RELEASE_NOTES_0.1.0.md) · [Verification history](docs/BUILD_STATUS.md)
