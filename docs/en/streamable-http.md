@@ -65,3 +65,32 @@ Authentication remains mandatory on /mcp. Writes and bootstrap ping prevent HTTP
    (15 minutes idle, up to 32 sessions per process). Keep one server instance.
 4. To stop, disable the proxy route and stop the process. Start without the profile
    to return to STDIO. Clear any active Spring profile in the environment first.
+
+## Check the connection before using ChatGPT
+
+After configuring HTTPS, open a second Bash terminal and substitute your domain.
+Neither request requires credentials or calls a Threads tool.
+
+```bash
+base=https://mcp.example.org
+curl -sS -i --max-time 10 "$base/.well-known/oauth-protected-resource/mcp"
+curl -sS -i --max-time 10 "$base/mcp"
+```
+
+1. Expect 200 on the first request. Check that `resource` exactly matches
+   `THREADS_HTTP_RESOURCE` and that `authorization_servers` includes `THREADS_HTTP_ISSUER`.
+   Expect 401 on the second request with `WWW-Authenticate` pointing to the first URL
+   via `resource_metadata`. If you see a redirect to an HTML login page, check that
+   the proxy forwards the request to the application.
+2. Confirm Authorization Code with PKCE S256 support at the OAuth provider.
+   Issue an access token with `aud` matching the public URL including /mcp,
+   `sub` matching `THREADS_HTTP_SUBJECT` and the `threads.read` scope.
+   Match `iss` exactly, including any trailing slash.
+3. Open [ChatGPT Plugins](https://chatgpt.com/plugins) and select **+ → Add custom MCP server**.
+   Enter **Threads MCP**, the public HTTPS URL including /mcp and OAuth.
+   For manual client registration, copy the exact redirect URI from the connection
+   settings into the MCP OAuth provider's allowlist. Leave Meta app callbacks unchanged.
+4. After sign-in, confirm six read tools. To test without account data, leave
+   `THREADS_ACCESS_TOKEN` empty and ask ChatGPT to call only `threads_get_profile`.
+   Expect the tool error `NOT_AUTHORIZED`. An HTTP 401 instead indicates an MCP
+   authentication problem. Keep the real account token unset until discovery is verified.
