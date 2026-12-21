@@ -7,8 +7,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reject tracked private settings
+        run: |
+          test "$(git ls-files -- '.env' '.env.*')" = ".env.example"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,7 +22,21 @@ jobs:
           cache: maven
       - name: Build and verify
         run: ./mvnw -B --no-transfer-progress clean verify
-      - name: Test local launcher with synthetic settings
+      - name: Check reproducible packaging
+        run: |
+          jar=target/threads-mcp-spring-ai.jar
+          cp "$jar" "$RUNNER_TEMP/first.jar"
+          ./mvnw -B --no-transfer-progress clean verify
+          cmp "$RUNNER_TEMP/first.jar" "$jar"
+          sha256sum "$jar"
+      - name: Check packaged resources
+        run: |
+          jar tf target/threads-mcp-spring-ai.jar > "$RUNNER_TEMP/entries.txt"
+          if grep -Eq '(^|/)(\.env([.]|$)|fixtures/)' "$RUNNER_TEMP/entries.txt"; then
+            echo "Unexpected environment file or fixture in the JAR" >&2
+            exit 1
+          fi
+      - name: Test launcher and smoke client with synthetic settings
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar

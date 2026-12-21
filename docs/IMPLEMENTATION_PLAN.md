@@ -1,6 +1,6 @@
 # План реализации v0.1.0
 
-M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). В M3 выполнены T11–T14. Согласованные пост и ответ проверены через API. Визуальная проверка в Threads остаётся открытой. [Ревью M4.1](M4_1_REVIEW.md) завершено. [Исправления и проверка M4.2](M4_2_VERIFICATION.md) вошли в main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull/2). M4.3 подготовлен локально. Следующий этап на согласование — M4.4, воспроизводимость сборки и CI. Релиз не утверждён.
+M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). В M3 выполнены T11–T14. Согласованные пост и ответ проверены через API. Визуальная проверка в Threads остаётся открытой. [Ревью M4.1](M4_1_REVIEW.md) завершено. [Исправления и проверка M4.2](M4_2_VERIFICATION.md) вошли в main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull/2). M4.3 вошёл в main через [PR №3](https://github.com/letenkov/threads-mcp-spring-ai/pull/3). M4.4 проверен локально. Для завершения T16 нужен прогон обновлённого workflow в GitHub Actions. Релиз не утверждён.
 
 | Этап | Задачи | Результат и условие перехода |
 |---|---|---|
@@ -26,7 +26,7 @@ M0–M2 реализованы локально. Ограничения сбор
 - [x] T13 Publishing failure cases
 - [x] T14 Controlled live verification
 - [x] T15 README and examples
-- [ ] T16 CI and protocol smoke test
+- [ ] T16 CI and protocol smoke test (локальная проверка пройдена, ожидается CI ветки M4.4)
 - [ ] T17 Release readiness review
 
 ## Приоритеты после релиза
