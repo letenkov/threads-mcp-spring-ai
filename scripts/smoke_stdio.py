@@ -10,6 +10,8 @@ import threading
 import time
 
 EOF_MARKER = object()
+EXIT_TIMEOUT = 5
+
 
 def run_smoke(jar: Path, ping=False, writes=False) -> None:
     if not jar.is_file():
@@ -27,6 +29,8 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
         try:
             for line in child.stdout:
                 messages.put(line)
+        except (OSError, UnicodeError) as error:
+            messages.put(error)
         finally:
             messages.put(EOF_MARKER)
 
@@ -47,6 +51,8 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
                 line = messages.get(timeout=remaining)
             except queue.Empty as exc:
                 raise TimeoutError(f"Response {request_id} timed out") from exc
+            if isinstance(line, Exception):
+                raise RuntimeError("Cannot read STDOUT") from line
             if line is EOF_MARKER:
                 raise RuntimeError(f"MCP process ended (exit={child.poll()})")
             try:
@@ -94,6 +100,8 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
             annotations = tool["annotations"]
             if annotations["readOnlyHint"] != read_only or annotations["idempotentHint"] != read_only:
                 raise AssertionError("Unexpected write hints")
+            if tool["inputSchema"].get("additionalProperties") is not False:
+                raise AssertionError("Tool accepts unexpected arguments")
             if "token" in json.dumps(tool["inputSchema"]).lower():
                 raise AssertionError("Unexpected credential parameter")
         print("tools/list:", sorted(names))
@@ -105,21 +113,41 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
             result = call(3, "tools/call", {"name": "threads_get_profile", "arguments": {}})
             if not result.get("isError") or result["structuredContent"]["code"] != "NOT_AUTHORIZED":
                 raise AssertionError("Expected missing-token error")
-        print("PASS: MCP initialize, tools/list, tools/call; no Meta request.")
-    finally:
-        if child.stdin:
-            try: child.stdin.close()
-            except BrokenPipeError: pass
+        if writes:
+            invalid = call(4, "tools/call", {"name": "threads_create_thread",
+                                             "arguments": {"text": "fixture", "threadId": "123"}})
+            if invalid.get("isError") is not True or not any(
+                    part.get("type") == "text" and "INVALID_ARGUMENT" in part.get("text", "")
+                    for part in invalid.get("content", [])):
+                raise AssertionError("Expected SDK input validation error")
+        child.stdin.close()
         try:
-            child.wait(timeout=5)
-        except subprocess.TimeoutExpired:
+            status = child.wait(timeout=EXIT_TIMEOUT)
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("MCP process did not exit after stdin EOF") from exc
+        if status != 0:
+            raise RuntimeError(f"MCP process exited with status {status}")
+        reader.join(timeout=EXIT_TIMEOUT)
+        if reader.is_alive() or messages.get_nowait() is not EOF_MARKER:
+            raise RuntimeError("Unexpected trailing output or missing EOF on STDOUT")
+    finally:
+        if child.poll() is None:
             child.terminate()
-            try: child.wait(timeout=5)
+            try:
+                child.wait(timeout=EXIT_TIMEOUT)
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
-        if child.stdout:
+        if not child.stdin.closed:
+            try:
+                child.stdin.close()
+            except BrokenPipeError:
+                pass
+        reader.join(timeout=EXIT_TIMEOUT)
+        if not reader.is_alive():
             child.stdout.close()
+    print("PASS: MCP initialize, tools/list, tools/call, clean exit; no Meta request.")
+
 
 if __name__ == "__main__":
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("target/threads-mcp-spring-ai.jar")

@@ -18,8 +18,9 @@ spring:
           resource: false
           prompt: false
           completion: false
+        # ToolConfiguration registers annotated tools with closed input schemas.
         annotation-scanner:
-          enabled: true
+          enabled: false
 
 threads:
   api:
