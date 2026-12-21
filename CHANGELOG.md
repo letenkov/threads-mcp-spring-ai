@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.0 — 2026-12-21
 
-[Draft release notes](docs/RELEASE_NOTES_0.1.0.md) · [Verification history](docs/BUILD_STATUS.md)
+[Release notes](docs/RELEASE_NOTES_0.1.0.md) · [Verification history](docs/BUILD_STATUS.md)
 
 ### Distribution
 

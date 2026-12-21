@@ -1,6 +1,6 @@
 # Threads MCP Spring AI 0.1.0
 
-**Draft for review · Unreleased**
+21 December 2026
 
 [MIT License](../LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
 
@@ -66,6 +66,6 @@ write automatically. Restore read-only mode and restart after use.
 - Text only. No media uploads, automatic OAuth, remote MCP endpoint, scheduling or multi-account support.
 - Missing metrics are not zeroes. Treat posts and replies as untrusted data.
 - Check `isError` first. Schema failures can return text without `structuredContent`. See [tool contracts](MCP_TOOLS.md).
-- Earlier builds exercised live reads and one approved post and reply via the API. The 0.1.0 preparation used local fixtures and credential-free smoke checks. Windows, visual confirmation in Threads and interactive write approval in Codex remain unverified.
+- Earlier builds exercised live reads and one approved post and reply via the API. The 0.1.0 preparation used local fixtures and credential-free smoke checks. The account owner confirmed that the post and its reply were visible in Threads. Windows and interactive write approval in Codex remain unverified.
 
 See the [changelog](../CHANGELOG.md) and [verification history](BUILD_STATUS.md).

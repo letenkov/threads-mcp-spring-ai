@@ -1,6 +1,6 @@
 # План реализации v0.1.0
 
-M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). В M3 выполнены T11–T14. Согласованные пост и ответ проверены через API. Визуальная проверка в Threads остаётся открытой. [Ревью M4.1](M4_1_REVIEW.md) завершено. [Исправления и проверка M4.2](M4_2_VERIFICATION.md) вошли в main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull/2). M4.3 вошёл в main через [PR №3](https://github.com/letenkov/threads-mcp-spring-ai/pull/3). M4.4 вошёл в main через [PR №4](https://github.com/letenkov/threads-mcp-spring-ai/pull/4), CI прошёл. M4.5 вошёл в main через [PR №5](https://github.com/letenkov/threads-mcp-spring-ai/pull/5). Для M4.6 подготовлены [описание версии](RELEASE_NOTES_0.1.0.md), JAR и контрольная сумма SHA-256. Транспорт v0.1.0 — только STDIO.
+M0–M2 реализованы локально. Ограничения сборки и ручной приёмки указаны в [журнале](BUILD_STATUS.md). В M3 выполнены T11–T14. Согласованные пост и ответ проверены через API. Владелец подтвердил отображение поста и ответа в Threads. [Ревью M4.1](M4_1_REVIEW.md) завершено. [Исправления и проверка M4.2](M4_2_VERIFICATION.md) вошли в main через [PR №2](https://github.com/letenkov/threads-mcp-spring-ai/pull/2). M4.3 вошёл в main через [PR №3](https://github.com/letenkov/threads-mcp-spring-ai/pull/3). M4.4 вошёл в main через [PR №4](https://github.com/letenkov/threads-mcp-spring-ai/pull/4), CI прошёл. M4.5 вошёл в main через [PR №5](https://github.com/letenkov/threads-mcp-spring-ai/pull/5). Для M4.6 подготовлены [описание версии](RELEASE_NOTES_0.1.0.md), JAR и контрольная сумма SHA-256. Транспорт v0.1.0 — только STDIO.
 
 | Этап | Задачи | Результат и условие перехода |
 |---|---|---|
@@ -12,7 +12,7 @@ M0–M2 реализованы локально. Ограничения сбор
 
 ## Рабочие задачи для GitHub Issues
 - [x] T01 Scope, repository name and [MIT license](../LICENSE)
-- [ ] T02 Resolve dependencies and Threads API contract
+- [x] T02 Resolve dependencies and Threads API contract
 - [x] T03 Bootstrap local MCP server
 - [x] T04 Configuration and secrets
 - [x] T05 Threads API client
@@ -27,7 +27,7 @@ M0–M2 реализованы локально. Ограничения сбор
 - [x] T14 Controlled live verification
 - [x] T15 README and examples
 - [x] T16 CI and protocol smoke test
-- [ ] T17 Release readiness review
+- [x] T17 Release readiness review
 
 ## v0.2.0 — Streamable HTTP для ChatGPT
 
