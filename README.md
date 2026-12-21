@@ -7,7 +7,7 @@ One local account, one executable JAR. Six tools read profiles, posts, insights
 and discussions. Enabling writes adds text posts and replies. The server uses
 STDIO and runs without a web server, database or LLM.
 
-**0.1.0 · Unreleased** · [Draft release notes](docs/RELEASE_NOTES_0.1.0.md) · [Build and live checks](docs/BUILD_STATUS.md) ·
+**[Download v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)** · [Release notes](docs/RELEASE_NOTES_0.1.0.md) · [Build and live checks](docs/BUILD_STATUS.md) ·
 [Validation and known limits](docs/M4_2_VERIFICATION.md) ·
 [Проверка MCP на русском](docs/MCP_CHECK.md)
 
@@ -15,6 +15,9 @@ See [project brief](docs/PROJECT_BRIEF.md), [architecture](docs/ARCHITECTURE.md)
 [requirements](docs/REQUIREMENTS.md), [tool contracts](docs/MCP_TOOLS.md),
 [security](docs/THREADS_API_AND_SECURITY.md), [implementation plan](docs/IMPLEMENTATION_PLAN.md)
 and [test strategy](docs/TEST_STRATEGY.md).
+
+**Transport roadmap.** Version 0.1.0 uses local STDIO. [Version 0.2.0](docs/IMPLEMENTATION_PLAN.md)
+will add Streamable HTTP for ChatGPT while keeping STDIO for local clients.
 
 ## Build and smoke test
 
@@ -161,8 +164,8 @@ Without a token discovery works and valid reads return NOT_AUTHORIZED.
 
 Independent Java implementation informed by the public project
 https://github.com/quinnjr/threads-mcp, without copying its source code.
-The included MIT license is a proposed license for the owner's repository;
-confirm copyright and license before public release.
+
+[MIT License](LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
 
 - Spring AI release: https://spring.io/blog/2026/12/18/spring-ai-2-1-1-and-2-0-4-available-now/
 - MCP STDIO: https://docs.spring.io/spring-ai/reference/mcp/server/stdio-sse.html

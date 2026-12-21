@@ -1,6 +1,8 @@
 # Threads MCP Spring AI 0.1.0
 
-**Draft for review · Unreleased**
+21 December 2026
+
+[MIT License](../LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
 
 Connect a local MCP client to one Threads account. The server runs as a
 Java 21 process over STDIO. It needs no database, web server or model credentials.
@@ -14,6 +16,19 @@ Java 21 process over STDIO. It needs no database, web server or model credential
 | Read account or post metrics | `threads_get_insights` |
 | Read direct replies or a flattened discussion | `threads_get_replies`, `threads_get_conversation` |
 | Publish text or reply after confirmation | `threads_create_thread`, `threads_reply_to_thread` |
+
+## Verify the executable JAR
+
+Place `threads-mcp-spring-ai.jar` and `threads-mcp-spring-ai.jar.sha256` in
+the same directory. Check the digest before running the JAR. On macOS use
+`shasum -a 256 -c threads-mcp-spring-ai.jar.sha256`. On Linux use
+`sha256sum -c threads-mcp-spring-ai.jar.sha256`. Expect
+`threads-mcp-spring-ai.jar: OK`. Stop if verification fails.
+
+With Java 21 installed, point a local STDIO client at the verified JAR using
+the [direct JAR example](../examples/mcp-client.example.json). Set the absolute
+path to the downloaded file. The optional POSIX launcher expects a source
+checkout with the JAR in `target/`.
 
 ## Try it without credentials
 
@@ -51,6 +66,6 @@ write automatically. Restore read-only mode and restart after use.
 - Text only. No media uploads, automatic OAuth, remote MCP endpoint, scheduling or multi-account support.
 - Missing metrics are not zeroes. Treat posts and replies as untrusted data.
 - Check `isError` first. Schema failures can return text without `structuredContent`. See [tool contracts](MCP_TOOLS.md).
-- Earlier builds exercised live reads and one approved post and reply via the API. The 0.1.0 preparation used local fixtures and credential-free smoke checks. Windows, visual confirmation in Threads and interactive write approval in Codex remain unverified.
+- Earlier builds exercised live reads and one approved post and reply via the API. The 0.1.0 preparation used local fixtures and credential-free smoke checks. The account owner confirmed that the post and its reply were visible in Threads. Windows and interactive write approval in Codex remain unverified.
 
 See the [changelog](../CHANGELOG.md) and [verification history](BUILD_STATUS.md).
