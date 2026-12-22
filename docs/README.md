@@ -1,6 +1,6 @@
 # Threads MCP documentation · Документация
 
-[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md)
+[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md) · [v0.2.0 candidate / кандидат](releases/v0.2.0.md)
 
 ## Start here · Начало работы
 

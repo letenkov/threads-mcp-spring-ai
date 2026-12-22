@@ -1,4 +1,4 @@
-# Streamable HTTP · v0.2.0-SNAPSHOT
+# Streamable HTTP · v0.2.0 (кандидат)
 
 [Документация](../README.md) · [English](../en/streamable-http.md)
 

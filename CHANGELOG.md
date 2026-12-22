@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.2.0](docs/releases/v0.2.0.md) · Pending release
 
 - Reject invalid, unsupported or repeated MCP protocol version headers with HTTP 400 after authorization. Added regression tests for session isolation, expiry and reconnection.
 - Added [deployment steps](docs/en/http-deployment.md) and [transport review results](docs/development/v0.2.0-review.md).

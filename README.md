@@ -2,7 +2,7 @@
 
 English · [Русский](README.ru.md)
 
-**From source · v0.2.0-SNAPSHOT** — [Test Streamable HTTP](docs/en/streamable-http.md).
+**[v0.2.0 release candidate](docs/releases/v0.2.0.md)** — [Test Streamable HTTP](docs/en/streamable-http.md).
 The optional HTTP profile requires OAuth and supports reads only. The v0.1.0 download uses STDIO.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)

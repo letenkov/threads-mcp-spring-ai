@@ -11,16 +11,16 @@ or read the [limits](en/limitations.md).
 Локальный STDIO, шесть инструментов чтения и два инструмента записи текста.
 [Ограничения релиза](ru/limitations.md).
 
-## v0.2.0 · In development / В разработке
+## v0.2.0 · Release candidate / Кандидат в релиз
 
 [Test HTTP from source](en/streamable-http.md) · [Проверить HTTP из исходников](ru/streamable-http.md)
 
 [Implementation status and acceptance criteria · Ход работ и критерии приёмки](development/v0.2.0-plan.md)
 
-The development build adds Streamable HTTP alongside local STDIO. ChatGPT testing is pending.
+The development build adds Streamable HTTP alongside local STDIO. ChatGPT testing over HTTP is pending.
 Version 0.1.0 has no remote endpoint. No release date has been set.
 
-В сборке из исходников есть Streamable HTTP и локальный STDIO. Проверка ChatGPT впереди.
+В сборке из исходников есть Streamable HTTP и локальный STDIO. Проверка ChatGPT по HTTP впереди.
 В v0.1.0 удалённой точки подключения нет. Дата выхода не назначена.
 
 | Step | Задача |
