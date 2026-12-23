@@ -39,6 +39,19 @@ public class ManagedFixture {
         SpringApplication.run(new Class<?>[]{ThreadsMcpApplication.class, ManagedFixture.class}, args);
     }
 
+    public static Process startStdio(Path file, Path log, int owner, boolean refresh, int count) throws IOException {
+        var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
+                "--spring.config.location=classpath:/application.yml", "--threads.api.expected-user-id=" + owner,
+                "--threads.token.management-enabled=true", "--threads.token.auto-refresh-enabled=" + refresh,
+                "--threads.token.storage-type=file", "--threads.token.storage-path=" + file,
+                "--threads.bootstrap.smoke-enabled=" + (count == 7), "--threads.write-enabled=" + (count == 8));
+        builder.environment().clear();
+        var child = builder.redirectError(log.toFile()).start();
+        child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
+        return child;
+    }
+
     public static Path seed(Path temp) throws IOException {
         var dir = Files.createDirectory(temp.toRealPath().resolve("private"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));

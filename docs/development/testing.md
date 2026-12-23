@@ -36,6 +36,24 @@ exercise the packaged STDIO server in all three modes.
 | [Python tests](../../scripts) | Synthetic private files and environment, version mismatch, process exit, timeout and trailing stdout |
 | [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 6, 7 and 8 tools, calls and clean exit |
 
+### Exclusive v1 token store
+
+On macOS or Linux, run both renewal settings with synthetic credentials.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=StdioTest#exclusiveV1Store test
+```
+
+The first JVM reads a profile and keeps stdin open. A second JVM using the
+same file must exit with a storage access error before replying to `initialize`.
+The first JVM must still serve the profile. After EOF releases the lock, a
+different account must fail the stored account check and the original account
+must reopen the file. The fixture checks for exactly one renewal when enabled
+and none when disabled. This test preserves the [v1 baseline](adr-003-implementation-plan.md)
+without contacting Meta or starting Desktop.
+
+### Other focused checks
+
 For a focused check during development run
 
 ```bash
