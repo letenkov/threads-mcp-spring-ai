@@ -2,6 +2,9 @@
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md) · [v0.2.0](releases/v0.2.0.md)
 
+[v0.3.0 preview · Подготовка выпуска](releases/v0.3.0.md) ·
+[Managed tokens](en/configuration.md#managed-tokens) · [Управление токеном](ru/configuration.md#управление-токеном)
+
 ## Start here · Начало работы
 
 | English | Русский |

@@ -19,6 +19,10 @@ You can try the server with MCP Inspector without an AI account or model API key
 **[Download v0.2.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)** ·
 [Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.2.0.md)
 
+**v0.3.0 source preview** · [Manage a Threads token](docs/en/configuration.md#managed-tokens)
+or keep manual setup. Automatic renewal is optional and requires a running server.
+See the [draft release notes](docs/releases/v0.3.0.md) for limitations.
+
 ## Quick start without a Threads account
 
 1. [Install Java 21 and verify the release JAR](docs/en/installation.md). No source checkout or Maven installation is needed.
@@ -87,7 +91,7 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 
 - One account per process. Only STDIO supports publishing. No database or built-in LLM.
 - Text only, up to 500 counting units. Emoji can use multiple units. No media uploads or scheduling.
-- Pages contain up to 50 items, with 25 requested by default. Token renewal is manual.
+- Pages contain up to 50 items, with 25 requested by default. The v0.2.0 download requires manual token renewal.
 
 ## Help and development
 

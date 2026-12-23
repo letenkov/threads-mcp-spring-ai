@@ -17,13 +17,18 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-For v0.2.0 on macOS, expect 54 Java tests, 7 Python tests and three smoke passes.
+For v0.3.0 on macOS, expect 147 Java tests, 10 Python tests and three smoke passes.
+Run `node --test scripts/test_tunnel_settings.mjs` for four additional tests and
+`node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
+The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
 Inspect the fresh XML reports in `target/surefire-reports/` for failures, errors
 and skips. The launcher tests require POSIX. A successful build alone does not
 exercise the packaged STDIO server in all three modes.
 
 | Layer | What it checks |
 |---|---|
+| [ManagedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/client/ManagedTokenProviderTest.java) | Bootstrap, owner checks, error 190, fresh store, restart and manual rollback |
+| [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime and renewal during an active read-only session |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |
 | [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, six or eight tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |

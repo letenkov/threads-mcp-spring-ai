@@ -69,7 +69,7 @@ If you see write tools, stop and check which connection you selected.
 
 ## 4. Optionally read your account
 
-For a source build with [managed tokens](../development/v0.3.0-plan.md), initialize
+For a source build with [managed tokens](configuration.md#managed-tokens), initialize
 the store separately and stop the first process before starting the tunnel. Keep
 the owner ID and storage settings in a private `.env` (0600). In this mode the
 example omits the initial access token and app secret. The steps below describe
@@ -92,6 +92,11 @@ Wait for `Meta read-only`. Select the same connection in a new chat.
 
 Check that the profile matches your account. Replies require `threads_read_replies`
 and insights require `threads_manage_insights`. HTTP 200 alone does not establish tool success.
+
+The example stops after 12 minutes. It cannot provide continuous renewal.
+Restart after changing manual credentials. If ChatGPT reports UNKNOWN, verify
+`threads_get_profile` separately in [Inspector](mcp-inspector.md). Stop the tunnel
+first if both clients would use the same store. Never retry a write for diagnosis.
 
 ## 5. Finish the test
 

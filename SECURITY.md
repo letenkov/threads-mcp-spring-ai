@@ -47,3 +47,23 @@ and [publishing safeguards](docs/en/publishing.md).
 При утечке остановите клиент и сервер, отзовите доступ в Threads и проверьте
 аккаунт. Замените токен в [приватной конфигурации](docs/ru/configuration.md),
 запустите сервер с выключенной записью и сверьте профиль.
+
+## Managed tokens in v0.3.0
+
+Use one private local directory (0700) outside Git and build outputs for each
+account. Use absolute paths without symlinks. The token and lock files require
+0600. The store is **unencrypted**. Exclude it from sync and shared backups.
+Only one process may use a store. Avoid HTTP tracing and URL logging because
+exchange and renewal requests contain credentials in query parameters.
+If the app secret leaks, replace it in the app settings. After revoking a token,
+[initialize a new store](docs/en/configuration.md#recovery-and-rollback).
+
+## Защита токена в v0.3.0
+
+Для каждого аккаунта используйте отдельный локальный каталог (0700) вне Git и
+каталогов сборки. Нужен абсолютный путь без символических ссылок. Файл токена
+и файл блокировки требуют прав 0600. Данные **не шифруются**. Исключите каталог
+из синхронизации и общих резервных копий. Один файл рассчитан на один процесс.
+Отключите трассировку HTTP и запись URL в журналы. Параметры запросов при обмене
+и продлении содержат секреты. При утечке секрета приложения замените его в
+настройках приложения. После отзыва токена [создайте новое хранилище](docs/ru/configuration.md#восстановление-и-возврат-к-ручному-режиму).

@@ -1,13 +1,13 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.2.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.2.0 / v0.3.0
 
 ## Choose one source
 
 | How you start the server | Where settings come from |
 |---|---|
 | Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
-| Python launcher | Only the project's private .env for Threads settings. Values exported in the terminal do not override the file |
+| Python launcher | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
 | Quick start or smoke script | Credentials deliberately disabled. Use a normal [client configuration](clients.md) for live reads |
 
 For direct startup, use your client's secure environment mechanism. Never include a token in CLI arguments, tool input, client configuration files, screenshots or logs. Use the raw token without a Bearer prefix.
@@ -16,8 +16,8 @@ For direct startup, use your client's secure environment mechanism. Never includ
 
 | Variable | Meaning |
 |---|---|
-| `THREADS_ACCESS_TOKEN` | User token for live calls. Required by the optional launcher |
-| `THREADS_USER_ID` | Optional expected profile ID, 1–32 digits |
+| `THREADS_ACCESS_TOKEN` | User token for live calls. Required by the launcher in manual mode and on first import |
+| `THREADS_USER_ID` | Expected profile ID, required in managed mode, 1–32 digits |
 | `THREADS_API_VERSION` | Only `v1.0` |
 | `THREADS_WRITE_ENABLED` | Defaults to `false`. Read [the safeguards](publishing.md) before enabling writes |
 | `THREADS_CONNECT_TIMEOUT` | Connect timeout per request, default `5s` |
@@ -40,11 +40,64 @@ fi
 
 Use a regular file owned by you, never a symlink. Enter a Threads user token in a
 local editor and leave writing disabled. The [launcher](../../scripts/run_local.py)
-requires a nonempty token. Select the [POSIX client settings](../../examples/codex-posix.example.toml)
+requires a nonempty token in manual mode. Select the [POSIX client settings](../../examples/codex-posix.example.toml)
 and restart. For a credential-free test, use the direct JAR instead.
 
 Use one `KEY=VALUE` per line with no spaces around the equals sign. Simple matching quotes and whole-line comments are allowed. Never add `export`, duplicate keys, inline comments, app secrets or variable substitutions. Start from the template with writing off.
 
 ## Rotate or revoke
 
-Check the token expiry in Meta. The server never refreshes it. If a token leaks, revoke access in Threads, replace the token privately and stop old clients. For a routine replacement update the same source, restart and [verify the profile](mcp-inspector.md) before reading posts. If an ID check fails, keep the ID check enabled and verify the account.
+Check the token expiry in Meta. Manual mode leaves renewal to you. If a token leaks, revoke access in Threads, replace the token privately and stop old clients. For a routine replacement update the same source, restart and [verify the profile](mcp-inspector.md) before reading posts. If an ID check fails, keep the ID check enabled and verify the account.
+
+## Managed tokens
+
+Available in the **v0.3.0 source build**. Use the launcher and JAR from the same
+checkout. Build with `./mvnw -B --no-transfer-progress clean verify` in a fresh
+checkout. The published v0.2.0 JAR supports manual mode only.
+
+1. With writes off, [verify your profile](meta-setup.md) and record its numeric ID.
+   Stop the server. Create a directory outside Git with
+   `mkdir -m 700 "$HOME/.threads-mcp"`. Use its absolute physical path without
+   symlinks. The example below uses a Linux home directory. On macOS use your
+   actual path under `/Users`. The store is unencrypted and allows one process.
+2. Edit the existing entries in your private `.env` (0600). Keep the user token
+   in `THREADS_ACCESS_TOKEN` for the first launch. Replace the ID and path below.
+   Choose `long` only for a confirmed long-lived token.
+
+```dotenv
+THREADS_USER_ID=42
+THREADS_WRITE_ENABLED=false
+THREADS_TOKEN_MANAGEMENT_ENABLED=true
+THREADS_TOKEN_STORAGE_TYPE=file
+THREADS_TOKEN_STORAGE_PATH=/home/owner/.threads-mcp/token.json
+THREADS_TOKEN_KIND=long
+THREADS_TOKEN_AUTO_REFRESH_ENABLED=false
+```
+
+3. For automatic renewal of an imported long-lived token supply both
+   `THREADS_TOKEN_ISSUED_AT` and `THREADS_TOKEN_EXPIRES_AT` as confirmed UTC
+   timestamps such as `YYYY-MM-DDTHH:MM:SSZ`. Missing dates prevent automatic
+   renewal. Never guess them. For a short-lived token use `THREADS_TOKEN_KIND=short`,
+   omit dates and inject `THREADS_APP_SECRET` into the launcher's process
+   environment for this exchange only. Never put the secret in the file.
+4. Start `python3 -I scripts/run_local.py` from your STDIO client. Call
+   `threads_get_profile` with `{}` and verify the account. Stop the process.
+   Remove the initial token, kind and dates from the file and unset the app
+   secret. Keep the ID and storage settings. Restart and verify the profile again.
+   A saved token takes precedence over a new environment token.
+5. To opt in, set `THREADS_TOKEN_AUTO_REFRESH_ENABLED=true` and restart.
+   Checks run while the process is alive. Defaults are a seven-day renewal window
+   (`THREADS_TOKEN_REFRESH_THRESHOLD_DAYS=7`), a six-hour check interval
+   (`THREADS_TOKEN_REFRESH_CHECK_INTERVAL=PT6H`) and expiry warnings at
+   `THREADS_TOKEN_WARNING_INTERVALS=P7D,P3D,PT24H`. Keep the interval shorter
+   than the window. The server waits at least 24 hours after issue or renewal.
+
+### Recovery and rollback
+
+After error 190 or `NOT_AUTHORIZED`, stop all processes using the file.
+Reauthorize the same account, choose a **new file path** and repeat setup with
+writes disabled. Never overwrite the old file during recovery. If access leaked,
+revoke it first. To return to manual mode, stop the server, remove all
+`THREADS_TOKEN_*` entries, supply a valid `THREADS_ACCESS_TOKEN` and restart.
+Verify the profile before retiring the previous private store. The server never
+edits `.env`. Check [troubleshooting](troubleshooting.md) if startup fails.

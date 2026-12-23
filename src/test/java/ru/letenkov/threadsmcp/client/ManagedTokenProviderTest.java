@@ -124,6 +124,43 @@ class ManagedTokenProviderTest {
         }
     }
 
+    @Test void recoverFrom190WithFreshStoreThenReturnToManualMode() throws IOException {
+        var revoked = file;
+        var profile = "{\"id\":\"42\",\"username\":\"fixture\"}";
+        owner("revoked");
+        mock.expect(header("Authorization", "Bearer revoked"))
+                .andRespond(withBadRequest().body("{\"error\":{\"code\":190}}"));
+        owner("replacement");
+        owner("replacement");
+        for (String token : List.of("replacement", "manual")) {
+            mock.expect(header("Authorization", "Bearer " + token))
+                    .andRespond(withSuccess(profile, MediaType.APPLICATION_JSON));
+        }
+        try (var provider = open()) {
+            var client = client(provider);
+            var service = provider.start(client, props("revoked"), settings(LONG), key -> null);
+            var failure = assertThrows(ApiErrorMapper.Failure.class, client::profile);
+            assertEquals(ApiErrorMapper.Code.NOT_AUTHORIZED, failure.problem.code());
+            assertTrue(service.reauthorizationRequired());
+            assertThrows(ApiErrorMapper.Failure.class, client::profile);
+        }
+        var original = Files.readAllBytes(revoked);
+        file = revoked.resolveSibling("replacement.json");
+        try (var provider = open()) {
+            provider.start(client(provider), props("replacement"), settings(LONG), key -> null);
+        }
+        try (var provider = open()) {
+            var client = client(provider);
+            provider.start(client, props(""), settings(UNKNOWN), key -> fail("Unexpected bootstrap"));
+            assertEquals("fixture", client.profile().username());
+        }
+        var saved = Files.readAllBytes(file);
+        var manual = new ThreadsApiClient(props("manual"), builder.build(), CLOCK);
+        assertEquals("fixture", manual.profile().username());
+        assertArrayEquals(original, Files.readAllBytes(revoked));
+        assertArrayEquals(saved, Files.readAllBytes(file));
+    }
+
     @Test void rotationChangesBearerWithoutRestartAndDoesNotReplayFailedCall() throws IOException {
         owner("synthetic-long");
         mock.expect(requestTo(BASE + "refresh_access_token?grant_type=th_refresh_token&access_token=synthetic-long"))
