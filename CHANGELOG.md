@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a local Unix file store for long-lived Threads tokens with owner checks, exclusive locking and atomic replacement. Storage is not yet connected to server startup. File permissions restrict access. The store does not encrypt the token.
 - Added server-side Threads token exchange and refresh operations with validation of token age, expiry and response fields. The MCP tools still use the configured token. Automatic rotation is not enabled.
 
 - Added [token lifecycle settings and a local token state model](docs/development/v0.3.0-plan.md). Manual configuration remains the default. Managed mode is unavailable and rejects startup until integration is complete.
