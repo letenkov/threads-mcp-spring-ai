@@ -140,8 +140,8 @@ class FileTokenStoreTest {
         Files.createFile(file);
         mode(file, "rw-------");
         long owner = ((Number) Files.getAttribute(file, "unix:uid")).longValue();
-        assertNotNull(FileTokenStore.checkFile(file, owner));
-        assertThrows(IOException.class, () -> FileTokenStore.checkFile(file, owner + 1));
+        assertNotNull(TokenFile.checkFile(file, owner));
+        assertThrows(IOException.class, () -> TokenFile.checkFile(file, owner + 1));
     }
 
     @Test void rejectsExposedLockAndBuildDirectory() throws IOException {
