@@ -1,6 +1,9 @@
 package ru.letenkov.threadsmcp.config;
 
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -20,6 +23,10 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import fixture.FixtureServer;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import ru.letenkov.threadsmcp.client.ManagedFixture;
+import static org.awaitility.Awaitility.await;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.boot.SpringApplication;
@@ -127,9 +134,19 @@ class HttpTransportTest {
     }
 
     private ConfigurableApplicationContext start(String idleTimeout) {
-        var app = new SpringApplication(ThreadsMcpApplication.class, FixtureServer.class, Keys.class).run(
+        return start(idleTimeout, null);
+    }
+
+    private ConfigurableApplicationContext start(String idleTimeout, Path file) {
+        var fixture = file == null ? FixtureServer.class : ManagedFixture.class;
+        var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class).run(
                 "--spring.config.location=classpath:/application.yml", "--spring.profiles.active=streamable-http",
-                "--server.port=0", "--server.address=127.0.0.1", "--threads.api.access-token=fixture-secret",
+                "--server.port=0", "--server.address=127.0.0.1", "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
+                "--threads.api.expected-user-id=" + (file == null ? "" : "42"),
+                "--threads.token.management-enabled=" + (file != null),
+                "--threads.token.auto-refresh-enabled=" + (file != null),
+                "--threads.token.storage-type=" + (file == null ? "environment" : "file"),
+                "--threads.token.storage-path=" + (file == null ? "" : file),
                 "--threads.write-enabled=false", "--threads.http.issuer=" + ISSUER, "--threads.http.subject=owner",
                 "--threads.http.jwks=" + ISSUER + "/keys", "--threads.http.resource=" + RESOURCE,
                 "--spring.ai.mcp.server.streamable-http.session-idle-timeout=" + idleTimeout,
@@ -259,5 +276,44 @@ class HttpTransportTest {
             session = secondId;
             assertEquals(2, send(null, owner, null).statusCode() / 100);
         }
+    }
+
+    @Test
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(40)
+    void managedSession(@TempDir Path temp) throws Exception {
+        var file = ManagedFixture.seed(temp);
+        try (var app = start("15m", file)) {
+            var keys = app.getBean(KeyPair.class);
+            var owner = token(keys, "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            var tools = rpc("""
+                    {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+                    """, owner).at("/result/tools");
+            assertEquals(6, tools.size());
+            for (var tool : tools) assertTrue(tool.path("name").asString().startsWith("threads_get_"));
+            String call = """
+                    {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
+                    """;
+            String read = call.formatted("threads_get_profile");
+            assertEquals(401, send(read, "fixture-secret-old", null).statusCode());
+            assertEquals(403, send(read, token(keys, "another", "threads.read", RESOURCE, 300), null).statusCode());
+            assertEquals(List.of("verify-old"), Files.readAllLines(file.resolveSibling("events")));
+            assertEquals("before", managedUsername(read, owner));
+            await().until(() -> managedUsername(read, owner).equals("after"));
+            assertEquals(401, send(read, "fixture-secret-new", null).statusCode());
+            for (var name : List.of("threads_create_thread", "threads_reply_to_thread")) {
+                var denied = rpc(call.formatted(name), owner);
+                assertTrue(denied.has("error") || denied.at("/result/isError").asBoolean());
+            }
+            assertEquals(2, send(null, owner, null).statusCode() / 100);
+        }
+        assertEquals(List.of("verify-old", "refresh", "verify-new"), Files.readAllLines(file.resolveSibling("events")));
+    }
+
+    private String managedUsername(String read, String owner) throws Exception {
+        var response = send(read, owner, null);
+        assertFalse(response.body().contains("fixture-secret") || response.body().contains(owner));
+        return message(response).at("/result/structuredContent/username").asString();
     }
 }

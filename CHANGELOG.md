@@ -6,6 +6,7 @@
 - Added server-side exchange and refresh, expiry warnings, bounded retries and owner verification before switching credentials. Existing MCP tools use the updated token without restarting.
 - Added private Unix file storage with exclusive locking and atomic replacement. File permissions restrict access. Tokens are not encrypted by the store.
 - Updated the POSIX launcher and private tunnel example. The tunnel can reuse an initialized store without receiving the Threads app secret.
+- Added integration tests for token renewal in active STDIO and Streamable HTTP sessions, restart recovery, JWT isolation and write timeouts.
 
 ## 0.2.0 — 2026-12-23
 

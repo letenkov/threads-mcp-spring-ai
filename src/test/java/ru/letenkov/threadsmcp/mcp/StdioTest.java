@@ -10,6 +10,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import fixture.FixtureServer;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import ru.letenkov.threadsmcp.client.ManagedFixture;
+import static org.awaitility.Awaitility.await;
 import java.util.HashSet;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -55,6 +59,65 @@ class StdioTest {
         assertTrue(result.path("isError").asBoolean());
         assertTrue(result.at("/content/0/text").asString().contains("INVALID_ARGUMENT"), result::toString);
         assertFalse(result.toString().contains("private-marker"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {6, 7, 8})
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(75)
+    void managedSession(int count, @TempDir Path temp) throws Exception {
+        Path file = ManagedFixture.seed(temp);
+        managedProcess(file, count, false);
+        var expected = new java.util.ArrayList<>(List.of("verify-old", "refresh", "verify-new"));
+        if (count == 8) expected.add("post");
+        if (count == 6) {
+            managedProcess(file, count, true);
+            expected.add("verify-new");
+        }
+        assertEquals(expected, Files.readAllLines(file.resolveSibling("events")));
+    }
+
+    private void managedProcess(Path file, int count, boolean restart) throws Exception {
+        var log = file.resolveSibling(restart ? "restart.log" : "startup.log");
+        var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
+                "--spring.config.location=classpath:/application.yml", "--threads.api.expected-user-id=42",
+                "--threads.token.management-enabled=true", "--threads.token.auto-refresh-enabled=true",
+                "--threads.token.storage-type=file", "--threads.token.storage-path=" + file,
+                "--threads.bootstrap.smoke-enabled=" + (count == 7), "--threads.write-enabled=" + (count == 8));
+        builder.environment().clear();
+        var child = builder.redirectError(log.toFile()).start();
+        try {
+            child.onExit().orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                    .exceptionally(e -> child.destroyForcibly());
+            out = child.inputReader();
+            in = new PrintWriter(child.outputWriter(), true);
+            rpc("initialize", Map.of("protocolVersion","2025-11-25","capabilities",Map.of(),
+                    "clientInfo",Map.of("name","test","version","1")));
+            in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+            var tools = rpc("tools/list", Map.of()).get("tools");
+            var names = tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet());
+            assertEquals(count, tools.size());
+            assertEquals(count == 7, names.contains("threads_bootstrap_ping"));
+            assertEquals(count == 8, names.contains("threads_create_thread"));
+            assertEquals(count == 8, names.contains("threads_reply_to_thread"));
+            if (!restart) {
+                assertEquals("before", call("profile", Map.of(), false).path("username").asString());
+                await().until(() -> call("profile", Map.of(), false).path("username").asString().equals("after"));
+            } else {
+                assertEquals("after", call("profile", Map.of(), false).path("username").asString());
+            }
+            if (count == 8) {
+                assertEquals("PUBLISH_OUTCOME_UNKNOWN",
+                        invoke("threads_create_thread", Map.of("text", "test"), true).path("code").asString());
+            }
+            in.close();
+            assertEquals(0, child.waitFor());
+            assertNull(out.readLine());
+            assertFalse(Files.readString(log).contains("fixture-secret"));
+        } finally {
+            child.destroyForcibly();
+        }
     }
 
     @ParameterizedTest
