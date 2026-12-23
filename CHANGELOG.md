@@ -2,15 +2,26 @@
 
 ## Unreleased
 
-## [0.3.0](docs/releases/v0.3.0.md) — 2026-12-23
+## 0.3.0 — 2026-12-23
 
-- Added optional [Threads token management](docs/development/v0.3.0-plan.md) for a single account. Manual configuration remains the default. The release JAR v0.2.0 does not include this feature.
-- Added server-side exchange and refresh, expiry warnings, bounded retries and owner verification before switching credentials. Existing MCP tools use the updated token without restarting.
-- Added private Unix file storage with exclusive locking and atomic replacement. File permissions restrict access. Tokens are not encrypted by the store.
-- Updated the POSIX launcher and private tunnel example. The tunnel can reuse an initialized store without receiving the Threads app secret.
-- Added integration tests for token renewal in active STDIO and Streamable HTTP sessions, restart recovery, JWT isolation and write timeouts.
-- Documented [MCP client checks](docs/development/v0.3.0-plan.md) for Inspector, Codex and Kimi Code, including a Codex connection limitation with single-process token storage.
-- Added [recovery instructions](docs/en/configuration.md#recovery-and-rollback) and a regression test for error 190, restart and manual rollback.
+[Release notes](docs/releases/v0.3.0.md) · [Verification report](docs/development/v0.3.0-review.md)
+
+### Added
+
+- Added optional [Threads token management](docs/en/configuration.md#managed-tokens) for one account. Manual configuration remains the default.
+- Added server-side token exchange, scheduled renewal, expiry warnings and bounded retries. Existing MCP sessions can use the renewed token without restarting.
+- Updated the POSIX launcher and private tunnel example to reuse an initialized token store.
+
+### Security
+
+- Added owner verification before switching credentials. The tunnel can reuse the store without receiving the Threads app secret.
+- Added private file storage on macOS and Linux with exclusive locking and atomic replacement. File permissions restrict access. The store does not encrypt tokens.
+- Added integration tests for renewal in active STDIO and Streamable HTTP sessions, JWT isolation, write timeouts and recovery after error 190.
+
+### Documentation
+
+- Documented [client checks](docs/development/v0.3.0-review.md#client-checks) for Inspector, Codex and ChatGPT.
+- Added [recovery and rollback instructions](docs/en/configuration.md#recovery-and-rollback) for reauthorization, restart and a return to manual mode.
 
 ## 0.2.0 — 2026-12-23
 

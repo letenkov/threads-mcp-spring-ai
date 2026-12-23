@@ -1,6 +1,8 @@
 # First call without an AI client
 
-[Home](../../README.md) · [Русский](../ru/getting-started.md) · [Installation](installation.md)
+[Documentation](../README.md) · [Русский](../ru/getting-started.md) · v0.3.0
+
+[Installation](installation.md)
 
 Use MCP Inspector to check the local connection. You can complete this page without a
 Threads account, Codex or ChatGPT. No data will be read from or posted to Threads.

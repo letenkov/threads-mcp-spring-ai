@@ -1,6 +1,8 @@
 # Test Threads in ChatGPT through OpenAI Tunnel
 
-[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · [Streamable HTTP](streamable-http.md)
+[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.3.0
+
+[Streamable HTTP](streamable-http.md)
 
 Use this short test with one owner and a build from source. ChatGPT reaches the local
 `/mcp` endpoint through a tunnel without a public domain. Only the [six read tools](tools.md)
@@ -69,17 +71,17 @@ If you see write tools, stop and check which connection you selected.
 
 ## 4. Optionally read your account
 
-For a source build with [managed tokens](configuration.md#managed-tokens), initialize
-the store separately and stop the first process before starting the tunnel. Keep
-the owner ID and storage settings in a private `.env` (0600). In this mode the
-example omits the initial access token and app secret. The steps below describe
-manual mode.
+ChatGPT will receive the results. If you agree, stop the test with `Ctrl+C`.
+Use a private `.env` (0600) at the repository root. Choose one mode.
 
-ChatGPT will receive the results. If you agree, stop the example with `Ctrl+C`.
-Set `THREADS_ACCESS_TOKEN` to your [Threads token](meta-setup.md) in the local `.env`
-file at the repository root. Set `THREADS_USER_ID` to check the profile ID.
-Keep tokens out of chat. Only the following mode reads these two fields and passes
-them to Java. Writes stay disabled regardless of the settings in `.env`.
+- **Manual.** Set `THREADS_ACCESS_TOKEN` to a [Threads user token](meta-setup.md).
+  Set `THREADS_USER_ID` to verify the account.
+- **Managed.** [Initialize the store](configuration.md#managed-tokens) first,
+  then stop the process holding the file. Keep the owner ID and management
+  settings in `.env`. The tunnel example never performs the initial exchange.
+
+Keep credentials out of chat. The example passes Threads settings only to Java
+and disables writes in both modes.
 
 ```bash
 node examples/openai-tunnel.mjs --live-read

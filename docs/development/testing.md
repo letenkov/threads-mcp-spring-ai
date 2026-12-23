@@ -47,6 +47,9 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
+See the [v0.3.0 verification report](v0.3.0-review.md) for the released JAR,
+client checks and coverage limits.
+
 CI runs on pushes and pull requests with Java 21. It compares two clean builds
 byte for byte, checks root-level tracked environment filenames and packaged
 resources, then runs the Python and STDIO suites. These filename checks cannot

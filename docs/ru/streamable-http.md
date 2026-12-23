@@ -1,8 +1,8 @@
-# Streamable HTTP · v0.3.0
+# Streamable HTTP
 
-[Документация](../README.md) · [English](../en/streamable-http.md)
+[Документация](../README.md) · [English](../en/streamable-http.md) · v0.3.0
 
-[Развёртывание за HTTPS-прокси](http-deployment.md) · [Результаты ревизии](../development/v0.2.0-review.md)
+[Развёртывание за HTTPS-прокси](http-deployment.md) · [Отчёт о проверках](../development/v0.3.0-review.md) · [Ревизия HTTP](../development/v0.2.0-review.md)
 
 [Проверить в ChatGPT через OpenAI Tunnel](openai-tunnel.md)
 
@@ -20,20 +20,23 @@ ChatGPT получил данные Threads через OpenAI Tunnel с лока
 ./mvnw -B --no-transfer-progress -Dtest=HttpTransportTest clean test
 ```
 
-Должны пройти четыре теста. Проверка запускает Tomcat на временном локальном порту,
+На macOS и Linux ожидаются пять успешных тестов, включая проверку продления токена. Проверка запускает Tomcat на временном локальном порту,
 подписывает тестовые JWT, получает список инструментов и тестовый профиль,
 закрывает сессии и проверяет отказы доступа и ошибки конфигурации.
 
 ## Запуск
 
-[Соберите JAR](../development/building.md). Замените примеры значений своими.
+[Скачайте JAR](installation.md) или [соберите его](../development/building.md). Замените примеры значений своими.
 Нужен провайдер OAuth, совместимый с [авторизацией ChatGPT](https://developers.openai.com/plugins/build/auth)
 и выпускающий JWT доступа с подписью RS256. Вход и регистрацию клиента обеспечивает провайдер.
 Укажите точный адрес издателя, URL открытых ключей JWKS, публичный URL MCP в качестве
 аудитории и постоянный идентификатор владельца из поля sub. Токен должен содержать
-право `threads.read` и срок действия. Для чтения реальных данных передайте отдельный
-[токен пользователя Threads](meta-setup.md) в окружении сервера через `THREADS_ACCESS_TOKEN`.
-Не передавайте его MCP-клиенту. JAR не читает .env.
+право `threads.read` и срок действия. Для чтения реальных данных нужен отдельный
+[токен пользователя Threads](meta-setup.md). В окружении Java укажите
+`THREADS_ACCESS_TOKEN` для ручного режима или задайте параметры
+[управления токеном](configuration.md#управление-токеном). Сначала остановите
+процесс STDIO, если он использует тот же файл. Не передавайте токен Threads
+MCP-клиенту. JAR не читает `.env`.
 
 ```bash
 export THREADS_HTTP_ISSUER=https://issuer.example.org

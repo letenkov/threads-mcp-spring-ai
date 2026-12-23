@@ -8,7 +8,7 @@
 |---|---|
 | Server missing or exits immediately | Run `java -version` in the client's environment. Verify Java 21, the absolute path and the [JAR digest](installation.md). Check stderr locally |
 | No prompt after starting Java | STDIO waits for a client. Stop with Ctrl+C and run [Inspector](getting-started.md) |
-| Launcher rejects .env | Check the [file format](configuration.md), owner, permissions 600 and nonempty token. Do not print the file |
+| Launcher rejects .env | Check the [file format](configuration.md), owner, permissions 0600 and token source. Manual mode requires a token. Managed mode can reopen an initialized store. Do not print the file |
 | Six tools instead of eight | Confirm the active running process, flag source and client refresh. Six is the safe default |
 | Eight tools unexpectedly | Disable writing in the active environment, stop all old processes, restart and verify six tools |
 | Inspector exits 5 | Read the tool error below. A rejected call can still mean the connection succeeded |
@@ -45,4 +45,4 @@ For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 | Startup fails | Check the numeric owner ID, absolute path and permissions (0700 directory, 0600 file). Stop competing clients. Never bypass a lock or edit the JSON. |
 | A new environment token is ignored | The existing store takes priority. For error 190, follow [recovery](configuration.md#recovery-and-rollback) with a new path. |
 | Renewal does not run | Check both flags, issue and expiry times and process uptime. An expired token needs reauthorization. |
-| Codex discovery succeeds but calls fail | Reuse one MCP session. A second process cannot open the same file. See [client checks](../development/v0.3.0-plan.md). |
+| Codex discovery succeeds but calls fail | Reuse one MCP session. A second process cannot open the same file. See [client checks](../development/v0.3.0-review.md#client-checks). |

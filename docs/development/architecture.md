@@ -2,17 +2,17 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.2.0 release](v0.2.0-plan.md) uses Spring AI WebMVC with
+The [v0.3.0 server](../releases/v0.3.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
 HTTP sessions are in memory. An external proxy terminates TLS and a separate issuer
-provides OAuth access tokens. The diagram below describes the released STDIO mode.
+provides OAuth access tokens. The diagram below shows the default STDIO path.
 
-The original v0.1.0 server is a single Java 21 Maven module. A local MCP client starts one process
+The server is a single Java 21 Maven module. A local MCP client starts one process
 for one Threads account. Spring Boot provides configuration and dependency injection.
-Spring AI exposes synchronous MCP tools. The server runs without a language model,
-a listening HTTP port, a database or background jobs.
+Spring AI exposes synchronous MCP tools. The server uses no language model or database.
+Default STDIO starts without a listening HTTP port or token scheduler.
 
 ```mermaid
 flowchart TD

@@ -20,7 +20,8 @@ Renewal was verified with synthetic credentials. ChatGPT read a profile in manua
 и хранение в приватном файле между запусками. По умолчанию действует ручной режим.
 Продление проверено на тестовых данных. Чтение профиля в ChatGPT проверено в ручном режиме.
 
-[Verification · Проверки](development/v0.3.0-plan.md)
+[Verification report · Отчёт о проверках](development/v0.3.0-review.md) ·
+[Acceptance criteria · Критерии приёмки](development/v0.3.0-plan.md)
 
 ### [v0.2.0](releases/v0.2.0.md) · Streamable HTTP
 

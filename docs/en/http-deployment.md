@@ -1,6 +1,8 @@
 # Deploy Streamable HTTP for a single owner
 
-[Settings and commands](streamable-http.md) · [Русский](../ru/http-deployment.md)
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.3.0
+
+[Settings and commands](streamable-http.md)
 
 Use an isolated test environment for v0.3.0. Before production, resolve
 the [remaining review findings in Russian](../development/v0.2.0-review.md). Local STDIO needs no proxy.

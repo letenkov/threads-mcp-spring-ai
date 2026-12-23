@@ -1,6 +1,8 @@
 # Первый вызов без AI-клиента
 
-[Главная](../../README.ru.md) · [English](../en/getting-started.md) · [Установка](installation.md)
+[Документация](../README.md) · [English](../en/getting-started.md) · v0.3.0
+
+[Главная](../../README.ru.md) · [Установка](installation.md)
 
 Проверьте локальное подключение через MCP Inspector. Аккаунт Threads, Codex и ChatGPT
 для проверки не нужны. Команды не читают данные из Threads и ничего не публикуют.

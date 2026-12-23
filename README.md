@@ -21,7 +21,7 @@ You can try the server with MCP Inspector without an AI account or model API key
 
 **Token renewal** · [Manage a Threads token](docs/en/configuration.md#managed-tokens)
 or keep manual setup. Automatic renewal is optional and requires a running server.
-See the [release notes](docs/releases/v0.3.0.md) for limitations.
+See the [verification report](docs/development/v0.3.0-review.md) for test coverage.
 
 ## Quick start without a Threads account
 
@@ -59,7 +59,7 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | v0.3.0 |
+| Client | Support and [verification scope](docs/development/v0.3.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |

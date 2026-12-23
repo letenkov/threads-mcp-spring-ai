@@ -18,6 +18,12 @@ Java 21 and a local STDIO client are enough to use the [release JAR](installatio
 
 Discovery describes the local catalog. It does not check the user token, app permissions or network. Follow [troubleshooting](troubleshooting.md).
 
+## Does the server renew my token automatically?
+
+Manual mode is the default. To enable [automatic renewal](configuration.md#managed-tokens),
+configure private file storage and both token management flags. Checks run only
+while the server is running. An expired or revoked token requires reauthorization.
+
 ## Can I reply to a particular comment?
 
 Yes. Find its ID with [conversation or replies](tools.md), confirm that exact comment and use the reply tool. Passing a thread ID to the standalone creation tool is rejected. Review [publishing](publishing.md) first.
