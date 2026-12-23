@@ -76,7 +76,7 @@ class TokenLifecyclePropertiesTest {
                 });
     }
 
-    @Test void managedModeCannotSilentlyUseStaticToken() throws IOException {
+    @Test void managedModeRequiresAccount() throws IOException {
         var path = java.nio.file.Path.of("private-fixture").toAbsolutePath().toString();
         var options = bind("THREADS_TOKEN_MANAGEMENT_ENABLED=true", "THREADS_TOKEN_AUTO_REFRESH_ENABLED=true",
                 "THREADS_TOKEN_STORAGE_TYPE=file", "THREADS_TOKEN_STORAGE_PATH=" + path,
@@ -88,12 +88,10 @@ class TokenLifecyclePropertiesTest {
         assertEquals(Duration.ofHours(1), options.refreshCheckInterval());
         assertEquals(List.of(Duration.ofDays(2), Duration.ofHours(1)), options.warningIntervals());
         assertFalse(options.toString().contains(path));
-        for (String id : List.of("", "42")) {
-            var api = new ThreadsProperties("private-marker", id, "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
-            var error = assertThrows(IllegalStateException.class,
-                    () -> new ThreadsMcpApplication().threadsTokenProvider(api, options));
-            assertFalse(error.getMessage().contains("private-marker"));
-            assertTrue(error.getMessage().contains(id.isEmpty() ? "THREADS_USER_ID" : "not available"));
-        }
+        var api = new ThreadsProperties("private-marker", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
+        var error = assertThrows(IllegalStateException.class,
+                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options));
+        assertFalse(error.getMessage().contains("private-marker"));
+        assertTrue(error.getMessage().contains("THREADS_USER_ID"));
     }
 }

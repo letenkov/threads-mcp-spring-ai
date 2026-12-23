@@ -1,5 +1,5 @@
 // Temporary, foreground, read-only transport check. Use --live-read only for an authorized read test.
-import { parseEnv } from "node:util";
+import { liveSettings } from "./threads-live-settings.mjs";
 
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -119,11 +119,7 @@ try {
   if (live) {
     stage = "read-only Meta setup";
 
-    const config = parseEnv(fs.readFileSync(new URL("../.env", import.meta.url), "utf8"));
-    assert(/^[!-~]+$/.test(config.THREADS_ACCESS_TOKEN || ""));
-    assert(/^\d{0,32}$/.test(config.THREADS_USER_ID || ""));
-    meta.THREADS_ACCESS_TOKEN = config.THREADS_ACCESS_TOKEN;
-    meta.THREADS_USER_ID = config.THREADS_USER_ID || "";
+    Object.assign(meta, liveSettings(new URL("../.env", import.meta.url)));
     stage = "temporary trust store";
 
     trust = path.join(tmp, "trust");

@@ -35,7 +35,7 @@ public final class TokenLifecycleService {
     private Instant retryAt;
     private int failures;
     private Duration warned;
-    private Phase phase = Phase.WAITING;
+    private volatile Phase phase = Phase.WAITING;
 
     public TokenLifecycleService(TokenLifecycleProperties settings, Clock clock, ThreadsApiClient api,
                                  TokenStore store, AtomicReference<TokenState> active) {
@@ -57,6 +57,10 @@ public final class TokenLifecycleService {
 
     private void count(String name) {
         if (meters != null) meters.counter(name).increment();
+    }
+
+    public boolean reauthorizationRequired() {
+        return phase == Phase.REAUTHORIZE;
     }
 
     public synchronized Diagnostics diagnostics() {

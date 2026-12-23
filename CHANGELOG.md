@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-- Added a token renewal scheduler with expiry warnings, bounded retries and owner verification before saving a replacement. The scheduler has been tested in isolation. Application startup still uses manual tokens.
-- Added a local Unix file store for long-lived Threads tokens with owner checks, exclusive locking and atomic replacement. Storage is not yet connected to server startup. File permissions restrict access. The store does not encrypt the token.
-- Added server-side Threads token exchange and refresh operations with validation of token age, expiry and response fields. The MCP tools still use the configured token. Automatic rotation is not enabled.
-
-- Added [token lifecycle settings and a local token state model](docs/development/v0.3.0-plan.md). Manual configuration remains the default. Managed mode is unavailable and rejects startup until integration is complete.
+- Added optional [Threads token management](docs/development/v0.3.0-plan.md) for a single account. Manual configuration remains the default. The release JAR v0.2.0 does not include this feature.
+- Added server-side exchange and refresh, expiry warnings, bounded retries and owner verification before switching credentials. Existing MCP tools use the updated token without restarting.
+- Added private Unix file storage with exclusive locking and atomic replacement. File permissions restrict access. Tokens are not encrypted by the store.
+- Updated the POSIX launcher and private tunnel example. The tunnel can reuse an initialized store without receiving the Threads app secret.
 
 ## 0.2.0 — 2026-12-23
 

@@ -56,3 +56,31 @@ class LauncherTest(unittest.TestCase):
         link.symlink_to(self.file)
         with self.assertRaises(OSError):
             run_local.read_settings(link)
+
+    def test_managed_restart_without_token(self):
+        self.file.write_text("THREADS_TOKEN_MANAGEMENT_ENABLED=true\nTHREADS_USER_ID=42\n"
+                             "THREADS_TOKEN_STORAGE_TYPE=file\nTHREADS_TOKEN_STORAGE_PATH=/private/data/token.json\n")
+        settings = run_local.read_settings(self.file)
+        self.assertNotIn("THREADS_ACCESS_TOKEN", settings)
+        self.assertEqual("42", settings["THREADS_USER_ID"])
+
+    def test_managed_settings_require_account_and_absolute_path(self):
+        for extra in ("", "THREADS_USER_ID=42\nTHREADS_TOKEN_STORAGE_PATH=relative",
+                      "THREADS_TOKEN_STORAGE_PATH=/private/file", "THREADS_APP_SECRET=sample"):
+            self.file.write_text("THREADS_TOKEN_MANAGEMENT_ENABLED=true\nTHREADS_TOKEN_STORAGE_TYPE=file\n" + extra)
+            with self.assertRaises(ValueError):
+                run_local.read_settings(self.file)
+
+    def test_app_secret_only_forwarded_for_short_bootstrap(self):
+        (self.root / "target").mkdir()
+        (self.root / "target/threads-mcp-spring-ai.jar").touch()
+        for kind in ("short", "long", "unknown"):
+            self.file.write_text("THREADS_TOKEN_MANAGEMENT_ENABLED=true\nTHREADS_USER_ID=42\n"
+                                 "THREADS_TOKEN_STORAGE_TYPE=file\nTHREADS_TOKEN_STORAGE_PATH=/private/token\n"
+                                 "THREADS_ACCESS_TOKEN=fixture\nTHREADS_TOKEN_KIND=" + kind + "\n")
+            with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py"]), \
+                    patch.dict(os.environ, {"THREADS_APP_SECRET": "fake-secret"}), patch("os.execvpe") as execute:
+                run_local.main()
+            _, args, env = execute.call_args.args
+            self.assertNotIn("fake-secret", str(args))
+            self.assertEqual(kind == "short", "THREADS_APP_SECRET" in env)

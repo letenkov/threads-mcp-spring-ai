@@ -26,6 +26,7 @@ import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.token.TokenState;
+import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.*;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 
@@ -40,23 +41,33 @@ public final class ThreadsApiClient {
     private final ThreadsProperties config;
     private final RestClient http;
     private final Clock clock;
+    private final ThreadsTokenProvider tokens;
 
     public ThreadsApiClient(ThreadsProperties config, RestClient http) {
         this(config, http, Clock.systemUTC());
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock) {
+        this(config, http, clock, ThreadsTokenProvider.environment(config, TokenState.Kind.UNKNOWN));
+    }
+
+    ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
+        this.tokens = tokens;
         this.clock = clock;
         this.config = config;
         this.http = http;
     }
 
     public static ThreadsApiClient create(ThreadsProperties config) {
+        return create(config, ThreadsTokenProvider.environment(config, TokenState.Kind.UNKNOWN));
+    }
+
+    public static ThreadsApiClient create(ThreadsProperties config, ThreadsTokenProvider tokens) {
         var client = HttpClient.newBuilder().connectTimeout(config.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         var factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(config.readTimeout());
-        return new ThreadsApiClient(config, RestClient.builder().requestFactory(factory).build());
+        return new ThreadsApiClient(config, RestClient.builder().requestFactory(factory).build(), Clock.systemUTC(), tokens);
     }
 
     /** Return a candidate only. Selection and persistence belong to the lifecycle service. */
@@ -320,7 +331,14 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
-        return exchange(spec, writing, config.accessToken());
+        TokenState snapshot = tokens.current();
+        if (snapshot.status(clock) == TokenState.Status.EXPIRED) throw Failure.token(TokenIssue.TOKEN_EXPIRED);
+        try {
+            return exchange(spec, writing, snapshot.accessToken());
+        } catch (Failure failure) {
+            if (failure.tokenIssue == TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED) tokens.authorizationRejected(snapshot);
+            throw failure;
+        }
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing, String token) {

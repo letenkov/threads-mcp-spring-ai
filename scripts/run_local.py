@@ -8,7 +8,17 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = {
-    "THREADS_ACCESS_TOKEN": r"[A-Za-z0-9._~+|/=-]+",
+    "THREADS_ACCESS_TOKEN": r"[A-Za-z0-9._~+|/=-]*",
+    "THREADS_TOKEN_MANAGEMENT_ENABLED": r"false|true",
+    "THREADS_TOKEN_AUTO_REFRESH_ENABLED": r"false|true",
+    "THREADS_TOKEN_STORAGE_TYPE": r"environment|file",
+    "THREADS_TOKEN_STORAGE_PATH": r"/[^\x00-\x1f$]*",
+    "THREADS_TOKEN_KIND": r"unknown|short|long",
+    "THREADS_TOKEN_ISSUED_AT": r"[0-9T:.-]+Z",
+    "THREADS_TOKEN_EXPIRES_AT": r"[0-9T:.-]+Z",
+    "THREADS_TOKEN_REFRESH_THRESHOLD_DAYS": r"[1-9][0-9]*",
+    "THREADS_TOKEN_REFRESH_CHECK_INTERVAL": r"P[0-9DTHMS.]+",
+    "THREADS_TOKEN_WARNING_INTERVALS": r"P[0-9DTHMS.]+(?:,P[0-9DTHMS.]+)*",
     "THREADS_USER_ID": r"[0-9]{0,32}",
     "THREADS_API_VERSION": r"v1\.0",
     "THREADS_WRITE_ENABLED": r"false|true",
@@ -36,7 +46,11 @@ def read_settings(path):
             if not re.fullmatch(FIELDS[key], value):
                 raise ValueError("Invalid setting")
             settings[key] = value
-    if not settings.get("THREADS_ACCESS_TOKEN"):
+    if settings.get("THREADS_TOKEN_MANAGEMENT_ENABLED") == "true":
+        if (not settings.get("THREADS_USER_ID") or settings.get("THREADS_TOKEN_STORAGE_TYPE") != "file"
+                or not settings.get("THREADS_TOKEN_STORAGE_PATH")):
+            raise ValueError("Managed tokens require an account and private file storage")
+    elif not settings.get("THREADS_ACCESS_TOKEN"):
         raise ValueError("Missing token")
     return settings
 
@@ -53,6 +67,11 @@ def main():
         sys.exit("Check .env format, ownership and permissions (chmod 600 .env).")
     env = {key: os.environ[key] for key in ("PATH", "JAVA_HOME", "HOME", "LANG") if key in os.environ}
     env.update(settings)
+    # Bootstrap only. The app secret is never read from the token file or .env.
+    if (settings.get("THREADS_TOKEN_MANAGEMENT_ENABLED") == "true"
+            and settings.get("THREADS_TOKEN_KIND") == "short" and settings.get("THREADS_ACCESS_TOKEN")
+            and "THREADS_APP_SECRET" in os.environ):
+        env["THREADS_APP_SECRET"] = os.environ["THREADS_APP_SECRET"]
     try:
         os.execvpe("java", ["java", "-jar", str(jar), "--spring.config.location=classpath:/application.yml"], env)
     except OSError:
