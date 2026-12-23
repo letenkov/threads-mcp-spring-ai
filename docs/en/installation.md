@@ -1,4 +1,4 @@
-# Install Threads MCP v0.2.0
+# Install Threads MCP v0.3.0
 
 [Home](../../README.md) · [Русский](../ru/installation.md) · [Quick start](getting-started.md)
 
@@ -21,8 +21,8 @@ uses another Java, set its command to the absolute path of the Java 21 executabl
 
 Save both files from the same release in one dedicated folder. Keep their original names.
 
-- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.2.0/threads-mcp-spring-ai.jar)
-- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.2.0/threads-mcp-spring-ai.jar.sha256)
+- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.3.0/threads-mcp-spring-ai.jar)
+- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.3.0/threads-mcp-spring-ai.jar.sha256)
 
 Open a terminal in that folder. Run the command for your platform.
 
@@ -43,7 +43,7 @@ Expect `threads-mcp-spring-ai.jar: OK`. On Windows, compare the result of
 the hash in the checksum file, ignoring letter case. Windows has not been tested.
 
 > [!IMPORTANT]
-> If verification fails, stop. Check that the names and versions match and download both files again from [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0).
+> If verification fails, stop. Check that the names and versions match and download both files again from [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0).
 
 ## Connect a client
 

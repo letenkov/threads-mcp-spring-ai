@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+## [0.3.0](docs/releases/v0.3.0.md) — 2026-12-23
+
+- Added optional [Threads token management](docs/development/v0.3.0-plan.md) for a single account. Manual configuration remains the default. The release JAR v0.2.0 does not include this feature.
+- Added server-side exchange and refresh, expiry warnings, bounded retries and owner verification before switching credentials. Existing MCP tools use the updated token without restarting.
+- Added private Unix file storage with exclusive locking and atomic replacement. File permissions restrict access. Tokens are not encrypted by the store.
+- Updated the POSIX launcher and private tunnel example. The tunnel can reuse an initialized store without receiving the Threads app secret.
+- Added integration tests for token renewal in active STDIO and Streamable HTTP sessions, restart recovery, JWT isolation and write timeouts.
+- Documented [MCP client checks](docs/development/v0.3.0-plan.md) for Inspector, Codex and Kimi Code, including a Codex connection limitation with single-process token storage.
+- Added [recovery instructions](docs/en/configuration.md#recovery-and-rollback) and a regression test for error 190, restart and manual rollback.
+
 ## 0.2.0 — 2026-12-23
 
 [Release notes](docs/releases/v0.2.0.md) · [Verification report](docs/development/v0.2.0-review.md)

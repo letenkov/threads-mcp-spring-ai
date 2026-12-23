@@ -2,13 +2,13 @@
 
 [English](README.md) · Русский
 
-**v0.2.0** · [Streamable HTTP](docs/ru/streamable-http.md)
+**v0.3.0** · [Streamable HTTP](docs/ru/streamable-http.md)
 По умолчанию используется STDIO. Через HTTP доступно только чтение.
 
 [Проверить в ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md)
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Релиз](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)
+[![Релиз](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -16,8 +16,12 @@
 через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
-**[Скачать v0.2.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.2.0.md)
+**[Скачать v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)** ·
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.3.0.md)
+
+**Продление токена** · [Настройте управление токеном](docs/ru/configuration.md#управление-токеном)
+или оставьте ручной режим. Автоматическое продление доступно при работающем сервере.
+Ограничения описаны в [примечаниях к выпуску](docs/releases/v0.3.0.md).
 
 ## Быстрый старт без аккаунта Threads
 
@@ -55,7 +59,7 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Клиент | v0.2.0 |
+| Клиент | v0.3.0 |
 |---|---|
 | MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
@@ -87,7 +91,7 @@ flowchart LR
 
 - Один аккаунт на процесс. Публикация доступна только по STDIO. Базы данных и встроенной LLM нет.
 - Только текст до 500 единиц. Эмодзи могут занимать несколько единиц. Загрузка медиа и отложенные публикации не поддерживаются.
-- На странице до 50 элементов, по умолчанию запрашивается 25. Обновлять токен нужно вручную.
+- На странице до 50 элементов, по умолчанию запрашивается 25. По умолчанию токен обновляется вручную.
 
 ## Помощь и разработка
 

@@ -29,6 +29,15 @@ threads:
     expected-user-id: ${THREADS_USER_ID:}
     connect-timeout: ${THREADS_CONNECT_TIMEOUT:5s}
     read-timeout: ${THREADS_READ_TIMEOUT:30s}
+  token:
+    management-enabled: ${THREADS_TOKEN_MANAGEMENT_ENABLED:false}
+    auto-refresh-enabled: ${THREADS_TOKEN_AUTO_REFRESH_ENABLED:false}
+    refresh-threshold-days: ${THREADS_TOKEN_REFRESH_THRESHOLD_DAYS:7}
+    refresh-check-interval: ${THREADS_TOKEN_REFRESH_CHECK_INTERVAL:PT6H}
+    storage-type: ${THREADS_TOKEN_STORAGE_TYPE:environment}
+    storage-path: ${THREADS_TOKEN_STORAGE_PATH:}
+    kind: ${THREADS_TOKEN_KIND:unknown}
+    warning-intervals: ${THREADS_TOKEN_WARNING_INTERVALS:P7D,P3D,PT24H}
   write-enabled: ${THREADS_WRITE_ENABLED:false}
   bootstrap:
     smoke-enabled: false

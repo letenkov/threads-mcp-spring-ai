@@ -2,13 +2,13 @@
 
 English · [Русский](README.ru.md)
 
-**v0.2.0** · [Streamable HTTP](docs/en/streamable-http.md)
+**v0.3.0** · [Streamable HTTP](docs/en/streamable-http.md)
 STDIO remains the default. The optional HTTP profile supports reads only.
 
 [Test in ChatGPT through OpenAI Tunnel](docs/en/openai-tunnel.md)
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)
+[![Release](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -16,8 +16,12 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.2.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.2.0.md)
+**[Download v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.3.0.md)
+
+**Token renewal** · [Manage a Threads token](docs/en/configuration.md#managed-tokens)
+or keep manual setup. Automatic renewal is optional and requires a running server.
+See the [release notes](docs/releases/v0.3.0.md) for limitations.
 
 ## Quick start without a Threads account
 
@@ -55,7 +59,7 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | v0.2.0 |
+| Client | v0.3.0 |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
@@ -87,7 +91,7 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 
 - One account per process. Only STDIO supports publishing. No database or built-in LLM.
 - Text only, up to 500 counting units. Emoji can use multiple units. No media uploads or scheduling.
-- Pages contain up to 50 items, with 25 requested by default. Token renewal is manual.
+- Pages contain up to 50 items, with 25 requested by default. Token renewal is manual by default.
 
 ## Help and development
 

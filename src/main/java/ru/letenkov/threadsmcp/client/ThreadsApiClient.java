@@ -4,6 +4,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.net.SocketTimeoutException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -22,6 +25,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import ru.letenkov.threadsmcp.token.TokenState;
+import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.*;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 
@@ -30,22 +35,111 @@ public final class ThreadsApiClient {
     public record Post(String id, String text, String timestamp, String permalink, String mediaType, Boolean hasReplies) {}
     public record Page<T>(List<T> items, String nextCursor) {}
 
+    private static final String GRAPH = "https://graph.threads.net";
     private static final String POST_FIELDS = "id,text,timestamp,permalink,media_type,has_replies";
     private static final JsonMapper JSON = JsonMapper.shared();
     private final ThreadsProperties config;
     private final RestClient http;
+    private final Clock clock;
+    private final ThreadsTokenProvider tokens;
 
     public ThreadsApiClient(ThreadsProperties config, RestClient http) {
+        this(config, http, Clock.systemUTC());
+    }
+
+    ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock) {
+        this(config, http, clock, ThreadsTokenProvider.environment(config, TokenState.Kind.UNKNOWN));
+    }
+
+    ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
+        this.tokens = tokens;
+        this.clock = clock;
         this.config = config;
         this.http = http;
     }
 
     public static ThreadsApiClient create(ThreadsProperties config) {
+        return create(config, ThreadsTokenProvider.environment(config, TokenState.Kind.UNKNOWN));
+    }
+
+    public static ThreadsApiClient create(ThreadsProperties config, ThreadsTokenProvider tokens) {
         var client = HttpClient.newBuilder().connectTimeout(config.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         var factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(config.readTimeout());
-        return new ThreadsApiClient(config, RestClient.builder().requestFactory(factory).build());
+        return new ThreadsApiClient(config, RestClient.builder().requestFactory(factory).build(), Clock.systemUTC(), tokens);
+    }
+
+    /** Return a candidate only. Selection and persistence belong to the lifecycle service. */
+    public TokenState exchangeShortLivedToken(TokenState source, String appSecret) {
+        checkSource(source, TokenState.Kind.SHORT);
+        if (appSecret == null || !appSecret.matches("[!-~]+")) {
+            throw Failure.token(TokenIssue.TOKEN_REFRESH_NOT_SUPPORTED);
+        }
+        URI uri = UriComponentsBuilder.fromUriString(GRAPH).path("/access_token")
+                .queryParam("grant_type", "th_exchange_token")
+                .queryParam("client_secret", "{secret}").queryParam("access_token", "{token}")
+                .encode().buildAndExpand(appSecret, source.accessToken()).toUri();
+        return requestToken(uri, source, appSecret);
+    }
+
+    public TokenState refreshLongLivedToken(TokenState source) {
+        checkSource(source, TokenState.Kind.LONG);
+        Instant since = source.lastRefreshedAt() != null ? source.lastRefreshedAt() : source.issuedAt();
+        if (since == null || source.expiresAt() == null
+                || Duration.between(since, clock.instant()).compareTo(Duration.ofDays(1)) < 0) {
+            throw Failure.token(TokenIssue.TOKEN_REFRESH_NOT_SUPPORTED);
+        }
+        URI uri = UriComponentsBuilder.fromUriString(GRAPH).path("/refresh_access_token")
+                .queryParam("grant_type", "th_refresh_token").queryParam("access_token", "{token}")
+                .encode().buildAndExpand(source.accessToken()).toUri();
+        return requestToken(uri, source, null);
+    }
+
+    private void checkSource(TokenState source, TokenState.Kind kind) {
+        if (source == null) throw Failure.token(TokenIssue.TOKEN_MISSING);
+        switch (source.status(clock)) {
+            case MISSING -> throw Failure.token(TokenIssue.TOKEN_MISSING);
+            case INVALID -> throw Failure.token(TokenIssue.TOKEN_INVALID);
+            case EXPIRED -> throw Failure.token(TokenIssue.TOKEN_EXPIRED);
+            default -> { }
+        }
+        if (source.kind() != kind) throw Failure.token(TokenIssue.TOKEN_REFRESH_NOT_SUPPORTED);
+    }
+
+    private TokenState requestToken(URI uri, TokenState source, String appSecret) {
+        // Meta requires query parameters here. Never use the normal Bearer path or propagate raw errors.
+        Instant started = clock.instant();
+        if (source.expiresAt() != null && !started.isBefore(source.expiresAt())) {
+            throw Failure.token(TokenIssue.TOKEN_EXPIRED);
+        }
+        try {
+            JsonNode body = http.get().uri(uri).exchange((request, response) -> readResponse(response));
+            String value = required(body, "access_token");
+            JsonNode ttl = body.path("expires_in");
+            if (value.equals(appSecret) || !value.matches("[!-~]+") || !"bearer".equalsIgnoreCase(required(body, "token_type"))
+                    || !ttl.isIntegralNumber() || !ttl.canConvertToLong() || ttl.asLong() <= 0) {
+                throw new Failure(UPSTREAM_ERROR);
+            }
+            Instant received = clock.instant();
+            Instant expiry = started.plusSeconds(ttl.asLong());
+            if (received.isBefore(started) || !expiry.isAfter(received)) throw new Failure(UPSTREAM_ERROR);
+            return new TokenState(value, TokenState.Kind.LONG, received, expiry,
+                    source.kind() == TokenState.Kind.LONG ? received : null, source.scopes());
+        } catch (Failure failure) {
+            throw failure.forTokenRequest();
+        } catch (RuntimeException failure) {
+            throw transportFailure(failure).forTokenRequest();
+        }
+    }
+
+    /** Validate a candidate without making it visible to ordinary requests. */
+    public void verifyTokenOwner(TokenState candidate) {
+        if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
+        checkSource(candidate, TokenState.Kind.LONG);
+        var uri = path("me").queryParam("fields", "id").build().toUri();
+        var body = exchange(http.get().uri(uri), false, candidate.accessToken());
+        if (!config.expectedUserId().equals(required(body, "id"))) throw new Failure(PERMISSION_DENIED);
     }
 
     public Profile profile() {
@@ -187,7 +281,7 @@ public final class ThreadsApiClient {
     }
 
     private UriComponentsBuilder path(String... segments) {
-        return UriComponentsBuilder.fromUriString("https://graph.threads.net")
+        return UriComponentsBuilder.fromUriString(GRAPH)
                 .pathSegment(config.version()).pathSegment(segments);
     }
 
@@ -237,24 +331,26 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
-        String token = config.accessToken();
-        if (token == null || !token.matches("[!-~]+")) throw new Failure(NOT_AUTHORIZED);
+        TokenState snapshot = tokens.current();
+        if (snapshot.status(clock) == TokenState.Status.EXPIRED) throw Failure.token(TokenIssue.TOKEN_EXPIRED);
+        try {
+            return exchange(spec, writing, snapshot.accessToken());
+        } catch (Failure failure) {
+            if (failure.tokenIssue == TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED) tokens.authorizationRejected(snapshot);
+            throw failure;
+        }
+    }
+
+    private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing, String token) {
+        if (token == null || token.isEmpty()) throw Failure.token(TokenIssue.TOKEN_MISSING);
+        if (!token.matches("[!-~]+")) throw Failure.token(TokenIssue.TOKEN_INVALID);
         try {
             return spec.headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
                 int status = response.getStatusCode().value();
                 if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
                     throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
                 }
-                JsonNode body;
-                try {
-                    body = JSON.readTree(response.getBody());
-                } catch (tools.jackson.core.JacksonException ex) {
-                    if (status >= 200 && status < 300) throw ex;
-                    throw map(status, null, response.getHeaders().getFirst("Retry-After"));
-                }
-                if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {
-                    throw map(status, body, response.getHeaders().getFirst("Retry-After"));
-                }
+                JsonNode body = readResponse(response);
                 // Paging URLs may echo the access token. Keep only the continuation signal.
                 if (body.path("paging") instanceof ObjectNode paging) {
                     paging.remove("previous");
@@ -270,11 +366,30 @@ public final class ThreadsApiClient {
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {
-            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-                if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException)
-                    throw new Failure(UPSTREAM_TIMEOUT);
-            }
-            throw new Failure(UPSTREAM_ERROR);
+            throw transportFailure(e);
         }
+    }
+
+    private static Failure transportFailure(RuntimeException error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException)
+                return new Failure(UPSTREAM_TIMEOUT);
+        }
+        return new Failure(UPSTREAM_ERROR);
+    }
+
+    private static JsonNode readResponse(ClientHttpResponse response) throws java.io.IOException {
+        int status = response.getStatusCode().value();
+        JsonNode body;
+        try {
+            body = JSON.readTree(response.getBody());
+        } catch (tools.jackson.core.JacksonException ex) {
+            if (status >= 200 && status < 300) throw ex;
+            throw map(status, null, response.getHeaders().getFirst("Retry-After"));
+        }
+        if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {
+            throw map(status, body, response.getHeaders().getFirst("Retry-After"));
+        }
+        return body;
     }
 }

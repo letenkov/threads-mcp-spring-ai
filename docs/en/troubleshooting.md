@@ -1,6 +1,6 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.2.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.3.0
 
 ## Before a tool call
 
@@ -37,3 +37,12 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) include OS, Java version, client, server version, tool name and a minimal synthetic example. Remove secrets, environment dumps, account identifiers, personal data and raw responses. Never post credentials or sensitive security details in a public issue.
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
+
+## Managed tokens in v0.3.0
+
+| Symptom | Action |
+|---|---|
+| Startup fails | Check the numeric owner ID, absolute path and permissions (0700 directory, 0600 file). Stop competing clients. Never bypass a lock or edit the JSON. |
+| A new environment token is ignored | The existing store takes priority. For error 190, follow [recovery](configuration.md#recovery-and-rollback) with a new path. |
+| Renewal does not run | Check both flags, issue and expiry times and process uptime. An expired token needs reauthorization. |
+| Codex discovery succeeds but calls fail | Reuse one MCP session. A second process cannot open the same file. See [client checks](../development/v0.3.0-plan.md). |

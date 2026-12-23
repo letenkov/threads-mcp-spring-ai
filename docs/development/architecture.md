@@ -2,14 +2,14 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.2.0 development build](v0.2.0-plan.md) uses Spring AI WebMVC with
+The [v0.2.0 release](v0.2.0-plan.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
 HTTP sessions are in memory. An external proxy terminates TLS and a separate issuer
 provides OAuth access tokens. The diagram below describes the released STDIO mode.
 
-Version 0.1.0 is a single Java 21 Maven module. A local MCP client starts one process
+The original v0.1.0 server is a single Java 21 Maven module. A local MCP client starts one process
 for one Threads account. Spring Boot provides configuration and dependency injection.
 Spring AI exposes synchronous MCP tools. The server runs without a language model,
 a listening HTTP port, a database or background jobs.
@@ -84,3 +84,16 @@ Operational logs use stderr. Reserve stdout for MCP JSON-RPC.
 Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
+
+## Token lifecycle in v0.3.0
+
+Both transports share a `ThreadsTokenProvider` for one Threads account. A client
+JWT authenticates the HTTP caller only. By default the provider returns a fixed
+environment snapshot. Managed mode opens a private `FileTokenStore`, checks the
+account through `ThreadsApiClient` and starts a daemon scheduler. Auto-refresh
+has its own opt-in flag. The scheduler verifies ownership and saves a replacement
+atomically before switching the active snapshot. Incoming requests can keep
+using the previous snapshot during renewal. An authorization failure against
+the current token stops further use until reauthorization. Writes are never
+replayed. See [design](adr/002-threads-token-lifecycle.md) and
+[operator instructions](../en/configuration.md#managed-tokens).

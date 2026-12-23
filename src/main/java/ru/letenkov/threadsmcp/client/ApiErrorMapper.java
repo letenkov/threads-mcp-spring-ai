@@ -27,25 +27,42 @@ public final class ApiErrorMapper {
 
     public record Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
 
+    /** Internal diagnostics. Only Problem crosses the MCP boundary. */
+    public enum TokenIssue {
+        TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED, TOKEN_REFRESH_FAILED, TOKEN_REFRESH_NOT_SUPPORTED,
+        TOKEN_REAUTHORIZATION_REQUIRED, INSUFFICIENT_PERMISSIONS, RATE_LIMIT_EXCEEDED
+    }
+
     public static final class Failure extends RuntimeException {
         public final Problem problem;
+        public final TokenIssue tokenIssue;
 
         public Failure(Code code) {
-            this(code, null);
+            this(code, null, null);
         }
 
-        private Failure(Code code, Integer delay) {
-            this(new Problem(code, code.message, code.retryable, delay, null));
+        private Failure(Code code, Integer delay, TokenIssue issue) {
+            this(new Problem(code, code.message, code.retryable, delay, null), issue);
         }
 
-        private Failure(Problem problem) {
+        private Failure(Problem problem, TokenIssue tokenIssue) {
             super(problem.message());
             this.problem = problem;
+            this.tokenIssue = tokenIssue;
+        }
+
+        static Failure token(TokenIssue issue) {
+            return new Failure(Code.NOT_AUTHORIZED, null, issue);
+        }
+
+        Failure forTokenRequest() {
+            if (tokenIssue != null) return this;
+            return new Failure(problem, TokenIssue.TOKEN_REFRESH_FAILED);
         }
 
         public Failure forWrite(String containerId) {
             return new Failure(new Problem(problem.code(), problem.message(), false,
-                    problem.retryAfterSeconds(), containerId));
+                    problem.retryAfterSeconds(), containerId), tokenIssue);
         }
     }
 
@@ -69,6 +86,12 @@ public final class ApiErrorMapper {
         };
         Integer delay = code == Code.RATE_LIMITED && retryAfter != null && retryAfter.matches("[0-9]{1,8}")
                 ? Integer.valueOf(retryAfter) : null;
-        return new Failure(code, delay);
+        TokenIssue issue = switch (code) {
+            case NOT_AUTHORIZED -> TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED;
+            case PERMISSION_DENIED -> TokenIssue.INSUFFICIENT_PERMISSIONS;
+            case RATE_LIMITED -> TokenIssue.RATE_LIMIT_EXCEEDED;
+            default -> null;
+        };
+        return new Failure(code, delay, issue);
     }
 }

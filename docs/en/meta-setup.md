@@ -1,6 +1,6 @@
 # Connect a Threads account
 
-[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.2.0
+[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.3.0
 
 If you only want to check installation, use the [credential-free test](getting-started.md).
 For live data you need a Threads profile and a **Threads user access token** for that profile.
@@ -40,3 +40,10 @@ See [Meta's authorization guide](https://developers.facebook.com/documentation/t
 ## 4. Check the identity
 
 [Configure the server](configuration.md), restart it and call `threads_get_profile` with `{}`. Compare `username` with Threads, then set `THREADS_USER_ID` to the returned `id` and restart. Stop on mismatch. Adding permissions in the dashboard may require fresh authorization. Check the grants on the **issued token** before trying again.
+
+## Choose a renewal mode
+
+Manual mode works with the released JAR. For [managed tokens](configuration.md#managed-tokens)
+in v0.3.0, verify the token type with the issuer. Keep the issue
+and expiry times for a long-lived token. If you cannot confirm the type, stay
+in manual mode. The server does not handle browser sign-in or restore revoked grants.
