@@ -1,0 +1,120 @@
+package ru.letenkov.threadsmcp.token;
+
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
+import static java.nio.file.StandardOpenOption.READ;
+import static java.nio.file.StandardOpenOption.WRITE;
+
+/** One channel per lock inode per JVM, including while a reader waits for the writer. */
+final class TokenLock implements AutoCloseable {
+    // Closing a second descriptor for the same inode can drop POSIX process locks.
+    private static final Set<Object> OPEN = ConcurrentHashMap.newKeySet();
+
+    private final TokenFile source;
+    private final Path path;
+    private final Object key;
+    private final FileChannel channel;
+    private FileLock lock;
+    private boolean closed;
+
+    private TokenLock(TokenFile source, String suffix, boolean create) throws IOException {
+        this.source = source;
+        path = source.file.resolveSibling(source.file.getFileName() + suffix);
+        source.checkDirectory();
+        if (create) {
+            try {
+                Files.createFile(path, TokenFile.privateMode());
+            } catch (FileAlreadyExistsException existing) {
+                // Keep the inode stable across restarts.
+            }
+        }
+        key = TokenFile.checkFile(path, source.uid);
+        if (!OPEN.add(key)) throw busy();
+        try {
+            channel = FileChannel.open(path, READ, WRITE, NOFOLLOW_LINKS);
+        } catch (IOException | RuntimeException error) {
+            OPEN.remove(key);
+            throw error;
+        }
+    }
+
+    static TokenLock exclusiveWriter(TokenFile source) throws IOException {
+        return acquire(source, ".lock", false, true);
+    }
+
+    static TokenLock maintenance(TokenFile source, boolean shared) throws IOException {
+        // Do not recreate a missing guard while another reader could still hold its original inode.
+        var guard = acquire(source, ".maintenance.lock", shared, false);
+        try {
+            if (guard.channel.size() != 0) throw new IOException("Invalid maintenance lock");
+            return guard;
+        } catch (IOException | RuntimeException error) {
+            guard.close();
+            throw error;
+        }
+    }
+
+    static TokenLock candidate(TokenFile source) throws IOException {
+        return new TokenLock(source, ".lock", false);
+    }
+
+    private static TokenLock acquire(TokenFile source, String suffix, boolean shared, boolean create)
+            throws IOException {
+        var handle = new TokenLock(source, suffix, create);
+        try {
+            if (!handle.tryAcquire(shared)) throw busy();
+            return handle;
+        } catch (IOException | RuntimeException failure) {
+            handle.close();
+            throw failure;
+        }
+    }
+
+    private static IOException busy() {
+        return new IOException("Threads token storage is already in use");
+    }
+
+    void checkIdentity() throws IOException {
+        source.checkDirectory();
+        if (closed || !channel.isOpen() || !key.equals(TokenFile.checkFile(path, source.uid))) {
+            throw new IOException("Invalid token lock");
+        }
+    }
+
+    void checkHeld() throws IOException {
+        checkIdentity();
+        if (lock == null || !lock.isValid()) throw new IOException("Token lock not held");
+    }
+
+    boolean tryWriter() throws IOException {
+        return tryAcquire(false);
+    }
+
+    private boolean tryAcquire(boolean shared) throws IOException {
+        checkIdentity();
+        if (lock != null) throw new IOException("Token lock already held");
+        lock = channel.tryLock(0, Long.MAX_VALUE, shared);
+        checkIdentity();
+        if (lock == null) return false;
+        if (!lock.isValid() || lock.isShared() != shared) throw new IOException("Unsupported token lock mode");
+        return true;
+    }
+
+    @Override public void close() throws IOException {
+        if (closed) return;
+        closed = true;
+        try {
+            channel.close();
+        } finally {
+            OPEN.remove(key);
+        }
+    }
+}

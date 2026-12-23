@@ -3,16 +3,11 @@ package ru.letenkov.threadsmcp.token;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileAttribute;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
@@ -35,15 +30,11 @@ public final class FileTokenStore implements TokenStore {
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .build();
 
-    // On POSIX, closing another descriptor for the same inode can release a process lock.
-    private static final Set<Object> HELD = ConcurrentHashMap.newKeySet();
-
     private final TokenFile source;
-    private final Path lockFile;
-    private final Object lockKey;
-    private final FileLock lock;
+    private final TokenLock lock;
+    private final TokenLock maintenance;
     private final Replace replace;
-    private boolean closed;
+    private static final Replace ATOMIC = (from, to) -> Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING);
 
     @FunctionalInterface
     interface Replace {
@@ -51,52 +42,39 @@ public final class FileTokenStore implements TokenStore {
     }
 
     public FileTokenStore(Path file, String ownerId) throws IOException {
-        this(file, ownerId, (from, to) -> Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING));
+        this(file, ownerId, ATOMIC);
     }
 
     FileTokenStore(Path file, String ownerId, Replace replace) throws IOException {
         this.source = new TokenFile(file, ownerId);
         this.replace = replace;
-        this.lockFile = file.resolveSibling(file.getFileName() + ".lock");
-        try {
-            Files.createFile(lockFile, privateMode());
-        } catch (FileAlreadyExistsException existing) {
-            // Keep the lock inode stable across restarts.
-        }
-        lockKey = checkFile(lockFile, source.uid);
-        if (!HELD.add(lockKey)) throw busy();
-        try {
-            lock = acquire(lockFile);
-        } catch (IOException | RuntimeException e) {
-            HELD.remove(lockKey);
-            throw e;
-        }
+        this.maintenance = null;
+        this.lock = TokenLock.exclusiveWriter(source);
     }
 
-    private static FileLock acquire(Path path) throws IOException {
-        FileChannel channel = FileChannel.open(path, WRITE, NOFOLLOW_LINKS);
-        try {
-            FileLock result = channel.tryLock();
-            if (result == null) throw busy();
-            return result;
-        } catch (IOException | RuntimeException e) {
-            channel.close();
-            throw e;
-        }
+    // Only the coordinator holds this store. Reader sessions cannot write through an unlocked channel.
+    FileTokenStore(TokenFile source, TokenLock maintenance) throws IOException {
+        this.source = source;
+        this.replace = ATOMIC;
+        this.maintenance = maintenance;
+        maintenance.checkHeld();
+        this.lock = TokenLock.candidate(source);
     }
 
-    private static IOException busy() {
-        return new IOException("Threads token storage is already in use");
+    synchronized boolean tryWriter() throws IOException {
+        maintenance.checkHeld();
+        return lock.tryWriter();
     }
 
-    private static FileAttribute<?> privateMode() {
-        return PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"));
+    synchronized void checkParticipant(boolean writer) throws IOException {
+        maintenance.checkHeld();
+        if (writer) lock.checkHeld();
+        else lock.checkIdentity();
     }
 
     private void checkLock() throws IOException {
-        if (closed || !lock.isValid()) throw new IOException("Token storage is closed");
-        source.checkDirectory();
-        if (!lockKey.equals(checkFile(lockFile, source.uid))) throw new IOException("Token lock changed");
+        if (maintenance != null) maintenance.checkHeld();
+        lock.checkHeld();
     }
 
     @Override public synchronized Optional<TokenState> load() throws IOException {
@@ -173,13 +151,7 @@ public final class FileTokenStore implements TokenStore {
     }
 
     @Override public synchronized void close() throws IOException {
-        if (closed) return;
-        closed = true;
-        try {
-            lock.channel().close();
-        } finally {
-            HELD.remove(lockKey);
-        }
+        lock.close();
     }
 
     // Only the private persistence format includes the credential. Derive status from Clock on load.

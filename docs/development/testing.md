@@ -70,6 +70,27 @@ exercise account and policy mismatches, private file checks, concurrent replacem
 stale writes and failures on either side of the atomic move. The fault injection
 models an exception around the move. It does not simulate power loss.
 
+### Local writer handoff
+
+On macOS or Linux, run the storage and coordination tests together.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=FileTokenStoreTest,RenewalStoreTest,RenewalCoordinatorTest test
+```
+
+[RenewalCoordinatorTest](../../src/test/java/ru/letenkov/threadsmcp/token/RenewalCoordinatorTest.java)
+starts three JVMs with empty environments, a fixed clock and a synthetic v2
+record in a private temporary directory. It uses `/bin/kill` to suspend and
+resume its own child processes. The writer must keep its role through a pause
+longer than the maximum polling interval. The test then closes two successive
+writers and checks that the remaining processes take over without restarting.
+
+The test provisions both lock files. A shared lock on `token.json.maintenance.lock`
+blocks maintenance even when the last reader is paused and `token.json.lock` is
+free. A missing lock file stops v2 startup. Never create or replace lock files
+manually in an operational store. The tests exercise the coordinator directly.
+They do not start a shared MCP session or call Meta.
+
 ### Other focused checks
 
 For a focused check during development run

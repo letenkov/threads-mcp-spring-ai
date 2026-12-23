@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileAttribute;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Map;
 
 import com.sun.security.auth.module.UnixSystem;
@@ -32,6 +34,10 @@ final class TokenFile {
         this.ownerId = ownerId;
         this.uid = new UnixSystem().getUid();
         checkDirectory();
+    }
+
+    static FileAttribute<?> privateMode() {
+        return PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"));
     }
 
     private static Map<String, Object> attributes(Path path) throws IOException {
