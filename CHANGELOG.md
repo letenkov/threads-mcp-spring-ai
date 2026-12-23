@@ -5,6 +5,7 @@
 ### Internal
 
 - Added [v2 renewal snapshots](docs/development/testing.md#token-store-formats) with bounded reads and atomic updates under the writer lock. The server still uses v1. No automatic migration occurs.
+- Added internal [v2 writer election and handoff](docs/development/testing.md#local-writer-handoff) with a shared maintenance lock. Only tests start the coordinator.
 
 ### Tests
 
