@@ -52,6 +52,24 @@ must reopen the file. The fixture checks for exactly one renewal when enabled
 and none when disabled. This test preserves the [v1 baseline](adr-003-implementation-plan.md)
 without contacting Meta or starting Desktop.
 
+### Token store formats
+
+Run the storage suite on macOS or Linux with a private temporary directory outside Git.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=FileTokenStoreTest,RenewalStoreTest test
+```
+
+The [v1](../../src/test/resources/fixtures/store-v1.json) and
+[v2](../../src/test/resources/fixtures/store-v2.json) examples contain synthetic
+credentials. The application still opens v1. Only tests exercise v2. Each
+reader rejects the other format. Keep operational token files outside Git.
+
+The [v2 tests](../../src/test/java/ru/letenkov/threadsmcp/token/RenewalStoreTest.java)
+exercise account and policy mismatches, private file checks, concurrent replacement,
+stale writes and failures on either side of the atomic move. The fault injection
+models an exception around the move. It does not simulate power loss.
+
 ### Other focused checks
 
 For a focused check during development run

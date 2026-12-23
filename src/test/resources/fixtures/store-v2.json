@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "ownerId": "42",
+  "type": "bearer",
+  "token": "synthetic-store-token",
+  "kind": "LONG",
+  "issuedAt": "2026-01-01T00:00:00Z",
+  "expiresAt": "2026-03-02T00:00:00Z",
+  "lastRefreshedAt": null,
+  "scopes": ["threads_basic"],
+  "generation": 1,
+  "thresholdDays": 7,
+  "checkInterval": "PT6H",
+  "phase": "READY",
+  "retryAt": null,
+  "failures": 0
+}

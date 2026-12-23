@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+- Added [v2 renewal snapshots](docs/development/testing.md#token-store-formats) with bounded reads and atomic updates under the writer lock. The server still uses v1. No automatic migration occurs.
+
 ### Tests
 
 - Added a [two-process STDIO regression test](docs/development/testing.md#exclusive-v1-token-store) for the existing exclusive token store, with renewal enabled and disabled.

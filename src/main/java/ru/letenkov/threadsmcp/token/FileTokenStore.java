@@ -6,17 +6,14 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.sun.security.auth.module.UnixSystem;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -26,11 +23,10 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static java.nio.file.StandardOpenOption.WRITE;
+import static ru.letenkov.threadsmcp.token.TokenFile.*;
 
 /** Local Unix files only. The operator provisions a private directory on a trusted volume. */
 public final class FileTokenStore implements TokenStore {
-    private static final int MAX_BYTES = 64 * 1024;
-    private static final String TEMP_PREFIX = ".threads-token-";
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
@@ -42,10 +38,8 @@ public final class FileTokenStore implements TokenStore {
     // On POSIX, closing another descriptor for the same inode can release a process lock.
     private static final Set<Object> HELD = ConcurrentHashMap.newKeySet();
 
-    private final Path file;
+    private final TokenFile source;
     private final Path lockFile;
-    private final String ownerId;
-    private final long uid;
     private final Object lockKey;
     private final FileLock lock;
     private final Replace replace;
@@ -61,27 +55,15 @@ public final class FileTokenStore implements TokenStore {
     }
 
     FileTokenStore(Path file, String ownerId, Replace replace) throws IOException {
-        if (file == null || !file.isAbsolute() || !file.equals(file.normalize()) || file.getFileName() == null
-                || ownerId == null || !ownerId.matches("[0-9]{1,32}")) {
-            throw new IOException("Expected an absolute token path and account ID");
-        }
-        String name = file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
-        if (name.startsWith(".env") || name.endsWith(".lock") || name.startsWith(TEMP_PREFIX)
-                || !file.getFileSystem().supportedFileAttributeViews().contains("unix")) {
-            throw new IOException("Unsupported token storage location");
-        }
-        this.file = file;
-        this.ownerId = ownerId;
+        this.source = new TokenFile(file, ownerId);
         this.replace = replace;
-        this.uid = new UnixSystem().getUid();
         this.lockFile = file.resolveSibling(file.getFileName() + ".lock");
-        checkDirectory();
         try {
             Files.createFile(lockFile, privateMode());
         } catch (FileAlreadyExistsException existing) {
             // Keep the lock inode stable across restarts.
         }
-        lockKey = checkFile(lockFile, uid);
+        lockKey = checkFile(lockFile, source.uid);
         if (!HELD.add(lockKey)) throw busy();
         try {
             lock = acquire(lockFile);
@@ -111,60 +93,19 @@ public final class FileTokenStore implements TokenStore {
         return PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"));
     }
 
-    private static Map<String, Object> attributes(Path path) throws IOException {
-        return Files.readAttributes(path, "unix:uid,mode,nlink,fileKey,isDirectory,isRegularFile", NOFOLLOW_LINKS);
-    }
-
-    private void checkDirectory() throws IOException {
-        Path parent = file.getParent();
-        Path dir = file.getRoot();
-        while (true) {
-            var attrs = attributes(dir);
-            long owner = ((Number) attrs.get("uid")).longValue();
-            int mode = (int) attrs.get("mode");
-            boolean trustedSticky = owner == 0 && (mode & 01000) != 0;
-            if (!(boolean) attrs.get("isDirectory") || (owner != uid && owner != 0)
-                    || ((mode & 0022) != 0 && !trustedSticky)
-                    || (dir.equals(parent) && (owner != uid || (mode & 07777) != 0700))) {
-                throw new IOException("Unsafe token directory or ancestor");
-            }
-            boolean build = dir.getFileName() != null && dir.getFileName().toString().equalsIgnoreCase("target");
-            if (build || Files.exists(dir.resolve(".git"), NOFOLLOW_LINKS)) {
-                throw new IOException("Keep token storage outside Git and build directories");
-            }
-            if (dir.equals(parent)) break;
-            dir = dir.resolve(parent.getName(dir.getNameCount()));
-        }
-    }
-
-    static Object checkFile(Path path, long uid) throws IOException {
-        var attrs = attributes(path);
-        if (!(boolean) attrs.get("isRegularFile") || ((Number) attrs.get("uid")).longValue() != uid
-                || ((int) attrs.get("mode") & 07777) != 0600 || (int) attrs.get("nlink") != 1
-                || attrs.get("fileKey") == null) {
-            throw new IOException("Expected a private owner-only regular file");
-        }
-        return attrs.get("fileKey");
-    }
-
     private void checkLock() throws IOException {
         if (closed || !lock.isValid()) throw new IOException("Token storage is closed");
-        checkDirectory();
-        if (!lockKey.equals(checkFile(lockFile, uid))) throw new IOException("Token lock changed");
+        source.checkDirectory();
+        if (!lockKey.equals(checkFile(lockFile, source.uid))) throw new IOException("Token lock changed");
     }
 
     @Override public synchronized Optional<TokenState> load() throws IOException {
         checkLock();
+        byte[] data = source.read();
+        if (data == null) return Optional.empty();
         try {
-            checkFile(file, uid);
-        } catch (NoSuchFileException absent) {
-            return Optional.empty();
-        }
-        try (var in = Files.newInputStream(file, NOFOLLOW_LINKS)) {
-            byte[] data = in.readNBytes(MAX_BYTES + 1);
-            if (data.length > MAX_BYTES) throw invalid();
             Stored stored = JSON.readValue(data, Stored.class);
-            if (stored == null || stored.version != 1 || !ownerId.equals(stored.ownerId)
+            if (stored == null || stored.version != 1 || !source.ownerId.equals(stored.ownerId)
                     || !"bearer".equals(stored.type)) throw invalid();
             var state = new TokenState(stored.token, stored.kind, stored.issuedAt, stored.expiresAt,
                     stored.lastRefreshedAt, stored.scopes);
@@ -176,36 +117,55 @@ public final class FileTokenStore implements TokenStore {
         }
     }
 
-    private static IOException invalid() {
-        return new IOException("Invalid or incompatible Threads token state");
-    }
-
-    private static void validate(TokenState state) throws IOException {
-        if (state == null || state.kind() != TokenState.Kind.LONG || state.accessToken() == null
-                || !state.accessToken().matches("[!-~]+")
-                || state.scopes() != null && state.scopes().stream().anyMatch(String::isBlank)) throw invalid();
-    }
-
     @Override public synchronized void save(TokenState state) throws IOException {
         validate(state);
-        load(); // Never overwrite corrupt data, another account or an unrelated file.
+        var expected = load(); // Never overwrite corrupt data, another account or an unrelated file.
         byte[] bytes;
         try {
-            bytes = JSON.writeValueAsBytes(new Stored(1, ownerId, "bearer", state.accessToken(),
+            bytes = JSON.writeValueAsBytes(new Stored(1, source.ownerId, "bearer", state.accessToken(),
                     state.kind(), state.issuedAt(), state.expiresAt(), state.lastRefreshedAt(), state.scopes()));
         } catch (RuntimeException error) {
             throw invalid();
         }
+        write(bytes, () -> {
+            if (!expected.equals(load())) throw invalid();
+        });
+    }
+
+    /** v2 only. The caller must verify a replacement token before committing READY. */
+    synchronized void saveRenewal(RenewalSnapshot expected, RenewalSnapshot next) throws IOException {
+        try {
+            checkLock();
+            if (expected == null) throw invalid();
+            expected.checkSuccessor(next);
+            var reader = new RenewalReader(source, expected.policy());
+            write(RenewalReader.encode(source.ownerId, next), () -> {
+                if (!expected.equals(reader.load())) throw invalid();
+            });
+        } catch (IOException | RuntimeException failure) {
+            throw invalid();
+        }
+    }
+
+    @FunctionalInterface
+    private interface Precondition {
+        void check() throws IOException;
+    }
+
+    private void write(byte[] bytes, Precondition beforeMove) throws IOException {
+        Path file = source.file;
         if (bytes.length > MAX_BYTES) throw invalid();
         Path temp = Files.createTempFile(file.getParent(), TEMP_PREFIX, ".tmp", privateMode());
         try {
-            checkFile(temp, uid);
+            var key = checkFile(temp, source.uid);
             try (var channel = FileChannel.open(temp, WRITE, NOFOLLOW_LINKS)) {
                 ByteBuffer buffer = ByteBuffer.wrap(bytes);
                 while (buffer.hasRemaining()) channel.write(buffer);
                 channel.force(true);
             }
+            beforeMove.check();
             checkLock();
+            if (!key.equals(checkFile(temp, source.uid))) throw invalid();
             replace.move(temp, file);
         } finally {
             Files.deleteIfExists(temp);
