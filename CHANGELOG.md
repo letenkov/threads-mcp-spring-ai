@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a token renewal scheduler with expiry warnings, bounded retries and owner verification before saving a replacement. The scheduler has been tested in isolation. Application startup still uses manual tokens.
 - Added a local Unix file store for long-lived Threads tokens with owner checks, exclusive locking and atomic replacement. Storage is not yet connected to server startup. File permissions restrict access. The store does not encrypt the token.
 - Added server-side Threads token exchange and refresh operations with validation of token age, expiry and response fields. The MCP tools still use the configured token. Automatic rotation is not enabled.
 

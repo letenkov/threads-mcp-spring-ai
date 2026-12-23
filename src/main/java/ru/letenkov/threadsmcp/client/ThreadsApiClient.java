@@ -122,6 +122,15 @@ public final class ThreadsApiClient {
         }
     }
 
+    /** Validate a candidate without making it visible to ordinary requests. */
+    public void verifyTokenOwner(TokenState candidate) {
+        if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
+        checkSource(candidate, TokenState.Kind.LONG);
+        var uri = path("me").queryParam("fields", "id").build().toUri();
+        var body = exchange(http.get().uri(uri), false, candidate.accessToken());
+        if (!config.expectedUserId().equals(required(body, "id"))) throw new Failure(PERMISSION_DENIED);
+    }
+
     public Profile profile() {
         var node = get(path("me").queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build().toUri());
@@ -311,7 +320,10 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
-        String token = config.accessToken();
+        return exchange(spec, writing, config.accessToken());
+    }
+
+    private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing, String token) {
         if (token == null || token.isEmpty()) throw Failure.token(TokenIssue.TOKEN_MISSING);
         if (!token.matches("[!-~]+")) throw Failure.token(TokenIssue.TOKEN_INVALID);
         try {

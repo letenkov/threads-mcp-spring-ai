@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.BindException;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import ru.letenkov.threadsmcp.config.TokenLifecycleConfiguration;
+import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.io.ClassPathResource;
@@ -57,6 +60,20 @@ class TokenLifecyclePropertiesTest {
     void fileRequiresAbsolutePath(String path) {
         assertThrows(BindException.class, () -> bind("THREADS_TOKEN_MANAGEMENT_ENABLED=true",
                 "THREADS_TOKEN_STORAGE_TYPE=file", "THREADS_TOKEN_STORAGE_PATH=" + path));
+    }
+
+    @Test void schedulerDoesNotMaskProviderStartupFailure() {
+        new ApplicationContextRunner().withUserConfiguration(TokenLifecycleConfiguration.class)
+                .withPropertyValues("threads.token.management-enabled=true")
+                .withBean(ThreadsTokenProvider.class, () -> {
+                    throw new IllegalStateException("Provider validation failed");
+                })
+                .run(context -> {
+                    Throwable failure = context.getStartupFailure();
+                    assertNotNull(failure);
+                    while (failure.getCause() != null) failure = failure.getCause();
+                    assertEquals("Provider validation failed", failure.getMessage());
+                });
     }
 
     @Test void managedModeCannotSilentlyUseStaticToken() throws IOException {
