@@ -44,6 +44,10 @@ final class RenewalReader {
         this.policy = policy;
     }
 
+    String ownerId() {
+        return source.ownerId;
+    }
+
     RenewalSnapshot load() throws IOException {
         try {
             var bytes = source.read();

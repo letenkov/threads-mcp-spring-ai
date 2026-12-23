@@ -39,6 +39,11 @@ public class ManagedFixture {
         SpringApplication.run(new Class<?>[]{ThreadsMcpApplication.class, ManagedFixture.class}, args);
     }
 
+    public static ThreadsApiClient sharedClient(String owner, Clock clock, ThreadsTokenProvider tokens, RestClient http) {
+        var api = new ThreadsProperties("unused-bootstrap", owner, "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
+        return new ThreadsApiClient(api, http, clock, tokens);
+    }
+
     public static Process startStdio(Path file, Path log, int owner, boolean refresh, int count) throws IOException {
         var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),

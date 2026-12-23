@@ -15,6 +15,7 @@ final class RenewalCoordinator implements AutoCloseable {
     private final FileTokenStore store;
     private final RenewalReader reader;
     private final Clock clock;
+    private final ManagedTokenProvider.Shared tokens;
     private final ScheduledThreadPoolExecutor timer = new ScheduledThreadPoolExecutor(1,
             Thread.ofPlatform().daemon().name("threads-writer-election").factory());
     private volatile boolean stopping;
@@ -67,6 +68,7 @@ final class RenewalCoordinator implements AutoCloseable {
         this.maintenance = maintenance;
         this.store = store;
         this.reader = reader;
+        this.tokens = new ManagedTokenProvider.Shared(this, reader.ownerId(), clock);
         timer.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
     }
 
@@ -112,6 +114,15 @@ final class RenewalCoordinator implements AutoCloseable {
             close();
             throw new IOException("Invalid token coordination lock");
         }
+    }
+
+    ManagedTokenProvider.Shared tokens() {
+        return tokens;
+    }
+
+    synchronized RenewalSnapshot snapshot() throws IOException {
+        role();
+        return reader.load();
     }
 
     @FunctionalInterface

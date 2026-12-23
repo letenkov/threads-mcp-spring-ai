@@ -91,6 +91,27 @@ free. A missing lock file stops v2 startup. Never create or replace lock files
 manually in an operational store. The tests exercise the coordinator directly.
 They do not start a shared MCP session or call Meta.
 
+### Shared token reads
+
+Run the v2 provider tests alongside the current managed provider and API client.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=SharedTokenProviderTest,ManagedTokenProviderTest,ThreadsApiClientTest test
+```
+
+[SharedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/token/SharedTokenProviderTest.java)
+starts two reader JVMs against one synthetic store. The test JVM commits a new
+generation. Both readers must return the new fixture profile without restarting.
+Each reader checks the owner once per stable generation. Spring's mock HTTP
+transport handles both owner and profile requests.
+
+Other cases cover concurrent callers, replacement during verification, expiry,
+revocation, unreadable files and delayed authorization errors. Up to three
+verification attempts are allowed when generations change mid-check. The
+provider never replays the profile request or falls back to bootstrap settings.
+These tests exercise the internal provider directly. The packaged server still
+uses the existing v1 managed mode.
+
 ### Other focused checks
 
 For a focused check during development run
