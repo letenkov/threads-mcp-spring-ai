@@ -8,7 +8,7 @@ import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * Entry point of the local STDIO MCP server.
+ * STDIO by default. The streamable-http profile enables authenticated HTTP.
  */
 @SpringBootApplication
 @EnableConfigurationProperties(ThreadsProperties.class)

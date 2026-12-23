@@ -1,6 +1,6 @@
 # Connect a Threads account
 
-[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.2.0
 
 If you only want to check installation, use the [credential-free test](getting-started.md).
 For live data you need a Threads profile and a **Threads user access token** for that profile.

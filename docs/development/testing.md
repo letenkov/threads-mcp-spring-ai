@@ -8,13 +8,16 @@ the wrapper distribution and dependencies.
 
 ## Local verification
 
+The [HTTP integration test](../en/streamable-http.md) needs an ephemeral port on
+`127.0.0.1`. It generates temporary signing keys and uses a mock Threads client.
+
 ```bash
 ./mvnw -B --no-transfer-progress clean verify
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-For v0.1.0 on macOS, expect 50 Java tests, 7 Python tests and three smoke passes.
+For v0.2.0 on macOS, expect 54 Java tests, 7 Python tests and three smoke passes.
 Inspect the fresh XML reports in `target/surefire-reports/` for failures, errors
 and skips. The launcher tests require POSIX. A successful build alone does not
 exercise the packaged STDIO server in all three modes.

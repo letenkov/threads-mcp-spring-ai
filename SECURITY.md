@@ -22,13 +22,19 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-This repository ships a single-account local STDIO server. Security-sensitive
-changes include token handling, logging, unintended writes, target validation
+Release v0.2.0 defaults to local STDIO for one account. For the optional
+[HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
+or proxy issues privately. Revoke affected OAuth credentials at their issuer.
+Security-sensitive changes include token handling, logging, unintended writes, target validation
 and unexpected outbound requests. Identify the exact release or commit in a report.
 See [published versions](https://github.com/letenkov/threads-mcp-spring-ai/releases)
 and [publishing safeguards](docs/en/publishing.md).
 
 ## Как сообщить о проблеме
+
+Для [HTTP-профиля](docs/ru/streamable-http.md) сообщайте о проблемах авторизации,
+изоляции сессий и прокси приватно. При утечке токена OAuth отзовите его у издателя.
+Доступ к Threads отзывается отдельно.
 
 Войдите в GitHub и [отправьте приватный отчёт](https://github.com/letenkov/threads-mcp-spring-ai/security/advisories/new).
 Форму также можно открыть на [странице безопасности](https://github.com/letenkov/threads-mcp-spring-ai/security)

@@ -32,3 +32,23 @@ threads:
   write-enabled: ${THREADS_WRITE_ENABLED:false}
   bootstrap:
     smoke-enabled: false
+---
+spring:
+  config:
+    activate:
+      on-profile: streamable-http
+  main:
+    web-application-type: servlet
+  ai:
+    mcp:
+      server:
+        stdio: false
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
+          max-sessions: 32
+          session-idle-timeout: 15m
+server:
+  address: 127.0.0.1
+  port: 8080
+  forward-headers-strategy: none

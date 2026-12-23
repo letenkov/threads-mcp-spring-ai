@@ -1,6 +1,6 @@
 # Connect a local MCP client
 
-[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.2.0
 
 Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the following setups. The client starts a child process. Do not start a separate copy of the server.
 
@@ -52,4 +52,4 @@ Use double backslashes for Windows paths in JSON. If the client cannot find Java
 
 ## Compatibility
 
-The commands from all three examples produced six tools in isolated STDIO checks. Individual desktop apps such as Cursor, VS Code and Claude Desktop have not been verified. Their configuration formats may differ. ChatGPT cannot connect directly to this STDIO-only release. See the [transport roadmap](../roadmap.md).
+The commands from all three examples produced six tools in isolated STDIO checks. Individual desktop apps such as Cursor, VS Code and Claude Desktop have not been verified. Their configuration formats may differ. For ChatGPT, see [OpenAI Tunnel](openai-tunnel.md).

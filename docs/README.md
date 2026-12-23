@@ -1,6 +1,6 @@
 # Threads MCP documentation · Документация
 
-[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md)
+[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md) · [v0.2.0](releases/v0.2.0.md)
 
 ## Start here · Начало работы
 
@@ -10,6 +10,8 @@
 | [Try the server without an AI client](en/getting-started.md) | [Проверить сервер без AI-клиента](ru/getting-started.md) |
 | [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |
 | [Configure the server](en/configuration.md) | [Настроить сервер](ru/configuration.md) |
+| [Test Streamable HTTP from source](en/streamable-http.md) | [Проверить Streamable HTTP из исходников](ru/streamable-http.md) |
+| [Test ChatGPT through OpenAI Tunnel](en/openai-tunnel.md) | [Проверить ChatGPT через OpenAI Tunnel](ru/openai-tunnel.md) |
 | [Use Inspector with your account](en/mcp-inspector.md) | [Проверить аккаунт через Inspector](ru/mcp-inspector.md) |
 | [Connect Codex or a JSON client](en/clients.md) | [Подключить Codex или JSON-клиент](ru/clients.md) |
 | [Explore eight tools and example responses](en/tools.md) | [Изучить восемь инструментов и примеры ответов](ru/tools.md) |
@@ -32,4 +34,4 @@
 
 ## Releases and history · Версии и история
 
-[Changelog](../CHANGELOG.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)
+[Changelog](../CHANGELOG.md) · [v0.2.0](releases/v0.2.0.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)

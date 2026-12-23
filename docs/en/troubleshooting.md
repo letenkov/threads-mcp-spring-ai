@@ -1,6 +1,6 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.2.0
 
 ## Before a tool call
 
