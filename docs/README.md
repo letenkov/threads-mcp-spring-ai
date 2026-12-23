@@ -34,6 +34,7 @@
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
 - [Управление токеном · ADR 002](development/adr/002-threads-token-lifecycle.md) · [План и журнал v0.3.0](development/v0.3.0-plan.md)
+- [Передача роли Writer между процессами STDIO · проект ADR 003](development/adr/003-token-writer-handoff.md) · [Исследование M7.0.3](research/chatgpt-desktop-multiprocess.md)
 - [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
 ## Releases and history · Версии и история
