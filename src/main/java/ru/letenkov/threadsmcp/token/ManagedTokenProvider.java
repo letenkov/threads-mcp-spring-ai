@@ -132,7 +132,9 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             } else if (!candidate.equals(token)) {
                 throw new Failure(NOT_AUTHORIZED);
             }
-            if (snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE) status = Status.REJECTED;
+            if (snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE || session.isRejected(snapshot)) {
+                status = Status.REJECTED;
+            }
             if (status == Status.REJECTED || token.status(clock) != TokenState.Status.UNEXPIRED) {
                 throw new Failure(NOT_AUTHORIZED);
             }
@@ -168,6 +170,7 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                             verification = null;
                             var code = failure.problem.code();
                             if (code == NOT_AUTHORIZED || code == PERMISSION_DENIED) status = Status.REJECTED;
+                            if (code == NOT_AUTHORIZED) session.reject(generation);
                         }
                     }
                     throw failure;
@@ -183,9 +186,22 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             throw new Failure(NOT_AUTHORIZED);
         }
 
+        // The writer already verified this candidate. Publish only after a confirmed atomic move.
+        synchronized void commitVerified(RenewalSnapshot pending, RenewalSnapshot next) throws IOException {
+            if (generation != pending.generation() || status != Status.VERIFIED
+                    || !candidate.equals(pending.token())) throw TokenFile.invalid();
+            session.commit(pending, next);
+            generation = next.generation();
+            candidate = next.token();
+            verification = null;
+        }
+
         @Override public synchronized void authorizationRejected(TokenState snapshot) {
             // Each generation keeps the exact object that ThreadsApiClient used for the request.
-            if (snapshot == candidate) status = Status.REJECTED;
+            if (snapshot == candidate) {
+                status = Status.REJECTED;
+                session.reject(generation);
+            }
         }
     }
 }

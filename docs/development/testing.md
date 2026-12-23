@@ -112,6 +112,25 @@ provider never replays the profile request or falls back to bootstrap settings.
 These tests exercise the internal provider directly. The packaged server still
 uses the existing v1 managed mode.
 
+### Writer renewal recovery
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=SharedRenewalTest,SharedTokenProviderTest,RenewalCoordinatorTest,TokenLifecycleServiceTest test
+```
+
+[SharedRenewalTest](../../src/test/java/ru/letenkov/threadsmcp/token/SharedRenewalTest.java)
+uses a controlled clock, synthetic credentials and request counters in Spring's
+mock HTTP transport. It checks the stored intent before responding to a refresh.
+The tests inject faults before and after the atomic move and advance time across
+retry deadlines without waiting for real tokens to expire.
+
+One test terminates its own writer JVM while the mock is holding the response.
+The surviving reader must take over, detect the pending intent and block further
+renewal without sending a second request. Another test starts a clean shutdown
+before the response arrives and checks that the late candidate cannot be saved.
+These are internal v2 tests. No real API call, token migration or shared MCP
+session is involved.
+
 ### Other focused checks
 
 For a focused check during development run

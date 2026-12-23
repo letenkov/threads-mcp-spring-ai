@@ -34,7 +34,7 @@ public final class FileTokenStore implements TokenStore {
     private final TokenLock lock;
     private final TokenLock maintenance;
     private final Replace replace;
-    private static final Replace ATOMIC = (from, to) -> Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING);
+    static final Replace ATOMIC = (from, to) -> Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING);
 
     @FunctionalInterface
     interface Replace {
@@ -53,9 +53,9 @@ public final class FileTokenStore implements TokenStore {
     }
 
     // Only the coordinator holds this store. Reader sessions cannot write through an unlocked channel.
-    FileTokenStore(TokenFile source, TokenLock maintenance) throws IOException {
+    FileTokenStore(TokenFile source, TokenLock maintenance, Replace replace) throws IOException {
         this.source = source;
-        this.replace = ATOMIC;
+        this.replace = replace;
         this.maintenance = maintenance;
         maintenance.checkHeld();
         this.lock = TokenLock.candidate(source);
