@@ -30,6 +30,10 @@ record RenewalSnapshot(TokenState token, long generation, Policy policy, Phase p
         }
     }
 
+    RenewalSnapshot withPhase(Phase next) {
+        return new RenewalSnapshot(token, generation, policy, next, null, next == Phase.PENDING ? failures : 0);
+    }
+
     void checkSuccessor(RenewalSnapshot next) throws IOException {
         if (next == null || !policy.equals(next.policy)) throw invalid();
         if (next.phase == Phase.READY) {

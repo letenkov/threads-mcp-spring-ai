@@ -83,7 +83,7 @@ public final class TokenLifecycleService {
         if (retryAt != null) {
             if (retryAt.isBefore(next)) next = retryAt;
         } else if (settings.autoRefreshEnabled() && phase != Phase.UNSUPPORTED) {
-            Instant due = dueAt(state);
+            Instant due = dueAt(state, settings.refreshThresholdDays());
             if (due != null && due.isAfter(now) && due.isBefore(next)) next = due;
         }
         for (Duration threshold : settings.warningIntervals()) {
@@ -93,12 +93,12 @@ public final class TokenLifecycleService {
         return next.isBefore(expiry) ? next : expiry;
     }
 
-    private Instant dueAt(TokenState state) {
+    static Instant dueAt(TokenState state, int thresholdDays) {
         Instant origin = state.lastRefreshedAt() == null ? state.issuedAt() : state.lastRefreshedAt();
         if (origin == null || state.kind() != TokenState.Kind.LONG || state.expiresAt() == null) return null;
         Instant eligible = origin.plus(MIN_AGE);
         if (!eligible.isBefore(state.expiresAt())) return null;
-        Instant threshold = state.expiresAt().minus(Duration.ofDays(settings.refreshThresholdDays()));
+        Instant threshold = state.expiresAt().minus(Duration.ofDays(thresholdDays));
         return eligible.isAfter(threshold) ? eligible : threshold;
     }
 
@@ -129,7 +129,7 @@ public final class TokenLifecycleService {
             default -> warnIfDue(Duration.between(now, state.expiresAt()));
         }
         if (!settings.autoRefreshEnabled()) return;
-        Instant due = dueAt(state);
+        Instant due = dueAt(state, settings.refreshThresholdDays());
         if (due == null) {
             unsupported();
             return;
@@ -190,16 +190,8 @@ public final class TokenLifecycleService {
         } else {
             // A timeout or unusable response leaves the outcome unknown. Validate before retrying.
             if (pending == null && code != Code.RATE_LIMITED) verifyBeforeRetry = true;
-            Duration delay;
-            if (++failures >= 3) {
-                failures = 0;
-                delay = settings.refreshCheckInterval();
-            } else {
-                long seconds = 30L << (failures - 1);
-                delay = Duration.ofSeconds(seconds + ThreadLocalRandom.current().nextLong(seconds / 2));
-            }
-            Integer minimum = failure.problem.retryAfterSeconds();
-            if (minimum != null && minimum > delay.getSeconds()) delay = Duration.ofSeconds(minimum);
+            Duration delay = retryDelay(++failures, settings.refreshCheckInterval(), failure.problem.retryAfterSeconds());
+            if (failures >= 3) failures = 0;
             retryAt = clock.instant().plus(delay);
             phase = Phase.RETRY;
             if (retryAt.isBefore(active.get().expiresAt())) {
@@ -208,6 +200,18 @@ public final class TokenLifecycleService {
                 LOG.warn("Threads token cannot be renewed before expiry. Reason {}", code);
             }
         }
+    }
+
+    static Duration retryDelay(int failures, Duration interval, Integer minimumSeconds) {
+        // v2 persists a cumulative count. Every third refusal waits a full check interval.
+        int attempt = failures % 3;
+        Duration delay = interval;
+        if (attempt != 0) {
+            long seconds = 30L << (attempt - 1);
+            delay = Duration.ofSeconds(seconds + ThreadLocalRandom.current().nextLong(seconds / 2));
+        }
+        return minimumSeconds != null && minimumSeconds > delay.getSeconds()
+                ? Duration.ofSeconds(minimumSeconds) : delay;
     }
 
     private void warnIfDue(Duration remaining) {
