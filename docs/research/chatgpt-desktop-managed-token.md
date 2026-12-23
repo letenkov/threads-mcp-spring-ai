@@ -43,7 +43,7 @@ The current design prevents a second managed process from starting against that 
 
 ## Remaining checks
 
-1. Reproduce the startup conflict with two JVMs and synthetic credentials. Keep the lock file intact.
+1. [M7.0.3](chatgpt-desktop-multiprocess.md) reproduced the startup conflict with two JVMs and synthetic credentials. The exact cause of the Desktop profile failure remains open.
 2. Test the proposed reader behavior with actual concurrent MCP clients before enabling it. Require a fresh desktop profile check after a fix. Regular ChatGPT execution is a separate open question.
 3. When renewal is due, compare the stored last-refresh and expiry timestamps before and after a scheduled check. Verify a subsequent authorized read. Keep credentials and profile data out of reports.
 4. To revert, stop the managed plugin and disable its private installation. Leave the existing token store intact. The original CLI launcher and the HTTP setup do not need the desktop properties file.
