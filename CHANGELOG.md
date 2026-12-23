@@ -7,6 +7,7 @@
 - Added private Unix file storage with exclusive locking and atomic replacement. File permissions restrict access. Tokens are not encrypted by the store.
 - Updated the POSIX launcher and private tunnel example. The tunnel can reuse an initialized store without receiving the Threads app secret.
 - Added integration tests for token renewal in active STDIO and Streamable HTTP sessions, restart recovery, JWT isolation and write timeouts.
+- Documented [MCP client checks](docs/development/v0.3.0-plan.md) for Inspector, Codex and Kimi Code, including a Codex connection limitation with single-process token storage.
 
 ## 0.2.0 — 2026-12-23
 
