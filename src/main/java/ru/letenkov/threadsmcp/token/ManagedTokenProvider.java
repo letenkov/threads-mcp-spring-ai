@@ -3,6 +3,9 @@ package ru.letenkov.threadsmcp.token;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
@@ -12,6 +15,8 @@ import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.NOT_AUTHORIZED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.PERMISSION_DENIED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.UPSTREAM_ERROR;
 
 /** One locked account. No network request can use an unverified bootstrap value. */
 public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoCloseable {
@@ -80,5 +85,107 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
 
     @Override public void close() throws IOException {
         store.close();
+    }
+
+    /** One read-only provider per v2 coordinator. Never consults bootstrap credentials. */
+    static final class Shared implements ThreadsTokenProvider {
+        private final RenewalCoordinator session;
+        private final String owner;
+        private final Clock clock;
+        private ThreadsApiClient client;
+        private long generation;
+        private TokenState candidate;
+        private FutureTask<Void> verification;
+        private enum Status { UNVERIFIED, VERIFIED, REJECTED }
+        private Status status = Status.UNVERIFIED;
+
+        Shared(RenewalCoordinator session, String owner, Clock clock) {
+            this.session = session;
+            this.owner = owner;
+            this.clock = clock;
+        }
+
+        synchronized void start(ThreadsApiClient client) {
+            if (this.client != null) throw new IllegalStateException("Token provider already started");
+            this.client = Objects.requireNonNull(client);
+        }
+
+        // Called under the provider monitor. Phase changes alone preserve the request identity.
+        private void reload() {
+            if (client == null) throw new Failure(NOT_AUTHORIZED);
+            RenewalSnapshot snapshot;
+            try {
+                snapshot = session.snapshot();
+            } catch (IOException failure) {
+                throw new Failure(NOT_AUTHORIZED);
+            }
+            var token = snapshot.token();
+            if (snapshot.generation() < generation) throw new Failure(NOT_AUTHORIZED);
+            if (snapshot.generation() > generation) {
+                if (candidate != null && candidate.accessToken().equals(token.accessToken())) {
+                    throw new Failure(NOT_AUTHORIZED);
+                }
+                generation = snapshot.generation();
+                candidate = token;
+                verification = null;
+                status = Status.UNVERIFIED;
+            } else if (!candidate.equals(token)) {
+                throw new Failure(NOT_AUTHORIZED);
+            }
+            if (snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE) status = Status.REJECTED;
+            if (status == Status.REJECTED || token.status(clock) != TokenState.Status.UNEXPIRED) {
+                throw new Failure(NOT_AUTHORIZED);
+            }
+        }
+
+        @Override public TokenState current() {
+            for (int attempt = 0; attempt < 3; attempt++) {
+                FutureTask<Void> check;
+                synchronized (this) {
+                    reload();
+                    if (status == Status.VERIFIED) return candidate;
+                    if (verification == null) {
+                        var token = candidate;
+                        verification = new FutureTask<>(() -> {
+                            client.verifyTokenOwner(token, owner);
+                            return null;
+                        });
+                    }
+                    check = verification;
+                }
+                // Exactly one caller runs the check. Network I/O holds neither monitor.
+                check.run();
+                try {
+                    check.get();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new Failure(UPSTREAM_ERROR);
+                } catch (ExecutionException error) {
+                    if (error.getCause() instanceof Error fatal) throw fatal;
+                    var failure = error.getCause() instanceof Failure known ? known : new Failure(UPSTREAM_ERROR);
+                    synchronized (this) {
+                        if (verification == check) {
+                            verification = null;
+                            var code = failure.problem.code();
+                            if (code == NOT_AUTHORIZED || code == PERMISSION_DENIED) status = Status.REJECTED;
+                        }
+                    }
+                    throw failure;
+                }
+                synchronized (this) {
+                    reload();
+                    if (verification == check) {
+                        status = Status.VERIFIED;
+                        return candidate;
+                    }
+                }
+            }
+            throw new Failure(NOT_AUTHORIZED);
+        }
+
+        @Override public synchronized void authorizationRejected(TokenState snapshot) {
+            // Each generation keeps the exact object that ThreadsApiClient used for the request.
+            if (snapshot == candidate) status = Status.REJECTED;
+        }
     }
 }

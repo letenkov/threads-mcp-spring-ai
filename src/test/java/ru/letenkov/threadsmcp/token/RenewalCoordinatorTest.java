@@ -225,14 +225,18 @@ class RenewalCoordinatorTest {
         return singleWriter(live);
     }
 
-    private static final class Child implements AutoCloseable {
+    static final class Child implements AutoCloseable {
         private final Process process;
         private final BufferedReader out;
         private final PrintWriter in;
 
         Child(Path file) throws IOException {
+            this(file, RenewalCoordinatorTest.class);
+        }
+
+        Child(Path file, Class<?> main) throws IOException {
             var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "-cp", System.getProperty("java.class.path"), RenewalCoordinatorTest.class.getName(), file.toString());
+                    "-cp", System.getProperty("java.class.path"), main.getName(), file.toString());
             builder.environment().clear();
             process = builder.redirectError(ProcessBuilder.Redirect.DISCARD).start();
             out = process.inputReader();

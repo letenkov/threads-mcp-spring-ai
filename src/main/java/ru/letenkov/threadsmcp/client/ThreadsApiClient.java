@@ -135,7 +135,14 @@ public final class ThreadsApiClient {
 
     /** Validate a candidate without making it visible to ordinary requests. */
     public void verifyTokenOwner(TokenState candidate) {
-        if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
+        verifyTokenOwner(candidate, config.expectedUserId());
+    }
+
+    /** Refuse a mismatched local store before sending a candidate to Meta. */
+    public void verifyTokenOwner(TokenState candidate, String storeOwner) {
+        if (config.expectedUserId().isEmpty() || !config.expectedUserId().equals(storeOwner)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
         checkSource(candidate, TokenState.Kind.LONG);
         var uri = path("me").queryParam("fields", "id").build().toUri();
         var body = exchange(http.get().uri(uri), false, candidate.accessToken());
