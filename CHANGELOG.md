@@ -8,6 +8,7 @@
 - Added internal [v2 writer election and handoff](docs/development/testing.md#local-writer-handoff) with a shared maintenance lock. Only tests start the coordinator.
 - Added [v2 token reloads](docs/development/testing.md#shared-token-reads) before API requests. Concurrent requests share an owner check, and late authorization failures apply only to the snapshot used by the request.
 - Added internal [v2 renewal recovery](docs/development/testing.md#writer-renewal-recovery). A new writer respects saved retry deadlines and stops automatic renewal after an uncertain result. The application still uses v1.
+- Added internal [token store maintenance commands](docs/development/testing.md#token-store-maintenance) for explicit migration, rollback and recovery. Only the test harness runs them.
 
 ### Tests
 

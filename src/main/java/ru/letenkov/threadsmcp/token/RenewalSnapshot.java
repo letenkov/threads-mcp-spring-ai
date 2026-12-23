@@ -1,6 +1,7 @@
 package ru.letenkov.threadsmcp.token;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -32,6 +33,18 @@ record RenewalSnapshot(TokenState token, long generation, Policy policy, Phase p
 
     RenewalSnapshot withPhase(Phase next) {
         return new RenewalSnapshot(token, generation, policy, next, null, next == Phase.PENDING ? failures : 0);
+    }
+
+    // Owner-directed recovery is separate from the writer state machine.
+    RenewalSnapshot recovered(TokenState candidate, Clock clock) throws IOException {
+        if ((phase == Phase.READY || phase == Phase.RETRY_AT)
+                && token.status(clock) != TokenState.Status.EXPIRED) throw invalid();
+        Instant previous = token.lastRefreshedAt() == null ? token.issuedAt() : token.lastRefreshedAt();
+        if (generation == Long.MAX_VALUE || token.accessToken().equals(candidate.accessToken())
+                || candidate.issuedAt() == null || !candidate.issuedAt().isAfter(previous)
+                || candidate.issuedAt().isAfter(clock.instant())
+                || candidate.status(clock) != TokenState.Status.UNEXPIRED) throw invalid();
+        return new RenewalSnapshot(candidate, generation + 1, policy, Phase.READY, null, 0);
     }
 
     void checkSuccessor(RenewalSnapshot next) throws IOException {

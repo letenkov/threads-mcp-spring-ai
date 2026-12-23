@@ -5,7 +5,9 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
 
@@ -79,6 +81,16 @@ public final class FileTokenStore implements TokenStore {
 
     @Override public synchronized Optional<TokenState> load() throws IOException {
         checkLock();
+        return readV1(source);
+    }
+
+    static void prepareMigration(TokenFile source) throws IOException {
+        // A missing v2 lock must never be recreated by treating v2 as a new installation.
+        readV1(source).orElseThrow(TokenFile::invalid);
+        TokenLock.prepareMigration(source);
+    }
+
+    private static Optional<TokenState> readV1(TokenFile source) throws IOException {
         byte[] data = source.read();
         if (data == null) return Optional.empty();
         try {
@@ -98,16 +110,59 @@ public final class FileTokenStore implements TokenStore {
     @Override public synchronized void save(TokenState state) throws IOException {
         validate(state);
         var expected = load(); // Never overwrite corrupt data, another account or an unrelated file.
-        byte[] bytes;
+        write(encodeV1(state), () -> {
+            if (!expected.equals(load())) throw invalid();
+        });
+    }
+
+    private byte[] encodeV1(TokenState state) throws IOException {
         try {
-            bytes = JSON.writeValueAsBytes(new Stored(1, source.ownerId, "bearer", state.accessToken(),
+            return JSON.writeValueAsBytes(new Stored(1, source.ownerId, "bearer", state.accessToken(),
                     state.kind(), state.issuedAt(), state.expiresAt(), state.lastRefreshedAt(), state.scopes()));
         } catch (RuntimeException error) {
             throw invalid();
         }
-        write(bytes, () -> {
-            if (!expected.equals(load())) throw invalid();
-        });
+    }
+
+    synchronized void migrate(TokenState expected, RenewalSnapshot.Policy policy, Clock clock) throws IOException {
+        var next = new RenewalSnapshot(expected, 1, policy, RenewalSnapshot.Phase.READY, null, 0);
+        maintenanceWrite(RenewalReader.encode(source.ownerId, next), expected, clock,
+                () -> expected.equals(load().orElseThrow(TokenFile::invalid)));
+    }
+
+    synchronized void rollback(RenewalSnapshot expected, Clock clock) throws IOException {
+        if (expected.phase() != RenewalSnapshot.Phase.READY) throw invalid();
+        var reader = new RenewalReader(source, expected.policy());
+        maintenanceWrite(encodeV1(expected.token()), expected.token(), clock, () -> expected.equals(reader.load()));
+    }
+
+    synchronized void recover(RenewalSnapshot expected, TokenState candidate, Clock clock) throws IOException {
+        var reader = new RenewalReader(source, expected.policy());
+        var next = expected.recovered(candidate, clock);
+        maintenanceWrite(RenewalReader.encode(source.ownerId, next), candidate, clock, () -> expected.equals(reader.load()));
+    }
+
+    static final class UnconfirmedWrite extends IOException {}
+
+    @FunctionalInterface
+    private interface SourceCheck {
+        boolean matches() throws IOException;
+    }
+
+    private void maintenanceWrite(byte[] bytes, TokenState token, Clock clock, SourceCheck original) throws IOException {
+        if (maintenance == null) throw invalid();
+        maintenance.checkExclusive();
+        checkLock();
+        try {
+            write(bytes, () -> {
+                if (!original.matches() || token.status(clock) != TokenState.Status.UNEXPIRED) throw invalid();
+            });
+            checkLock();
+            if (!Arrays.equals(bytes, source.read())) throw invalid();
+        } catch (IOException | RuntimeException error) {
+            // The move may have completed. Never replay it or restore a stale backup.
+            throw new UnconfirmedWrite();
+        }
     }
 
     /** v2 only. The caller must verify a replacement token before committing READY. */

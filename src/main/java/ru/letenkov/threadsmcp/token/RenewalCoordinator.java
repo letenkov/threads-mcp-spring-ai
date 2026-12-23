@@ -68,8 +68,12 @@ final class RenewalCoordinator implements AutoCloseable {
     }
 
     static void maintain(TokenFile source, Maintenance operation) throws IOException {
+        maintain(source, FileTokenStore.ATOMIC, operation);
+    }
+
+    static void maintain(TokenFile source, FileTokenStore.Replace replace, Maintenance operation) throws IOException {
         try (var guard = TokenLock.maintenance(source, false);
-             var exclusive = new FileTokenStore(source, guard, FileTokenStore.ATOMIC)) {
+             var exclusive = new FileTokenStore(source, guard, replace)) {
             if (!exclusive.tryWriter()) throw new IOException("Writer still active");
             exclusive.checkParticipant(true);
             operation.run(exclusive);
