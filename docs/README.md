@@ -1,6 +1,6 @@
 # Threads MCP documentation · Документация
 
-[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md)
+[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md) · [v0.2.0](releases/v0.2.0.md)
 
 ## Start here · Начало работы
 
@@ -34,4 +34,4 @@
 
 ## Releases and history · Версии и история
 
-[Changelog](../CHANGELOG.md) · [v0.2.0 draft · Черновик](releases/v0.2.0.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)
+[Changelog](../CHANGELOG.md) · [v0.2.0](releases/v0.2.0.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)

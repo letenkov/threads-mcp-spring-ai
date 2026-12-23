@@ -1,6 +1,8 @@
 # Publish text and replies
 
-[Documentation](../README.md) · [Русский](../ru/publishing.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/publishing.md) · v0.2.0
+
+**STDIO only.** Streamable HTTP supports reads only.
 
 > [!WARNING]
 > There is no preview or dry-run tool. A tool call may publish immediately. If your client cannot ask you to approve each exact action, leave writing disabled.

@@ -1,4 +1,4 @@
-# Streamable HTTP · v0.2.0-SNAPSHOT
+# Streamable HTTP · v0.2.0
 
 [Документация](../README.md) · [English](../en/streamable-http.md)
 
@@ -6,7 +6,7 @@
 
 [Проверить в ChatGPT через OpenAI Tunnel](openai-tunnel.md)
 
-Соберите проект из этой ветки с JDK 21. Релизный JAR v0.1.0 поддерживает только STDIO.
+Используйте [JAR v0.2.0](installation.md) или соберите проект с JDK 21.
 По HTTP доступны шесть [инструментов чтения](tools.md) для одного владельца.
 ChatGPT получил данные Threads через OpenAI Tunnel с локально выпущенным JWT.
 Публичный HTTPS-адрес и вход через OAuth по инструкции ниже ещё предстоит проверить.

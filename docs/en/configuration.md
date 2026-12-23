@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.2.0
 
 ## Choose one source
 
@@ -27,7 +27,7 @@ Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.1.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.1.0.zip).
+This optional macOS/Linux setup needs the [v0.2.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.2.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 

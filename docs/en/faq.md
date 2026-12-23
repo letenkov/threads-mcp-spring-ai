@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.1.0
+[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.2.0
 
 ## Can I try it without ChatGPT, an LLM or a Meta account?
 
@@ -8,7 +8,7 @@ Yes. Use the [first call](getting-started.md). To read real data use [Inspector 
 
 ## Where is the URL for ChatGPT?
 
-Version 0.1.0 uses local STDIO. The Inspector browser URL belongs to a local debugging tool. Never share it as an MCP endpoint. Streamable HTTP is [planned for v0.2.0](../roadmap.md).
+Use [OpenAI Tunnel](openai-tunnel.md) for a private test or configure [HTTPS and OAuth](http-deployment.md). The Inspector browser URL is local to Inspector.
 
 ## Does the JAR need Maven or Python?
 

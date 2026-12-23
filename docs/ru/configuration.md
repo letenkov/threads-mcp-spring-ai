@@ -1,6 +1,6 @@
 # Настройка сервера
 
-[Документация](../README.md) · [English](../en/configuration.md) · v0.1.0
+[Документация](../README.md) · [English](../en/configuration.md) · v0.2.0
 
 ## Выберите один источник
 
@@ -27,7 +27,7 @@
 
 ## Как использовать .env
 
-Этот вариант для macOS/Linux требует [файлов проекта v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.1.0.zip).
+Этот вариант для macOS/Linux требует [файлов проекта v0.2.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.2.0.zip).
 Распакуйте архив, создайте каталог `target/` в корне проекта и положите туда проверенный JAR.
 В корне проекта создайте приватный `.env` из [.env.example](../../.env.example), только если файла ещё нет.
 

@@ -1,23 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-23
 
-### 0.2.0 candidate
+[Release notes](docs/releases/v0.2.0.md) · [Verification report](docs/development/v0.2.0-review.md)
 
-[Draft release notes](docs/releases/v0.2.0.md) · [Verification report](docs/development/v0.2.0-review.md)
-
-#### Added
+### Added
 
 - Added an optional [Streamable HTTP profile](docs/en/streamable-http.md) for one owner at `/mcp`. It exposes the same six read tools as default STDIO. Existing STDIO launch commands still work.
 - Added a [private OpenAI Tunnel example for macOS](docs/en/openai-tunnel.md) with a local check, a test without Meta credentials and an explicit live read mode.
 
-#### Security
+### Security
 
 - Restricted HTTP to loopback. The server validates the JWT signature, issuer, audience, expiry, owner and `threads.read` scope. It advertises OAuth resource metadata and checks the Origin header when present.
 - HTTP startup rejects configurations that enable writing or diagnostic ping. The two optional publishing tools remain exclusive to STDIO.
 - After authorization, invalid, unsupported or repeated `MCP-Protocol-Version` headers return HTTP 400. Added regression tests for session isolation, expiry and reconnection.
 
-#### Documentation
+### Documentation
 
 - Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md), request and response examples for [all eight tools](docs/en/tools.md) and a [credential-free Inspector walkthrough](docs/en/getting-started.md).
 - Documented [deployment behind an HTTPS proxy](docs/en/http-deployment.md) and the scope of the [ChatGPT tunnel test](docs/development/v0.2.0-review.md).

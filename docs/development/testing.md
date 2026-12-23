@@ -17,7 +17,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-For v0.1.0 on macOS, expect 50 Java tests, 7 Python tests and three smoke passes.
+For v0.2.0 on macOS, expect 54 Java tests, 7 Python tests and three smoke passes.
 Inspect the fresh XML reports in `target/surefire-reports/` for failures, errors
 and skips. The launcher tests require POSIX. A successful build alone does not
 exercise the packaged STDIO server in all three modes.

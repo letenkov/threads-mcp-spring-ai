@@ -2,13 +2,13 @@
 
 English · [Русский](README.ru.md)
 
-**From source · v0.2.0-SNAPSHOT** — [Test Streamable HTTP](docs/en/streamable-http.md).
-The optional HTTP profile requires OAuth and supports reads only. The v0.1.0 download uses STDIO.
+**v0.2.0** · [Streamable HTTP](docs/en/streamable-http.md)
+STDIO remains the default. The optional HTTP profile supports reads only.
 
 [Test in ChatGPT through OpenAI Tunnel](docs/en/openai-tunnel.md)
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.1.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.2.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -16,8 +16,8 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.1.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.1.0.md)
+**[Download v0.2.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.2.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.2.0.md)
 
 ## Quick start without a Threads account
 
@@ -55,17 +55,17 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | v0.1.0 |
+| Client | v0.2.0 |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT | No direct connection in v0.1.0. [HTTP development status](docs/roadmap.md) |
+| ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). Public OAuth sign-in remains unverified |
 
 ## Connect your account
 
 1. Obtain a Threads user token with `threads_basic` for profile and posts. Add `threads_manage_insights` for metrics and `threads_read_replies` for discussions. See [Meta authorization](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) or the [setup guide](docs/en/meta-setup.md).
-2. In your [client configuration](docs/en/clients.md), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. Only the [optional launcher](docs/en/configuration.md#use-a-private-env-file) reads it.
+2. In your [client configuration](docs/en/clients.md), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. The [optional launcher](docs/en/configuration.md#use-a-private-env-file) reads it.
 3. Restart the client. Call `threads_get_profile` with `{}` and verify the username. Set `THREADS_USER_ID` to the expected numeric profile ID for subsequent checks. Restart after changing settings.
 4. To read five posts, select `threads_get_threads` and supply the following arguments.
 
@@ -85,7 +85,7 @@ Posts also need `threads_content_publish`. Replies additionally need `threads_ma
 Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and restart after use.
 [Publishing and recovery](docs/en/publishing.md).
 
-- One account per process. Local STDIO only. No HTTP listener, database or built-in LLM.
+- One account per process. Only STDIO supports publishing. No database or built-in LLM.
 - Text only, up to 500 counting units. Emoji can use multiple units. No media uploads or scheduling.
 - Pages contain up to 50 items, with 25 requested by default. Token renewal is manual.
 
