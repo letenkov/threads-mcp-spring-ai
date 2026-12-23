@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### [0.3.0 candidate](docs/releases/v0.3.0.md)
+## [0.3.0](docs/releases/v0.3.0.md) — 2026-12-23
 
 - Added optional [Threads token management](docs/development/v0.3.0-plan.md) for a single account. Manual configuration remains the default. The release JAR v0.2.0 does not include this feature.
 - Added server-side exchange and refresh, expiry warnings, bounded retries and owner verification before switching credentials. Existing MCP tools use the updated token without restarting.

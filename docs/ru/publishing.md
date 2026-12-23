@@ -1,6 +1,6 @@
 # Публикация постов и ответов
 
-[Документация](../README.md) · [English](../en/publishing.md) · v0.2.0
+[Документация](../README.md) · [English](../en/publishing.md) · v0.3.0
 
 **Только STDIO.** Через Streamable HTTP доступно только чтение.
 

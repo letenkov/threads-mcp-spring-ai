@@ -22,7 +22,7 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-Release v0.2.0 defaults to local STDIO for one account. For the optional
+Release v0.3.0 defaults to local STDIO for one account. For the optional
 [HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
 or proxy issues privately. Revoke affected OAuth credentials at their issuer.
 Security-sensitive changes include token handling, logging, unintended writes, target validation

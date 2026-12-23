@@ -1,6 +1,6 @@
 # Диагностика
 
-[Документация](../README.md) · [English](../en/troubleshooting.md) · v0.2.0 / v0.3.0
+[Документация](../README.md) · [English](../en/troubleshooting.md) · v0.3.0
 
 ## До вызова инструмента
 

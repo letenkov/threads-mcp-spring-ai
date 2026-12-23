@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.2.0 / v0.3.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.3.0
 
 ## Choose one source
 
@@ -27,7 +27,7 @@ Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.2.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.2.0.zip).
+This optional macOS/Linux setup needs the [v0.3.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.3.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -51,9 +51,9 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 ## Managed tokens
 
-Available in the **v0.3.0 source build**. Use the launcher and JAR from the same
-checkout. Build with `./mvnw -B --no-transfer-progress clean verify` in a fresh
-checkout. The published v0.2.0 JAR supports manual mode only.
+Use the [v0.3.0 JAR](installation.md) and matching launcher, or build the JAR
+from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
+The earlier v0.2.0 JAR supports manual mode only.
 
 1. With writes off, [verify your profile](meta-setup.md) and record its numeric ID.
    Stop the server. Create a directory outside Git with

@@ -1,11 +1,11 @@
 # Capabilities and limits
 
-[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.2.0
+[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.3.0
 
-| Area | Behavior in v0.2.0 |
+| Area | Behavior in v0.3.0 |
 |---|---|
 | Transport | Local STDIO by default. Optional [Streamable HTTP](streamable-http.md) for one owner, read-only |
-| Identity | One user token per process. No built-in OAuth callback, renewal or account switch |
+| Identity | One account per process. Optional [token renewal](configuration.md#managed-tokens) on macOS and Linux. No built-in OAuth callback or account switch |
 | Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. No general search or mentions feed |
 | Write access | Two opt-in text tools over STDIO only. No uploads, scheduling, editing or deletion. No server approval UI or durable duplicate protection |
 | Pagination | Default 25, maximum 50 per page. No automatic page traversal. `after` accepts 1–1024 ASCII letters, digits or `_+./=-`, excluding a leading `//` |

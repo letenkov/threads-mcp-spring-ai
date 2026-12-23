@@ -2,13 +2,25 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.2.0](releases/v0.2.0.md)**
+**Current release · Текущая версия — [v0.3.0](releases/v0.3.0.md)**
 
 Future versions are proposals for review. Dates and scope are open. Each implementation needs separate approval.
 
 Будущие версии предложены для обсуждения. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.3.0](releases/v0.3.0.md) · Threads token management
+
+One account can use [optional token renewal](en/configuration.md#managed-tokens)
+and private file storage across restarts. Manual mode remains the default.
+Renewal was verified with synthetic credentials. ChatGPT read a profile in manual mode.
+
+Для одного аккаунта можно включить [продление токена](ru/configuration.md#управление-токеном)
+и хранение в приватном файле между запусками. По умолчанию действует ручной режим.
+Продление проверено на тестовых данных. Чтение профиля в ChatGPT проверено в ручном режиме.
+
+[Verification · Проверки](development/v0.3.0-plan.md)
 
 ### [v0.2.0](releases/v0.2.0.md) · Streamable HTTP
 
@@ -31,21 +43,6 @@ The client must confirm the account, exact text and target before each write.
 
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
-
-## In preparation · Подготовка выпуска
-
-### v0.3.0 · Threads token management / Управление токеном Threads
-
-| English | Русский |
-|---|---|
-| **Goal.** Keep access to Threads when a token approaches expiry. | **Цель.** Сохранить доступ к Threads при приближении срока истечения токена. |
-| **Status.** [Source preview](releases/v0.3.0.md). Synthetic renewal checks passed. ChatGPT read a profile in manual mode. | **Статус.** [Сборка из исходников](releases/v0.3.0.md). Продление проверено на тестовых данных. ChatGPT прочитал профиль в ручном режиме. |
-| **Scope.** Exchange a short-lived token, refresh a long-lived token before expiry and store it securely across restarts. Keep manual configuration and never rewrite `.env`. | **Объём работ.** Обменивать краткосрочный токен, заранее продлевать долгосрочный и безопасно сохранять его между запусками. Сохранить ручную настройку без перезаписи `.env`. |
-| **Acceptance.** Concurrent requests trigger one refresh. After restart, a profile read succeeds with the updated token over STDIO and through the HTTP tunnel. Revoked access produces an actionable error. Logs and MCP responses contain no secrets. | **Приёмка.** При параллельных запросах токен обновляется один раз. После перезапуска профиль читается с новым токеном по STDIO и через HTTP-туннель. При отзыве доступа пользователь получает понятную ошибку. В логах и ответах MCP нет секретов. |
-
-This work covers the server’s access to Meta. Client authentication for HTTP remains separate.
-
-Эта задача касается доступа сервера к Meta. Авторизация клиента при подключении по HTTP остаётся отдельной задачей.
 
 ## Planned · Ближайшие предложения
 
