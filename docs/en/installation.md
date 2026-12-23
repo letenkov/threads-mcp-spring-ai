@@ -1,6 +1,8 @@
-# Install Threads MCP v0.3.0
+# Install Threads MCP
 
-[Home](../../README.md) · [Русский](../ru/installation.md) · [Quick start](getting-started.md)
+[Documentation](../README.md) · [Русский](../ru/installation.md) · v0.3.0
+
+[Quick start](getting-started.md)
 
 ## Choose a setup
 

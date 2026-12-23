@@ -1,8 +1,8 @@
-# Streamable HTTP · v0.3.0
+# Streamable HTTP
 
-[Documentation](../README.md) · [Русский](../ru/streamable-http.md)
+[Documentation](../README.md) · [Русский](../ru/streamable-http.md) · v0.3.0
 
-[Deploy behind an HTTPS proxy](http-deployment.md) · [Review findings in Russian](../development/v0.2.0-review.md)
+[Deploy behind an HTTPS proxy](http-deployment.md) · [Verification report](../development/v0.3.0-review.md) · [HTTP review in Russian](../development/v0.2.0-review.md)
 
 [Test in ChatGPT through OpenAI Tunnel](openai-tunnel.md)
 
@@ -19,20 +19,22 @@ Run in Bash from the repository root. No tokens, identity provider or Meta calls
 ./mvnw -B --no-transfer-progress -Dtest=HttpTransportTest clean test
 ```
 
-Expect four passing tests. The suite starts Tomcat on a temporary loopback port,
+On macOS and Linux, expect five passing tests, including managed token renewal. The suite starts Tomcat on a temporary loopback port,
 uses locally signed test JWTs, lists tools, reads a fixture profile and closes
 the sessions. It checks access denials and configuration errors.
 
 ## Start the server
 
-[Build the JAR](../development/building.md). Replace all example values below.
+[Download the JAR](installation.md) or [build it](../development/building.md). Replace all example values below.
 Use an OAuth provider supporting the [ChatGPT authorization flow](https://developers.openai.com/plugins/build/auth)
 and RS256 JWT access tokens. The provider handles sign-in and client registration.
 Set the exact issuer, its public JWKS URL, the public MCP URL as audience and the
 owner's stable subject. Require the scope `threads.read` and an expiration time.
 These credentials are separate from the [Threads user token](meta-setup.md).
-Supply `THREADS_ACCESS_TOKEN` through the server environment for actual reads.
-Never send it to the MCP client. The JAR ignores .env.
+For live reads, supply `THREADS_ACCESS_TOKEN` in manual mode or configure
+[managed tokens](configuration.md#managed-tokens) in the Java process environment.
+Stop any STDIO process using the same store first. Never send the Threads
+token to the MCP client. The JAR ignores `.env`.
 
 ```bash
 export THREADS_HTTP_ISSUER=https://issuer.example.org

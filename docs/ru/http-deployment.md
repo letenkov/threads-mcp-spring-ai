@@ -1,6 +1,8 @@
 # Развёртывание Streamable HTTP для одного владельца
 
-[Настройки и команды](streamable-http.md) · [English](../en/http-deployment.md)
+[Документация](../README.md) · [English](../en/http-deployment.md) · v0.3.0
+
+[Настройки и команды](streamable-http.md)
 
 Инструкция для закрытого тестового стенда v0.3.0. Перед публичным запуском
 закройте [оставшиеся замечания ревизии](../development/v0.2.0-review.md). Для локального STDIO эти шаги не нужны.

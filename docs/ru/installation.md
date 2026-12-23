@@ -1,6 +1,8 @@
-# Установка Threads MCP v0.3.0
+# Установка Threads MCP
 
-[Главная](../../README.ru.md) · [English](../en/installation.md) · [Быстрый старт](getting-started.md)
+[Документация](../README.md) · [English](../en/installation.md) · v0.3.0
+
+[Главная](../../README.ru.md) · [Быстрый старт](getting-started.md)
 
 ## Выберите способ запуска
 

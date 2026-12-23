@@ -1,8 +1,8 @@
 # Threads MCP documentation · Документация
 
-[English overview](../README.md) · [Обзор на русском](../README.ru.md) · [v0.1.0](releases/v0.1.0.md) · [v0.2.0](releases/v0.2.0.md)
+[English overview](../README.md) · [Обзор на русском](../README.ru.md)
 
-[v0.3.0 · Threads token management · Управление токеном](releases/v0.3.0.md) ·
+[v0.3.0 · Release notes · Описание релиза](releases/v0.3.0.md) ·
 [Managed tokens](en/configuration.md#managed-tokens) · [Управление токеном](ru/configuration.md#управление-токеном)
 
 ## Start here · Начало работы
@@ -13,7 +13,7 @@
 | [Try the server without an AI client](en/getting-started.md) | [Проверить сервер без AI-клиента](ru/getting-started.md) |
 | [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |
 | [Configure the server](en/configuration.md) | [Настроить сервер](ru/configuration.md) |
-| [Test Streamable HTTP from source](en/streamable-http.md) | [Проверить Streamable HTTP из исходников](ru/streamable-http.md) |
+| [Test Streamable HTTP](en/streamable-http.md) | [Проверить Streamable HTTP](ru/streamable-http.md) |
 | [Test ChatGPT through OpenAI Tunnel](en/openai-tunnel.md) | [Проверить ChatGPT через OpenAI Tunnel](ru/openai-tunnel.md) |
 | [Use Inspector with your account](en/mcp-inspector.md) | [Проверить аккаунт через Inspector](ru/mcp-inspector.md) |
 | [Connect Codex or a JSON client](en/clients.md) | [Подключить Codex или JSON-клиент](ru/clients.md) |
@@ -33,8 +33,15 @@
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
+- [Управление токеном · ADR 002](development/adr/002-threads-token-lifecycle.md) · [План и журнал v0.3.0](development/v0.3.0-plan.md)
 - [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
 ## Releases and history · Версии и история
 
-[Changelog](../CHANGELOG.md) · [v0.3.0](releases/v0.3.0.md) · [v0.2.0](releases/v0.2.0.md) · [v0.1.0](releases/v0.1.0.md) · [Archive · Архив](archive/README.md)
+[Changelog](../CHANGELOG.md) · [Archive · Архив](archive/README.md)
+
+| Version · Версия | Release notes · Описание релиза | Verification · Проверки |
+|---|---|---|
+| v0.3.0 | [Threads token management](releases/v0.3.0.md) | [Verification report](development/v0.3.0-review.md) |
+| v0.2.0 | [Streamable HTTP](releases/v0.2.0.md) | [Verification report](development/v0.2.0-review.md) |
+| v0.1.0 | [Local STDIO server](releases/v0.1.0.md) | [Verification history](archive/v0.1.0/build-status.md) |
