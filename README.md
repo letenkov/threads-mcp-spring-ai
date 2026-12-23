@@ -5,6 +5,8 @@ English · [Русский](README.ru.md)
 **From source · v0.2.0-SNAPSHOT** — [Test Streamable HTTP](docs/en/streamable-http.md).
 The optional HTTP profile requires OAuth and supports reads only. The v0.1.0 download uses STDIO.
 
+[Test in ChatGPT through OpenAI Tunnel](docs/en/openai-tunnel.md)
+
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/release-v0.1.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.1.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)

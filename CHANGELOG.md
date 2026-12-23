@@ -2,14 +2,26 @@
 
 ## Unreleased
 
-- Reject invalid, unsupported or repeated MCP protocol version headers with HTTP 400 after authorization. Added regression tests for session isolation, expiry and reconnection.
-- Added [deployment steps](docs/en/http-deployment.md) and [transport review results](docs/development/v0.2.0-review.md).
-- Added an opt-in [Streamable HTTP profile](docs/en/streamable-http.md) for a single owner with JWT authorization, OAuth resource metadata, Origin checks and six read tools. STDIO remains the default. See the [v0.2.0 verification plan](docs/development/v0.2.0-plan.md).
+### 0.2.0 candidate
 
-- Linked each tool in both READMEs to its request and response examples and clarified that writes are disabled by default.
+[Draft release notes](docs/releases/v0.2.0.md) · [Verification report](docs/development/v0.2.0-review.md)
+
+#### Added
+
+- Added an optional [Streamable HTTP profile](docs/en/streamable-http.md) for one owner at `/mcp`. It exposes the same six read tools as default STDIO. Existing STDIO launch commands still work.
+- Added a [private OpenAI Tunnel example for macOS](docs/en/openai-tunnel.md) with a local check, a test without Meta credentials and an explicit live read mode.
+
+#### Security
+
+- Restricted HTTP to loopback. The server validates the JWT signature, issuer, audience, expiry, owner and `threads.read` scope. It advertises OAuth resource metadata and checks the Origin header when present.
+- HTTP startup rejects configurations that enable writing or diagnostic ping. The two optional publishing tools remain exclusive to STDIO.
+- After authorization, invalid, unsupported or repeated `MCP-Protocol-Version` headers return HTTP 400. Added regression tests for session isolation, expiry and reconnection.
+
+#### Documentation
+
+- Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md), request and response examples for [all eight tools](docs/en/tools.md) and a [credential-free Inspector walkthrough](docs/en/getting-started.md).
+- Documented [deployment behind an HTTPS proxy](docs/en/http-deployment.md) and the scope of the [ChatGPT tunnel test](docs/development/v0.2.0-review.md).
 - Added [developer guides](docs/development/architecture.md), contribution and security policies, and GitHub templates. Preserved milestone reports in the [archive](docs/archive/README.md).
-- Added [English and Russian guides](docs/README.md) for Meta setup, clients, Inspector, all eight tools, publishing, limits and troubleshooting.
-- Added [English](README.md) and [Russian](README.ru.md) entry points, a [documentation index](docs/README.md) and a credential-free MCP Inspector walkthrough for the downloaded JAR.
 
 ## 0.1.0 — 2026-12-21
 

@@ -4,9 +4,12 @@
 
 [Deploy behind an HTTPS proxy](http-deployment.md) · [Review findings in Russian](../development/v0.2.0-review.md)
 
+[Test in ChatGPT through OpenAI Tunnel](openai-tunnel.md)
+
 Build from this checkout with JDK 21. The published v0.1.0 JAR only supports STDIO.
-HTTP exposes the six [read tools](tools.md) for a single owner. Live ChatGPT
-compatibility still requires verification.
+HTTP exposes the six [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
+data through OpenAI Tunnel using a locally issued JWT. The public HTTPS endpoint
+and OAuth sign-in described below still need verification.
 
 ## Test without accounts
 
