@@ -2,8 +2,10 @@
 
 [English](README.md) · Русский
 
-**v0.3.0** · [Streamable HTTP](docs/ru/streamable-http.md)
-По умолчанию используется STDIO. Через HTTP доступно только чтение.
+**v0.3.0** · [Управление токеном Threads](docs/ru/configuration.md#управление-токеном)
+
+По умолчанию вы обновляете токен Threads вручную. Для долгосрочного токена
+можно включить автоматическое продление. Оно работает, пока запущен сервер.
 
 [Проверить в ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md)
 
@@ -17,11 +19,8 @@
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
 **[Скачать v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.3.0.md)
-
-**Продление токена** · [Настройте управление токеном](docs/ru/configuration.md#управление-токеном)
-или оставьте ручной режим. Автоматическое продление доступно при работающем сервере.
-См. [отчёт о проверках](docs/development/v0.3.0-review.md).
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.3.0.md) ·
+[Отчёт о проверках](docs/development/v0.3.0-review.md)
 
 ## Быстрый старт без аккаунта Threads
 
@@ -52,6 +51,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 [Справочник инструментов и примеры ответов](docs/ru/tools.md) · [Ограничения](docs/ru/limitations.md)
 
 ## Какие клиенты подходят
+
+По умолчанию используется STDIO. Через [Streamable HTTP](docs/ru/streamable-http.md) доступно только чтение.
 
 ```mermaid
 flowchart LR
