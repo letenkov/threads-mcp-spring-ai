@@ -2,8 +2,10 @@
 
 English · [Русский](README.ru.md)
 
-**v0.3.0** · [Streamable HTTP](docs/en/streamable-http.md)
-STDIO remains the default. The optional HTTP profile supports reads only.
+**v0.3.0** · [Threads Token Management](docs/en/configuration.md#managed-tokens)
+
+By default, you manage your Threads token manually. You can enable automatic
+renewal of long-lived tokens while the server is running.
 
 [Test in ChatGPT through OpenAI Tunnel](docs/en/openai-tunnel.md)
 
@@ -17,11 +19,8 @@ Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
 **[Download v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.3.0.md)
-
-**Token renewal** · [Manage a Threads token](docs/en/configuration.md#managed-tokens)
-or keep manual setup. Automatic renewal is optional and requires a running server.
-See the [verification report](docs/development/v0.3.0-review.md) for test coverage.
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.3.0.md) ·
+[Verification report](docs/development/v0.3.0-review.md)
 
 ## Quick start without a Threads account
 
@@ -52,6 +51,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 [Tool reference and sample responses](docs/en/tools.md) · [Limits](docs/en/limitations.md)
 
 ## Which clients work?
+
+STDIO is the default. [Streamable HTTP](docs/en/streamable-http.md) supports read-only access.
 
 ```mermaid
 flowchart LR
