@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Tests
+
+- Added a [two-process STDIO regression test](docs/development/testing.md#exclusive-v1-token-store) for the existing exclusive token store, with renewal enabled and disabled.
+
 ## 0.3.0 — 2026-12-23
 
 [Release notes](docs/releases/v0.3.0.md) · [Verification report](docs/development/v0.3.0-review.md)

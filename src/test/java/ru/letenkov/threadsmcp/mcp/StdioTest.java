@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import fixture.FixtureServer;
@@ -79,22 +80,9 @@ class StdioTest {
 
     private void managedProcess(Path file, int count, boolean restart) throws Exception {
         var log = file.resolveSibling(restart ? "restart.log" : "startup.log");
-        var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
-                "--spring.config.location=classpath:/application.yml", "--threads.api.expected-user-id=42",
-                "--threads.token.management-enabled=true", "--threads.token.auto-refresh-enabled=true",
-                "--threads.token.storage-type=file", "--threads.token.storage-path=" + file,
-                "--threads.bootstrap.smoke-enabled=" + (count == 7), "--threads.write-enabled=" + (count == 8));
-        builder.environment().clear();
-        var child = builder.redirectError(log.toFile()).start();
+        var child = ManagedFixture.startStdio(file, log, 42, true, count);
         try {
-            child.onExit().orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                    .exceptionally(e -> child.destroyForcibly());
-            out = child.inputReader();
-            in = new PrintWriter(child.outputWriter(), true);
-            rpc("initialize", Map.of("protocolVersion","2025-11-25","capabilities",Map.of(),
-                    "clientInfo",Map.of("name","test","version","1")));
-            in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+            initialize(child);
             var tools = rpc("tools/list", Map.of()).get("tools");
             var names = tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet());
             assertEquals(count, tools.size());
@@ -111,12 +99,86 @@ class StdioTest {
                 assertEquals("PUBLISH_OUTCOME_UNKNOWN",
                         invoke("threads_create_thread", Map.of("text", "test"), true).path("code").asString());
             }
-            in.close();
-            assertEquals(0, child.waitFor());
-            assertNull(out.readLine());
-            assertFalse(Files.readString(log).contains("fixture-secret"));
+            finish(child);
         } finally {
-            child.destroyForcibly();
+            stop(child, log);
+        }
+    }
+
+    private static final Map<String, ?> INIT = Map.of("protocolVersion", "2025-11-25",
+            "capabilities", Map.of(), "clientInfo", Map.of("name", "test", "version", "1"));
+
+    private void initialize(Process child) throws Exception {
+        out = child.inputReader();
+        in = new PrintWriter(child.outputWriter(), true);
+        rpc("initialize", INIT);
+        in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+    }
+
+    private void finish(Process child) throws Exception {
+        in.close();
+        assertTrue(child.waitFor(10, TimeUnit.SECONDS), "Expected shutdown after EOF");
+        assertEquals(0, child.exitValue());
+        assertNull(out.readLine());
+    }
+
+    private static void stop(Process child, Path log) throws Exception {
+        if (child.isAlive()) child.destroyForcibly();
+        assertTrue(child.waitFor(5, TimeUnit.SECONDS));
+        assertFalse(Files.readString(log).contains("fixture-secret"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(90)
+    void exclusiveV1Store(boolean refresh, @TempDir Path temp) throws Exception {
+        var file = ManagedFixture.seed(temp);
+        var log = file.resolveSibling("holder.log");
+        var holder = ManagedFixture.startStdio(file, log, 42, refresh, 6);
+        String expected = refresh ? "after" : "before";
+        try {
+            initialize(holder);
+            assertEquals("before", call("profile", Map.of(), false).path("username").asString());
+            if (refresh) {
+                await().until(() -> call("profile", Map.of(), false).path("username").asString().equals(expected));
+            }
+            assertRejected(file, 42, refresh, "Check token file location, private permissions and exclusive access");
+            assertEquals(expected, call("profile", Map.of(), false).path("username").asString());
+            finish(holder);
+        } finally {
+            stop(holder, log);
+        }
+
+        // Test account binding only after the lock is free.
+        assertRejected(file, 43, refresh, "Check private token storage, format and account ID");
+        var restartLog = file.resolveSibling("reopened.log");
+        var reopened = ManagedFixture.startStdio(file, restartLog, 42, refresh, 6);
+        try {
+            initialize(reopened);
+            assertEquals(expected, call("profile", Map.of(), false).path("username").asString());
+            finish(reopened);
+        } finally {
+            stop(reopened, restartLog);
+        }
+        assertEquals(refresh ? List.of("verify-old", "refresh", "verify-new", "verify-new")
+                             : List.of("verify-old", "verify-old"), Files.readAllLines(file.resolveSibling("events")));
+    }
+
+    private static void assertRejected(Path file, int owner, boolean refresh, String reason) throws Exception {
+        var log = file.resolveSibling("rejected-" + owner + ".log");
+        var child = ManagedFixture.startStdio(file, log, owner, refresh, 6);
+        try {
+            var input = child.outputWriter();
+            input.write(JSON.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize", "params", INIT)));
+            input.newLine();
+            input.flush();
+            assertTrue(child.waitFor(15, TimeUnit.SECONDS), "Expected startup failure before initialize");
+            assertNotEquals(0, child.exitValue());
+            assertEquals(-1, child.getInputStream().read(), "Unexpected STDIO response");
+            assertTrue(Files.readString(log).contains(reason), "Unexpected startup failure");
+        } finally {
+            stop(child, log);
         }
     }
 
@@ -134,11 +196,7 @@ class StdioTest {
         try {
             child.onExit().orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
                     .exceptionally(e -> child.destroyForcibly());
-            out = child.inputReader();
-            in = new PrintWriter(child.outputWriter(), true);
-            rpc("initialize", Map.of("protocolVersion","2025-11-25","capabilities",Map.of(),
-                    "clientInfo",Map.of("name","test","version","1")));
-            in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+            initialize(child);
             var tools = rpc("tools/list", Map.of()).get("tools");
             var expected = new HashSet<>(Set.of("threads_get_profile","threads_get_thread","threads_get_threads",
                     "threads_get_insights","threads_get_replies","threads_get_conversation"));
