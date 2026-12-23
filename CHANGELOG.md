@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added [token lifecycle settings and a local token state model](docs/development/v0.3.0-plan.md). Manual configuration remains the default. Managed mode is unavailable and rejects startup until integration is complete.
+
 ## 0.2.0 — 2026-12-23
 
 [Release notes](docs/releases/v0.2.0.md) · [Verification report](docs/development/v0.2.0-review.md)
