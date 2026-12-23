@@ -131,6 +131,36 @@ before the response arrives and checks that the late candidate cannot be saved.
 These are internal v2 tests. No real API call, token migration or shared MCP
 session is involved.
 
+### Token store maintenance
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=TokenMaintenanceTest,FileTokenStoreTest,RenewalStoreTest,RenewalCoordinatorTest test
+```
+
+[TokenMaintenanceTest](../../src/test/java/ru/letenkov/threadsmcp/token/TokenMaintenanceTest.java)
+runs each command in a separate JVM with an empty inherited environment, a new
+synthetic store and a mock owner endpoint. To run just these three checks, use
+`-Dtest=TokenMaintenanceTest#isolatedCommand`. The server still opens v1.
+There is no public maintenance launcher or MCP tool.
+
+| Command | Required state | Result |
+|---|---|---|
+| `migrate` | Valid v1 with known issue or refresh time and future expiry | v2 generation 1 in `READY`, preserving token metadata |
+| `rollback` | Unexpired v2 in `READY` | v1 with the current token, ignoring backups and bootstrap settings |
+| `recover` | `PENDING`, `BLOCKED`, `REAUTHORIZE` or expired v2 | Next generation in `READY` with a different long-lived token for the same owner |
+
+Only recovery accepts replacement credentials through the settings map.
+The operator supplies UTC issue and expiry times. The issue time must be later
+than the previous issue or refresh time and no later than the current time.
+The owner endpoint verifies identity only. No command accepts a token argument
+or clears a pending operation in place.
+
+Both locks must be held exclusively during owner verification and replacement.
+Tests also cover a running participant, incompatible readers, repeated commands
+and failures on either side of the atomic move. `WRITE_UNCONFIRMED` means the
+move may have completed. Inspect the current state before taking further action.
+The command never retries the move or restores a backup.
+
 ### Other focused checks
 
 For a focused check during development run

@@ -50,6 +50,14 @@ final class TokenLock implements AutoCloseable {
         return acquire(source, ".lock", false, true);
     }
 
+    // Only an existing v1 record may provision the guard. Repeat all checks under both locks.
+    static void prepareMigration(TokenFile source) throws IOException {
+        TokenFile.checkFile(source.file.resolveSibling(source.file.getFileName() + ".lock"), source.uid);
+        try (var probe = acquire(source, ".maintenance.lock", true, true)) {
+            probe.checkHeld();
+        }
+    }
+
     static TokenLock maintenance(TokenFile source, boolean shared) throws IOException {
         // Do not recreate a missing guard while another reader could still hold its original inode.
         var guard = acquire(source, ".maintenance.lock", shared, false);
@@ -92,6 +100,11 @@ final class TokenLock implements AutoCloseable {
     void checkHeld() throws IOException {
         checkIdentity();
         if (lock == null || !lock.isValid()) throw new IOException("Token lock not held");
+    }
+
+    void checkExclusive() throws IOException {
+        checkHeld();
+        if (lock.isShared()) throw new IOException("Exclusive maintenance required");
     }
 
     boolean tryWriter() throws IOException {
