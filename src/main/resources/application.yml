@@ -31,6 +31,7 @@ threads:
     read-timeout: ${THREADS_READ_TIMEOUT:30s}
   token:
     management-enabled: ${THREADS_TOKEN_MANAGEMENT_ENABLED:false}
+    shared-enabled: ${THREADS_TOKEN_SHARED_ENABLED:false}
     auto-refresh-enabled: ${THREADS_TOKEN_AUTO_REFRESH_ENABLED:false}
     refresh-threshold-days: ${THREADS_TOKEN_REFRESH_THRESHOLD_DAYS:7}
     refresh-check-interval: ${THREADS_TOKEN_REFRESH_CHECK_INTERVAL:PT6H}

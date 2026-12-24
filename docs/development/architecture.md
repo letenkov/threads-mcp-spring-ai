@@ -97,3 +97,14 @@ using the previous snapshot during renewal. An authorization failure against
 the current token stops further use until reauthorization. Writes are never
 replayed. See [design](adr/002-threads-token-lifecycle.md) and
 [operator instructions](../en/configuration.md#managed-tokens).
+
+## Shared STDIO in development builds
+
+With `THREADS_TOKEN_SHARED_ENABLED=true`, Spring opens a v2 session for the
+configured account. The shared provider owns the coordinator and closes it
+when Spring destroys the bean. The coordinator uses its own daemon timer for
+election and renewal. The v1 lifecycle service and scheduler stay disabled.
+Only the writer schedules renewal. Readers reload the current generation on
+each request and can take over when the writer lock becomes available.
+All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
+and [integration checks](testing.md#shared-stdio).

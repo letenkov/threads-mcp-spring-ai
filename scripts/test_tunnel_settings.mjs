@@ -43,6 +43,11 @@ test("invalid managed configuration cannot fall back to manual mode", (t) => {
   assert.throws(() => liveSettings(file));
 });
 
+test("HTTP rejects shared STDIO settings before selecting a token source", (t) => {
+  const file = settings(t, "THREADS_TOKEN_SHARED_ENABLED=true\nTHREADS_ACCESS_TOKEN=fixture");
+  assert.throws(() => liveSettings(file), /Shared tokens require local STDIO/);
+});
+
 test("shared files and symlinks are rejected", (t) => {
   const file = settings(t, "THREADS_ACCESS_TOKEN=fixture");
   fs.chmodSync(file, 0o644);

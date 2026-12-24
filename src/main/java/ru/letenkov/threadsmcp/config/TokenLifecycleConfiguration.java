@@ -11,6 +11,7 @@ import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "threads.token", name = "management-enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "false", matchIfMissing = true)
 @EnableScheduling
 public class TokenLifecycleConfiguration {
     @Bean

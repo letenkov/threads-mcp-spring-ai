@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIELDS = {
     "THREADS_ACCESS_TOKEN": r"[A-Za-z0-9._~+|/=-]*",
     "THREADS_TOKEN_MANAGEMENT_ENABLED": r"false|true",
+    "THREADS_TOKEN_SHARED_ENABLED": r"false|true",
     "THREADS_TOKEN_AUTO_REFRESH_ENABLED": r"false|true",
     "THREADS_TOKEN_STORAGE_TYPE": r"environment|file",
     "THREADS_TOKEN_STORAGE_PATH": r"/[^\x00-\x1f$]*",
@@ -46,6 +47,12 @@ def read_settings(path):
             if not re.fullmatch(FIELDS[key], value):
                 raise ValueError("Invalid setting")
             settings[key] = value
+    if settings.get("THREADS_TOKEN_SHARED_ENABLED") == "true":
+        if (settings.get("THREADS_TOKEN_MANAGEMENT_ENABLED") != "true"
+                or settings.get("THREADS_TOKEN_AUTO_REFRESH_ENABLED") != "true"
+                or settings.get("THREADS_WRITE_ENABLED") == "true"
+                or settings.get("THREADS_TOKEN_KIND") == "short" or settings.get("THREADS_ACCESS_TOKEN")):
+            raise ValueError("Shared tokens require read-only managed STDIO without bootstrap")
     if settings.get("THREADS_TOKEN_MANAGEMENT_ENABLED") == "true":
         if (not settings.get("THREADS_USER_ID") or settings.get("THREADS_TOKEN_STORAGE_TYPE") != "file"
                 or not settings.get("THREADS_TOKEN_STORAGE_PATH")):

@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import ru.letenkov.threadsmcp.token.TokenState;
 
 @ConfigurationProperties("threads.token")
-public record TokenLifecycleProperties(boolean managementEnabled, boolean autoRefreshEnabled,
+public record TokenLifecycleProperties(boolean managementEnabled, boolean autoRefreshEnabled, boolean sharedEnabled,
         int refreshThresholdDays, Duration refreshCheckInterval, Storage storageType,
         String storagePath, TokenState.Kind kind, List<Duration> warningIntervals) {
     public enum Storage { ENVIRONMENT, FILE }
@@ -17,6 +17,9 @@ public record TokenLifecycleProperties(boolean managementEnabled, boolean autoRe
         if (storageType == null || kind == null || autoRefreshEnabled && !managementEnabled
                 || managementEnabled != (storageType == Storage.FILE)) {
             throw new IllegalArgumentException("Managed tokens require file storage, auto-refresh requires management");
+        }
+        if (sharedEnabled && (!autoRefreshEnabled || kind == TokenState.Kind.SHORT)) {
+            throw new IllegalArgumentException("Shared tokens require auto-refresh without bootstrap");
         }
         if (storageType == Storage.FILE) {
             if (storagePath == null || storagePath.isBlank() || !Path.of(storagePath).isAbsolute()

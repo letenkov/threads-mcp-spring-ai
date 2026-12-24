@@ -78,7 +78,7 @@ class TokenLifecycleServiceTest {
     private final TokenLifecycleService service = service(true);
 
     private TokenLifecycleService service(boolean auto) {
-        var settings = new TokenLifecycleProperties(true, auto, 7, INTERVAL,
+        var settings = new TokenLifecycleProperties(true, auto, false, 7, INTERVAL,
                 TokenLifecycleProperties.Storage.FILE, java.nio.file.Path.of("fixture").toAbsolutePath().toString(),
                 TokenState.Kind.LONG, List.of(ofDays(7), ofDays(3), ofDays(1)));
         return new TokenLifecycleService(settings, clock, api, store, active);

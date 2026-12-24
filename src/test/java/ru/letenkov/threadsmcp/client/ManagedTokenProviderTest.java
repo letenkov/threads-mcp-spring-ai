@@ -70,7 +70,7 @@ class ManagedTokenProviderTest {
     }
 
     private TokenLifecycleProperties settings(TokenState.Kind kind) {
-        return new TokenLifecycleProperties(true, true, 7, Duration.ofHours(6),
+        return new TokenLifecycleProperties(true, true, false, 7, Duration.ofHours(6),
                 TokenLifecycleProperties.Storage.FILE, file.toString(), kind, List.of(Duration.ofDays(1)));
     }
 

@@ -1,6 +1,7 @@
 package ru.letenkov.threadsmcp.token;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -88,7 +89,20 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
     }
 
     /** One read-only provider per v2 coordinator. Never consults bootstrap credentials. */
-    static final class Shared implements ThreadsTokenProvider {
+    public static final class Shared implements ThreadsTokenProvider, AutoCloseable {
+        public static Shared open(TokenLifecycleProperties settings, String owner, Clock clock) throws IOException {
+            var policy = new RenewalSnapshot.Policy(settings.refreshThresholdDays(), settings.refreshCheckInterval());
+            return RenewalCoordinator.open(Path.of(settings.storagePath()), owner, policy, clock).tokens();
+        }
+
+        public void startRenewal(ThreadsApiClient client) throws IOException {
+            session.startRenewal(client);
+        }
+
+        @Override public void close() throws IOException {
+            session.close();
+        }
+
         private final RenewalCoordinator session;
         private final String owner;
         private final Clock clock;
