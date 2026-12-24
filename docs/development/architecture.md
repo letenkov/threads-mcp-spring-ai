@@ -109,7 +109,7 @@ each request and can take over when the writer lock becomes available.
 All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
 
-### Local Desktop package
+### T9 desktop experiment
 
 The [T9 experiment](../research/codex-desktop-shared-stdio.md) bundles one
 development JAR and one STDIO definition. The host resolves the plugin root.
@@ -123,3 +123,34 @@ observe the exclusive OS lock on the stable `.lock` file before and after the
 previous JVM exits. A successful read can come from either role. Closing a chat
 may leave its JVM running. The [maintenance operations](testing.md#token-store-maintenance)
 remain internal and require exclusive access to both locks.
+
+### Threads MCP desktop plugin for v0.4.0
+
+The [release plan](v0.4.0-plan.md) targets a local `threads-mcp` plugin.
+The client starts the bundled JAR with Java 21 over STDIO. The plugin pins
+read-only mode and disables the bootstrap ping. The HTTP profile remains
+a separate deployment option. The development ZIP supports a first launch
+without the pre-provisioned store used by T9.
+
+With `--threads.desktop-import=true`, Java reads the private
+`~/.threads-mcp/desktop-shared.properties` separately from Spring configuration.
+Only the numeric `desktop.shared-owner-id` enters the Spring arguments.
+A new installation also supplies `desktop.access-token`, a long-lived user token.
+Discovery can start the owner check against Meta. The check confirms identity
+only. Token lifetime and permissions require separate verification.
+
+On a trusted local POSIX volume, the directory must be owner-only (0700)
+and the files private (0600). Storage is unencrypted. The importer requires
+an absent store and absent lock files. Exclusive creation of the maintenance
+lock selects one importer. After owner verification the importer takes the
+writer lock, publishes generation 1 without replacing an existing file,
+reads it back, then atomically replaces unchanged settings with the owner ID.
+A crash can leave partial files. Fail closed and inspect the state before
+recovery. Never use a second bootstrap token to overwrite existing state.
+
+The initial record carries `importedAt` with unknown issue and expiry dates.
+The writer may first refresh 24 hours after verification, while running or
+on a subsequent start. An earlier expiry requires reauthorization. After
+a successful refresh, Meta supplies the lifetime for the regular seven-day
+renewal window and six-hour checks. Older readers cannot open the initial
+record with `importedAt`. Never mix versions against that store.

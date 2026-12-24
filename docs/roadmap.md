@@ -45,16 +45,19 @@ The client must confirm the account, exact text and target before each write.
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
 
-## Planned · Ближайшие предложения
+## In development · В разработке
 
-### v0.4.0 · ChatGPT plugin package / Пакет для ChatGPT
+### v0.4.0 · Threads MCP
+
+[Release plan · План выпуска](development/v0.4.0-plan.md) · [Architecture](development/architecture.md#threads-mcp-desktop-plugin-for-v040)
 
 | English | Русский |
 |---|---|
-| **Goal.** Simplify setup for a private ChatGPT connection to the existing MCP server. | **Цель.** Упростить подключение существующего MCP-сервера к ChatGPT для личного использования. |
-| **First step.** Verify the current OpenAI package format and manual import in the target workspace. If ZIP import is unavailable, revisit distribution before implementing it. | **Первый шаг.** Проверить актуальный формат пакета OpenAI и ручной импорт в целевом рабочем пространстве. Если импорт ZIP недоступен, пересмотреть способ распространения до разработки. |
-| **Scope.** Reuse Streamable HTTP and existing authentication. Build and validate the package locally and in GitHub Actions. Public catalog submission is out of scope. | **Объём работ.** Использовать готовый Streamable HTTP и действующую авторизацию. Собирать и проверять пакет локально и в GitHub Actions. Публикация в публичном каталоге не входит в задачу. |
-| **Acceptance.** A stable GitHub Release includes a secret-free ZIP matching the release version and its SHA-256 file. A user can follow the guide, import the package and call a read tool. | **Приёмка.** К стабильному релизу GitHub автоматически прикрепляются ZIP без секретов с версией релиза и файл SHA-256. Пользователь по инструкции импортирует пакет и вызывает инструмент чтения. |
+| **Package.** One local `threads-mcp` ZIP bundles the Spring AI JAR and exposes six read tools over STDIO. Users install Java 21 separately. | **Пакет.** Один локальный ZIP `threads-mcp` содержит JAR Spring AI и предоставляет шесть инструментов чтения через STDIO. Пользователь устанавливает Java 21 отдельно. |
+| **First launch.** Verify the owner of a long-lived token, initialize private v2 storage and remove the bootstrap token from the settings file. One process handles renewal across sessions. | **Первый запуск.** Проверить владельца долгосрочного токена, создать приватное хранилище v2 и убрать исходный токен из настроек. Продлением для всех сеансов занимается один процесс. |
+| **Platforms.** macOS is the primary acceptance target. Verify Linux on a compatible local POSIX filesystem before claiming support. Native Windows shared storage is out of scope. | **Платформы.** Основная приёмка проходит на macOS. Поддержку Linux подтверждаем после проверки на совместимой локальной файловой системе POSIX. Нативное хранилище Windows вне объёма версии. |
+| **Compatibility.** Keep direct JAR use and Streamable HTTP available separately. Local installation requires no tunnel or HTTP service. | **Совместимость.** Сохранить отдельные способы запуска JAR и Streamable HTTP. Локальная установка обходится без туннеля и HTTP-сервиса. |
+| **Acceptance.** Verify import, restart, reads, renewal, update and recovery. CI validates the package and automatically attaches the versioned ZIP and SHA-256 to the approved stable GitHub Release. | **Приёмка.** Проверить импорт, перезапуск, чтение, продление, обновление и восстановление. CI проверяет пакет и автоматически прикрепляет ZIP с версией и SHA-256 к согласованному стабильному релизу GitHub. |
 
 ## Backlog · Идеи для исследования
 
@@ -70,6 +73,10 @@ Version numbers indicate a possible sequence. Each item depends on the checks be
 | v0.8.0 | **Search and mentions.** Check API availability and permissions. Verify pagination, empty results and denied access. | **Поиск и упоминания.** Уточнить доступность API и права. Проверить постраничную выдачу, пустые результаты и отказ в доступе. |
 | v0.9.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
+
+Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
+
+Нативное хранилище Windows, системные хранилища секретов и подключение аккаунта через OAuth в Desktop пока без привязки к версии.
 
 ## Project scope · Границы проекта
 
