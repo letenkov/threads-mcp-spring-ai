@@ -1,6 +1,6 @@
 # Частые вопросы
 
-[Документация](../README.md) · [English](../en/faq.md) · v0.3.0
+[Документация](../README.md) · [English](../en/faq.md) · v0.4.0
 
 ## Можно проверить без ChatGPT, нейросети и аккаунта Meta?
 
@@ -8,7 +8,7 @@
 
 ## Где взять URL для ChatGPT?
 
-Для закрытой проверки используйте [OpenAI Tunnel](openai-tunnel.md). Для постоянного доступа настройте [HTTPS и OAuth](http-deployment.md). Адрес Inspector предназначен только для отладки.
+Для [локального плагина](plugin-installation.md) в Codex URL не нужен. Для проверки удалённого подключения используйте [OpenAI Tunnel](openai-tunnel.md). Для постоянного доступа настройте [HTTPS и OAuth](http-deployment.md). Адрес Inspector предназначен только для отладки.
 
 ## Нужны ли Maven или Python для JAR?
 

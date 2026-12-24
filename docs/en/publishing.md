@@ -1,6 +1,6 @@
 # Publish text and replies
 
-[Documentation](../README.md) · [Русский](../ru/publishing.md) · v0.3.0
+[Documentation](../README.md) · [Русский](../ru/publishing.md) · v0.4.0
 
 **STDIO only.** Streamable HTTP supports reads only.
 

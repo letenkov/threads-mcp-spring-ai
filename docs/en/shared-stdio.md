@@ -1,11 +1,17 @@
 # Shared STDIO for local sessions
 
+[Install on Windows, macOS and Linux · JAR and the Threads MCP plugin](plugin-installation.md)
+
 [Русский](../ru/shared-stdio.md) · [Configuration](configuration.md) · [T9 checks](../research/codex-desktop-shared-stdio.md)
 
-**Development build only.** The published v0.3.0 JAR uses an exclusive v1
-store. Keep that setup until an explicit transition is available. The private
-test ZIP and the development JAR both report 0.3.0. Identify the build by
-its [checksum](../research/codex-desktop-shared-stdio.md).
+**v0.4.0.** The standalone JAR uses an exclusive v1 store by default
+when token management is enabled. Shared mode requires v2. The plugin
+enables it automatically. Linux installation is unverified.
+
+**First install.** Only the [new private ZIP](plugin-installation.md#2-first-launch-of-the-private-zip)
+can create v2 from two private settings. T9 and the local launcher still require
+an existing store. Use only the new build for a record with `importedAt`
+until its first renewal.
 
 ## When to use it
 
@@ -41,13 +47,10 @@ THREADS_TOKEN_REFRESH_THRESHOLD_DAYS=7
 THREADS_TOKEN_REFRESH_CHECK_INTERVAL=PT6H
 ```
 
-**Private Desktop test.** The `threads-stdio-shared` ZIP starts its own JAR.
-It uses `~/.threads-mcp/token.json` and reads the owner from a separate
-`~/.threads-mcp/desktop-shared.properties` (0600). Its only entry is
-`desktop.shared-owner-id=42` with the actual numeric ID substituted locally.
-The manifest pins a seven-day window and six-hour interval. It does not load
-`.env`. Discovery can start renewal and change the file. Obtain approval for
-the account test before enabling the plugin. Follow the [two-session procedure](../research/codex-desktop-shared-stdio.md#desktop-acceptance).
+**Threads MCP.** On first installation, fill in [config.properties](plugin-installation.md#2-first-launch-of-the-private-zip).
+After import only `threads.user-id` remains. The plugin uses
+`~/.threads-mcp/token.json` and may start renewal during discovery.
+The earlier T9 build has a [separate procedure](../research/codex-desktop-shared-stdio.md#desktop-acceptance).
 
 ## Diagnose and recover
 

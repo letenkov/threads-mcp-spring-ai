@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.3.0 server](../releases/v0.3.0.md) uses Spring AI WebMVC with
+The [v0.4.0 server](../releases/v0.4.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -85,7 +85,7 @@ Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
 
-## Token lifecycle in v0.3.0
+## Token lifecycle in v0.4.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -126,16 +126,16 @@ remain internal and require exclusive access to both locks.
 
 ### Threads MCP desktop plugin for v0.4.0
 
-The [release plan](v0.4.0-plan.md) targets a local `threads-mcp` plugin.
+The [release](../releases/v0.4.0.md) includes a local `threads-mcp` plugin.
 The client starts the bundled JAR with Java 21 over STDIO. The plugin pins
 read-only mode and disables the bootstrap ping. The HTTP profile remains
-a separate deployment option. The development ZIP supports a first launch
+a separate deployment option. The ZIP supports a first launch
 without the pre-provisioned store used by T9.
 
 With `--threads.desktop-import=true`, Java reads the private
-`~/.threads-mcp/desktop-shared.properties` separately from Spring configuration.
-Only the numeric `desktop.shared-owner-id` enters the Spring arguments.
-A new installation also supplies `desktop.access-token`, a long-lived user token.
+`~/.threads-mcp/config.properties` separately from Spring configuration.
+Only the numeric `threads.user-id` enters the Spring arguments.
+A new installation also supplies `threads.access-token`, a long-lived user token.
 Discovery can start the owner check against Meta. The check confirms identity
 only. Token lifetime and permissions require separate verification.
 

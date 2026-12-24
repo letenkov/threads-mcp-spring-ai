@@ -2,13 +2,26 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.3.0](releases/v0.3.0.md)**
+**Current release · Текущая версия — [v0.4.0](releases/v0.4.0.md)**
 
 Future versions are proposals for review. Dates and scope are open. Each implementation needs separate approval.
 
 Будущие версии предложены для обсуждения. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.4.0](releases/v0.4.0.md) · Local Threads MCP plugin
+
+The [local ZIP](en/plugin-installation.md) runs six read tools in multiple
+Codex sessions without a tunnel. Install Java 21 separately. One process
+renews the shared token while the server is running.
+
+[Локальный ZIP](ru/plugin-installation.md) предоставляет шесть инструментов
+чтения в нескольких сеансах Codex без туннеля. Java 21 устанавливается отдельно.
+Продлением общего токена занимается один из запущенных процессов.
+
+[Verification report · Отчёт о проверках](development/v0.4.0-review.md) ·
+[Release plan · План выпуска](development/v0.4.0-plan.md)
 
 ### [v0.3.0](releases/v0.3.0.md) · Threads token management
 
@@ -44,20 +57,6 @@ The client must confirm the account, exact text and target before each write.
 
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
-
-## In development · В разработке
-
-### v0.4.0 · Threads MCP
-
-[Release plan · План выпуска](development/v0.4.0-plan.md) · [Architecture](development/architecture.md#threads-mcp-desktop-plugin-for-v040)
-
-| English | Русский |
-|---|---|
-| **Package.** One local `threads-mcp` ZIP bundles the Spring AI JAR and exposes six read tools over STDIO. Users install Java 21 separately. | **Пакет.** Один локальный ZIP `threads-mcp` содержит JAR Spring AI и предоставляет шесть инструментов чтения через STDIO. Пользователь устанавливает Java 21 отдельно. |
-| **First launch.** Verify the owner of a long-lived token, initialize private v2 storage and remove the bootstrap token from the settings file. One process handles renewal across sessions. | **Первый запуск.** Проверить владельца долгосрочного токена, создать приватное хранилище v2 и убрать исходный токен из настроек. Продлением для всех сеансов занимается один процесс. |
-| **Platforms.** macOS is the primary acceptance target. Verify Linux on a compatible local POSIX filesystem before claiming support. Native Windows shared storage is out of scope. | **Платформы.** Основная приёмка проходит на macOS. Поддержку Linux подтверждаем после проверки на совместимой локальной файловой системе POSIX. Нативное хранилище Windows вне объёма версии. |
-| **Compatibility.** Keep direct JAR use and Streamable HTTP available separately. Local installation requires no tunnel or HTTP service. | **Совместимость.** Сохранить отдельные способы запуска JAR и Streamable HTTP. Локальная установка обходится без туннеля и HTTP-сервиса. |
-| **Acceptance.** Verify import, restart, reads, renewal, update and recovery. CI validates the package and automatically attaches the versioned ZIP and SHA-256 to the approved stable GitHub Release. | **Приёмка.** Проверить импорт, перезапуск, чтение, продление, обновление и восстановление. CI проверяет пакет и автоматически прикрепляет ZIP с версией и SHA-256 к согласованному стабильному релизу GitHub. |
 
 ## Backlog · Идеи для исследования
 

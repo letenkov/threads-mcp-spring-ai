@@ -17,8 +17,8 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-For v0.3.0 on macOS, expect 147 Java tests, 10 Python tests and three smoke passes.
-Run `node --test scripts/test_tunnel_settings.mjs` for four additional tests and
+For v0.4.0 on macOS, expect 277 Java tests, 23 Python tests and three smoke passes.
+Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
 Inspect the fresh XML reports in `target/surefire-reports/` for failures, errors
@@ -171,7 +171,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The development build and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.4.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -251,15 +251,67 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.3.0 verification report](v0.3.0-review.md) for the released JAR,
+See the [v0.4.0 verification report](v0.4.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
-CI runs on pushes and pull requests with Java 21. It compares two clean builds
-byte for byte, checks root-level tracked environment filenames and packaged
-resources, then runs the Python and STDIO suites. These filename checks cannot
-detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
+Pushes and pull requests run the read-only verification job. It checks tracked
+environment filenames, runs the Python and Node.js suites, builds twice with
+Java 21 in separate directories and runs the STDIO smoke test. Both builds
+must produce identical JARs, ZIPs and SHA-256 files. CI checks the manifests
+against the [Agent Plugins 1.0.0 schemas](../../scripts/schemas/1.0.0/) and parses
+the skill metadata. Each schema's `$id` identifies its source. These checks
+cannot detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
+
+### Release assets
+
+A [published release event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+for a stable version runs verification again at the event commit. The tag must
+match `vX.Y.Z` and the project version. Only the dependent publication job has
+`contents: write`. It downloads the artifact by ID from that same run, checks
+the release ID and tag commit, and compares existing files before uploading
+anything. A tag push alone only runs verification.
+
+The job downloads all four [release assets](https://docs.github.com/en/rest/releases/assets)
+after upload and verifies the bytes and both checksums. If interrupted, rerun
+the workflow for the same published release. A conflict requires inspection.
+The job never deletes or replaces an asset. For a local simulation, run
+`python3 -m unittest discover -s scripts -p 'test_release_assets.py'`.
+This uses fixtures and requires neither GitHub credentials nor a test release.
 
 Live checks are separate. With explicit operator approval, [inspect the profile](../en/mcp-inspector.md)
-and compare the selected account and post with Threads. Never publish as part of CI.
+and compare the selected account and post with Threads. Never publish Threads posts as part of CI.
 A manual write requires separate approval for the exact text and target. Record
 what was actually verified and any untested platforms without exposing user data.
+
+## Private desktop package
+
+Run `./mvnw -Dtest=DesktopImportTest,SharedRenewalTest,RenewalStoreTest test`
+for isolated import, storage and renewal checks. Use synthetic values only.
+The test transport checks the fixed Meta owner endpoint and authorization
+header. The scheduler test advances a controlled clock across a restart
+and verifies the first refresh and transition to the regular schedule.
+
+After clean verification in a disposable checkout, run
+`python3 scripts/package_plugins.py` from its root. Keep the verified JAR as
+the reference. Maven Clean removes local archives. To repeat the checks
+offline, run the following commands from the same checkout.
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/package_plugins.py --verify target/desktop-import/threads-mcp-*.zip
+```
+
+Keep one ZIP in the directory. For a stable release, pass `--tag "$GITHUB_REF_NAME"`
+to both packaging and verification. The tag must match the project version
+in `pom.xml`. Verification compares the four entries with the local templates
+and JAR, then checks the digest and filename in the adjacent `.zip.sha256`.
+Use an independently built JAR from the same source revision. The private
+resource checks cover known paths and patterns, and do not audit third-party
+dependency contents. To repeat CI's [manifest and skill checks](../../scripts/check_manifest.py)
+locally, install `jsonschema==4.25.1` and `PyYAML==6.0.3` in a temporary virtual
+environment and run `python3 scripts/check_manifest.py target/desktop-import/*.zip`.
+
+See [first launch](../en/plugin-installation.md) before enabling the plugin.
+Use a separate OS account when testing a fresh install. Native Windows
+storage is unsupported. Do not mix builds while the initial generation
+has an `importedAt` field and unknown expiry.

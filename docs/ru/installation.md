@@ -1,13 +1,16 @@
 # Установка Threads MCP
 
-[Документация](../README.md) · [English](../en/installation.md) · v0.3.0
+[Документация](../README.md) · [English](../en/installation.md) · v0.4.0
 
 [Главная](../../README.ru.md) · [Быстрый старт](getting-started.md)
+
+[Установка на Windows, macOS и Linux · JAR и плагин Threads MCP](plugin-installation.md)
 
 ## Выберите способ запуска
 
 | Задача | Что потребуется |
 |---|---|
+| [Установить ZIP плагина](plugin-installation.md#2-первый-запуск-zip) | Java 21, Codex CLI, unzip и локальное хранилище POSIX. Проверено на macOS. Установка на Linux не проверена. Нативная Windows не поддерживается |
 | Подключить готовый клиент STDIO | Java 21 и JAR из релиза |
 | Проверить инструменты без AI-клиента | Дополнительно Node.js с npx для MCP Inspector |
 | Использовать приватный .env проекта | Дополнительно Python 3 и файлы проекта на macOS/Linux |
@@ -15,16 +18,25 @@
 
 ## Установите Java
 
-Установите [Temurin JDK 21](https://adoptium.net/temurin/releases/?version=21) для своей ОС и процессора.
-В новом терминале выполните `java -version`. В выводе должна быть версия 21.
-Если графический клиент видит другую Java, укажите в его настройках абсолютный путь к исполняемому файлу Java 21.
+**Установите Java 21 LTS.** Для готового JAR и ZIP достаточно
+[Eclipse Temurin JRE 21](https://adoptium.net/temurin/releases/?version=21&package=jre).
+Для сборки из исходников выберите [JDK 21](https://adoptium.net/temurin/releases/?version=21&package=jdk).
+Если JDK 21 уже установлен, дополнительно устанавливать JRE не нужно.
+Java в архив не входит.
+
+Выберите свою ОС и процессор (Apple Silicon — aarch64, Intel или AMD 64 бита — x64).
+Добавьте каталог `bin` Java 21 в PATH и полностью перезапустите клиент.
+В новом терминале выполните `java -version`. Первая строка должна содержать
+версию `21` или `21.0.x`. Проверьте путь командой `where.exe java` на Windows
+или `command -v java` на macOS и Linux. Если клиент не находит Java, проверьте
+его PATH. При прямом подключении JAR можно задать абсолютный путь к Java 21.
 
 ## Скачайте и проверьте файлы
 
 Сохраните оба файла одного релиза в отдельной папке. Оставьте исходные имена.
 
-- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.3.0/threads-mcp-spring-ai.jar)
-- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.3.0/threads-mcp-spring-ai.jar.sha256)
+- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.4.0/threads-mcp-spring-ai.jar)
+- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.4.0/threads-mcp-spring-ai.jar.sha256)
 
 Откройте терминал в этой папке. Выполните команду для своей системы.
 
@@ -45,7 +57,7 @@ sha256sum -c threads-mcp-spring-ai.jar.sha256
 хеш с первым значением из файла контрольной суммы без учёта регистра. Windows не проверялась.
 
 > [!IMPORTANT]
-> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0).
+> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.4.0).
 
 ## Подключите клиент
 
