@@ -148,6 +148,12 @@ public class ManagedFixture {
                 body = """
                         {"access_token":"%s","token_type":"bearer","expires_in":5183944}
                         """.formatted(NEW);
+            } else if (request.getMethod() == HttpMethod.GET && uri.getPath().equals("/debug_token")
+                    && (old || fresh) && uri.getQuery().equals("input_token=" + (old ? OLD : NEW))) {
+                body = """
+                        {"data":{"is_valid":true,"user_id":"42","expires_at":4102444800,"scopes":[
+                         "threads_basic","threads_content_publish","threads_read_replies","threads_manage_replies"]}}
+                        """;
             } else if (request.getMethod() == HttpMethod.GET && uri.getPath().equals("/v1.0/me") && (old || fresh)) {
                 if ("fields=id".equals(uri.getQuery())) {
                     if (probe != null) probe.record("verify", old ? 1 : 2);

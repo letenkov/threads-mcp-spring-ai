@@ -95,7 +95,8 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             return RenewalCoordinator.open(Path.of(settings.storagePath()), owner, policy, clock).tokens();
         }
 
-        public void startRenewal(ThreadsApiClient client) throws IOException {
+        public void startRenewal(ThreadsApiClient client, boolean desktop) throws IOException {
+            this.desktop = desktop;
             session.startRenewal(client);
         }
 
@@ -109,7 +110,10 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         private ThreadsApiClient client;
         private long generation;
         private TokenState candidate;
-        private FutureTask<Void> verification;
+        private boolean desktop;
+        // Keep disk equality separate from the verified per-generation view used by requests.
+        private TokenState verified;
+        private FutureTask<TokenState> verification;
         private enum Status { UNVERIFIED, VERIFIED, REJECTED }
         private Status status = Status.UNVERIFIED;
 
@@ -141,6 +145,7 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                 }
                 generation = snapshot.generation();
                 candidate = token;
+                verified = null;
                 verification = null;
                 status = Status.UNVERIFIED;
             } else if (!candidate.equals(token)) {
@@ -156,23 +161,21 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
 
         @Override public TokenState current() {
             for (int attempt = 0; attempt < 3; attempt++) {
-                FutureTask<Void> check;
+                FutureTask<TokenState> check;
                 synchronized (this) {
                     reload();
-                    if (status == Status.VERIFIED) return candidate;
+                    if (status == Status.VERIFIED) return verified;
                     if (verification == null) {
                         var token = candidate;
-                        verification = new FutureTask<>(() -> {
-                            client.verifyTokenOwner(token, owner);
-                            return null;
-                        });
+                        verification = new FutureTask<>(() -> verifyCandidate(token));
                     }
                     check = verification;
                 }
                 // Exactly one caller runs the check. Network I/O holds neither monitor.
                 check.run();
+                TokenState result;
                 try {
-                    check.get();
+                    result = check.get();
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     throw new Failure(UPSTREAM_ERROR);
@@ -192,12 +195,26 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                 synchronized (this) {
                     reload();
                     if (verification == check) {
+                        verified = result;
                         status = Status.VERIFIED;
-                        return candidate;
+                        return verified;
                     }
                 }
             }
             throw new Failure(NOT_AUTHORIZED);
+        }
+
+        TokenState verifyCandidate(TokenState token) {
+            client.verifyTokenOwner(token, owner);
+            return desktop ? client.inspectDesktopScopes(token, owner) : token;
+        }
+
+        boolean verifies(RenewalSnapshot state) {
+            var active = current();
+            synchronized (this) {
+                return generation == state.generation() && candidate.equals(state.token()) && verified == active
+                        && status == Status.VERIFIED;
+            }
         }
 
         // The writer already verified this candidate. Publish only after a confirmed atomic move.
@@ -207,12 +224,13 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             session.commit(pending, next);
             generation = next.generation();
             candidate = next.token();
+            verified = candidate;
             verification = null;
         }
 
         @Override public synchronized void authorizationRejected(TokenState snapshot) {
             // Each generation keeps the exact object that ThreadsApiClient used for the request.
-            if (snapshot == candidate) {
+            if (snapshot == verified) {
                 status = Status.REJECTED;
                 session.reject(generation);
             }

@@ -45,18 +45,37 @@ The [reply creation request](https://www.postman.com/meta/threads/request/342036
 addresses the selected reply itself.
 
 P4 tests a private projection on `GET /{threadId}` with
-`id,username,text,is_reply,root_post,replied_to`. Availability of all those
-fields together on a single object is **unverified**. Keep the public read
+`id,username,text,is_reply,root_post,replied_to`. The P5 read-only check
+confirmed this projection for one post and one direct reply. The post had
+`is_reply=false` and no relationship objects. The reply had both expected IDs. Keep the public read
 schemas unchanged. Require an explicit boolean and the exact requested ID.
 For a comment require both relationship IDs. Reject missing or contradictory
 context. The form quotes the target text separately from the outgoing text.
 Read the target again after confirmation and before the publish request.
 
-The fixture supplies four scopes from the [Threads collection](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api).
-Requiring all four is a conservative local policy for this experiment.
-Imported v2 tokens can have unknown scopes. The local flags cannot establish
-a Meta grant. Validate both the field set and the source of permission
-information before enabling live replies. See [P4 results](v0.5.0-plan.md#результаты-p4).
+### Desktop scope verification (unreleased)
+
+Only Desktop import mode uses Meta's [Threads token debugging request](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api?entity=request-34203612-e9a7f46e-e48c-4987-a203-22fb25a4b604).
+After the independent owner check, the client sends the same token as a Bearer
+credential and as the encoded `input_token` on `GET https://graph.threads.net/debug_token`.
+Never log the URL, headers or response. No app secret is needed for the
+[account tested in P5](v0.5.0-plan.md#результаты-p5). The earlier
+`GET /v1.0/me/permissions` error did not establish the permissions.
+
+- Require HTTP 200, a valid token, matching user ID, future Unix expiry and
+  an array of scope names. Retain only the four grants used by Desktop.
+- Import and automatic renewal store the result with the new token. Each
+  Desktop process also checks a generation loaded from disk on first use,
+  even if it already has scopes. This also covers existing v2 stores.
+  The process caches that result in memory without rewriting the generation.
+- A failed diagnostic leaves grants unknown. Reads can still use the
+  independently verified token. Restart the process to check again.
+  The next generation gets a separate check. This is not a continuous
+  check for revocations. Meta can still reject individual requests.
+- Desktop posts require `threads_basic` and `threads_content_publish`.
+  Replies also require `threads_read_replies` and `threads_manage_replies`
+  under the local policy. Missing grants stop the fixture before confirmation.
+  Production Desktop writes remain disabled.
 
 ## Server-side credentials in v0.3.0
 

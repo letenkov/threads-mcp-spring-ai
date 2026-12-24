@@ -60,10 +60,19 @@ class DesktopImportTest {
         DesktopImport.initialize(file, "42", POLICY, CLOCK, client);
     }
 
+    private void expectScopes() {
+        mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
+                .andExpect(header("Authorization", "Bearer synthetic-store-token"))
+                .andRespond(withSuccess("""
+                        {"data":{"is_valid":true,"user_id":"42","expires_at":1900000000,"scopes":["threads_basic"]}}
+                        """, MediaType.APPLICATION_JSON));
+    }
+
     private void expect(String owner) {
         mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
                 .andExpect(header("Authorization", "Bearer synthetic-store-token"))
                 .andRespond(withSuccess("{\"id\":\"" + owner + "\"}", MediaType.APPLICATION_JSON));
+        if (owner.equals("42")) expectScopes();
     }
 
     @ParameterizedTest
@@ -137,6 +146,19 @@ class DesktopImportTest {
         assertFalse(permissions.allows(REPLY));
     }
 
+    @Test void failedInspectionStillImportsAnOwnerVerifiedReader() throws Exception {
+        mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
+                .andRespond(withSuccess("""
+                        {"id":"42"}
+                        """, MediaType.APPLICATION_JSON));
+        mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
+        run();
+        assertNull(new RenewalReader(file, "42", POLICY).load().token().scopes());
+        assertEquals(OWNER, Files.readString(config));
+        mock.verify();
+    }
+
     @Test void firstStartAndRestart() throws Exception {
         expect("42");
         run();
@@ -153,6 +175,7 @@ class DesktopImportTest {
             assertEquals(CLOCK.instant(), state.importedAt());
             assertEquals(1, state.generation());
             assertNull(state.token().expiresAt());
+            assertEquals(java.util.Set.of("threads_basic"), state.token().scopes());
             assertEquals("synthetic-store-token", state.token().accessToken());
         }
         mock.verify();
@@ -203,6 +226,7 @@ class DesktopImportTest {
             Files.writeString(config, OWNER);
             return withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON).createResponse(request);
         });
+        expectScopes();
         assertThrows(IOException.class, this::run);
         assertFalse(Files.exists(file));
         assertEquals(OWNER, Files.readString(config));
@@ -221,6 +245,7 @@ class DesktopImportTest {
             }
             return withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON).createResponse(request);
         });
+        expectScopes();
         try (var pool = Executors.newSingleThreadExecutor()) {
             var first = pool.submit(() -> { run(); return true; });
             try {

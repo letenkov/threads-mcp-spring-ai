@@ -64,6 +64,67 @@ class TokenRequestTest {
         }
     }
 
+    private ResponseActions expectDebug() {
+        return mock.expect(requestTo(GRAPH + "debug_token?input_token=fixture%2B%2F%3D%26%3F"))
+                .andExpect(method(HttpMethod.GET)).andExpect(header("Authorization", "Bearer " + SOURCE));
+    }
+
+    @Test void desktopChecksOnlyTheExpectedOwnerAndReplacesGrants(CapturedOutput output) {
+        expectDebug().andRespond(withSuccess("""
+                {"data":{"is_valid":true,"user_id":42,"expires_at":1900000000,
+                "scopes":["threads_content_publish","threads_read_replies"]}}
+                """, MediaType.APPLICATION_JSON));
+        assertThrows(Failure.class, () -> api.inspectDesktopScopes(current, "43"));
+        var result = api.inspectDesktopScopes(current, "42");
+        assertEquals(Set.of("threads_content_publish", "threads_read_replies"), result.scopes());
+        assertEquals(current.expiresAt(), result.expiresAt());
+        assertEquals(current.accessToken(), result.accessToken());
+        checkRedaction(output.getAll() + result);
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "false,42,1900000000", "true,43,1900000000", "true,42,1", "true,42,null",
+            "true,42,1.9", "true,42,999999999999999999999", "true,null,1900000000"
+    })
+    void invalidMetadataClearsGrants(String values) {
+        var fields = values.split(",");
+        expectDebug().andRespond(withSuccess("""
+                {"data":{"is_valid":%s,"user_id":%s,"expires_at":%s,"scopes":["threads_content_publish"]}}
+                """.formatted((Object[]) fields), MediaType.APPLICATION_JSON));
+        assertNull(api.inspectDesktopScopes(current, "42").scopes());
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "{}", "true", "[1]", "[null]", "[\"threads_basic\",\"bad scope\"]"})
+    void malformedGrantsAreUnknown(String scopes) {
+        expectDebug().andRespond(withSuccess("""
+                {"data":{"is_valid":true,"user_id":42,"expires_at":1900000000,"scopes":%s}}
+                """.formatted(scopes), MediaType.APPLICATION_JSON));
+        assertNull(api.inspectDesktopScopes(current, "42").scopes());
+        mock.verify();
+    }
+
+    @Test void conflictingValidityCannotGrantAccess() {
+        expectDebug().andRespond(withSuccess("""
+                {"data":{"is_valid":false,"is_valid":true,"user_id":42,"expires_at":1900000000,
+                 "scopes":["threads_basic","threads_content_publish"]}}
+                """, MediaType.APPLICATION_JSON));
+        assertNull(api.inspectDesktopScopes(current, "42").scopes());
+        mock.verify();
+    }
+
+    @Test void diagnosticsFailClosedWithoutCredentialsInOutput(CapturedOutput output) {
+        expectDebug().andRespond(withException(new HttpTimeoutException(SOURCE)));
+        expectDebug().andRespond(withStatus(HttpStatus.FOUND).header("Location", "https://example.invalid"));
+        expectDebug().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).body(SOURCE));
+        for (int i = 0; i < 3; i++) assertNull(api.inspectDesktopScopes(current, "42").scopes());
+        checkRedaction(output.getAll());
+        mock.verify();
+    }
+
     @Test void exchangeAndRefreshAtMinimumAge(CapturedOutput output) {
         expectGet(EXCHANGE).andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
         expectGet(REFRESH).andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));

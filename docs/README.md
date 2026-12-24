@@ -40,7 +40,7 @@
 - [План реализации ADR 003 и критерии приёмки](development/adr-003-implementation-plan.md)
 - [Ввод секретов в ChatGPT Desktop · проверка настроек локального плагина](research/chatgpt-desktop-plugin-credentials.md)
 - [План и журнал v0.4.0](development/v0.4.0-plan.md)
-- [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и результаты P1–P4](development/v0.5.0-plan.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
+- [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и приёмка P5](development/v0.5.0-plan.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
 - Shared STDIO · [English guide](en/shared-stdio.md) · [Инструкция](ru/shared-stdio.md) · [T9 verification](research/codex-desktop-shared-stdio.md)
 - [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 

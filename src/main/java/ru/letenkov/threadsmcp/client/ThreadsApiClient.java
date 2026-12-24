@@ -38,6 +38,12 @@ public final class ThreadsApiClient {
     private static final String GRAPH = "https://graph.threads.net";
     private static final String POST_FIELDS = "id,text,timestamp,permalink,media_type,has_replies";
     private static final JsonMapper JSON = JsonMapper.shared();
+    private static final JsonMapper DIAGNOSTIC_JSON = JsonMapper.builder()
+            .enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+    private static final Set<String> POST_SCOPES = Set.of("threads_basic", "threads_content_publish");
+    private static final Set<String> REPLY_SCOPES = Set.of("threads_basic", "threads_content_publish",
+            "threads_manage_replies", "threads_read_replies");
     private final ThreadsProperties config;
     private final RestClient http;
     private final Clock clock;
@@ -62,6 +68,9 @@ public final class ThreadsApiClient {
     public ThreadsApiClient forDesktopWrite(Runnable check) {
         if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
         var original = tokens.current();
+        if (original.scopes() == null || !original.scopes().containsAll(POST_SCOPES)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
         return new ThreadsApiClient(config, http, clock, new ThreadsTokenProvider() {
             @Override public TokenState current() {
                 if (tokens.current() != original) throw new Failure(NOT_AUTHORIZED);
@@ -180,6 +189,49 @@ public final class ThreadsApiClient {
         if (!config.expectedUserId().equals(required(body, "id"))) throw new Failure(PERMISSION_DENIED);
     }
 
+    /** Diagnostic failure removes write grants without invalidating an independently verified reader. */
+    public TokenState inspectDesktopScopes(TokenState token, String owner) {
+        if (config.expectedUserId().isEmpty() || !config.expectedUserId().equals(owner)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
+        checkSource(token, TokenState.Kind.LONG);
+        Set<String> scopes;
+        try {
+            var uri = UriComponentsBuilder.fromUriString(GRAPH).path("/debug_token")
+                    .queryParam("input_token", "{token}").encode().buildAndExpand(token.accessToken()).toUri();
+            scopes = http.get().uri(uri).headers(h -> h.setBearerAuth(token.accessToken()))
+                    .exchange((request, response) -> {
+                        if (response.getStatusCode().value() != 200) return null;
+                        var body = DIAGNOSTIC_JSON.readTree(response.getBody());
+                        if (body == null || body.has("error")) return null;
+                        return desktopScopes(body.path("data"), owner);
+                    });
+        } catch (RuntimeException unavailable) {
+            // Never propagate URI, response, or transport diagnostics containing the credential.
+            scopes = null;
+        }
+        return new TokenState(token.accessToken(), token.kind(), token.issuedAt(), token.expiresAt(),
+                token.lastRefreshedAt(), scopes);
+    }
+
+    private Set<String> desktopScopes(JsonNode data, String owner) {
+        var valid = data.path("is_valid");
+        var expiry = data.path("expires_at");
+        var user = data.path("user_id");
+        var grants = data.path("scopes");
+        if (data.has("error") || !valid.isBoolean() || !valid.asBoolean()
+                || !(user.isString() || user.isIntegralNumber()) || !owner.equals(user.asString())
+                || !expiry.isIntegralNumber() || !expiry.canConvertToLong()
+                || !Instant.ofEpochSecond(expiry.asLong()).isAfter(clock.instant())
+                || !grants.isArray()) return null;
+        var result = new HashSet<String>();
+        for (var grant : grants) {
+            if (!grant.isString() || !grant.asString().matches("[a-z][a-z0-9_]{0,127}")) return null;
+            if (REPLY_SCOPES.contains(grant.asString())) result.add(grant.asString());
+        }
+        return result;
+    }
+
     public Profile profile() {
         var node = get(path("me").queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build().toUri());
@@ -200,8 +252,7 @@ public final class ThreadsApiClient {
     public ReplyTarget replyTarget(String id) {
         validatedId(id);
         var scopes = tokens.current().scopes();
-        if (scopes == null || !scopes.containsAll(Set.of("threads_basic", "threads_content_publish",
-                "threads_manage_replies", "threads_read_replies"))) throw new Failure(PERMISSION_DENIED);
+        if (scopes == null || !scopes.containsAll(REPLY_SCOPES)) throw new Failure(PERMISSION_DENIED);
         var node = get(path(id).queryParam("fields", "id,username,text,is_reply,root_post,replied_to").build().toUri());
         String username = field(node, "username");
         String text = field(node, "text");

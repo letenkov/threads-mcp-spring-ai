@@ -4,6 +4,7 @@
 
 ### Added
 
+- Desktop now [checks token permissions](docs/development/threads-api.md#desktop-scope-verification-unreleased) at import, renewal and first use of a stored generation. If the check fails, reads can continue and Desktop publishing stays blocked.
 - Added opt-in Desktop tool discovery through `threads.publish-enabled` and `threads.reply-enabled` in the private configuration file. Both default to false. Replies require posts. The packaged plugin still blocks Desktop writes even when both tools are visible.
 - Added a private publication journal and an interactive `--reconcile-publication` command for unresolved local operations. The command cannot send posts.
 
@@ -14,7 +15,10 @@
 
 ### Tests
 
-- Verified [Desktop replies on fixtures](docs/development/v0.5.0-plan.md#результаты-p4) with exact target IDs, context checks before both requests and duplicate protection per target. Live target fields and token permissions still need verification.
+- Verified all four Desktop grants during an isolated import with a live token. The local ZIP exposed six read tools before and after restart. No token renewal or publication was requested.
+- Added an isolated [Desktop acceptance plugin](experiments/desktop-acceptance/README.md) with synthetic data and a mock HTTP transport. The [manual Desktop checks](docs/development/v0.5.0-plan.md#ручные-проверки-в-chatgpt-desktop) returned the expected codes, including separate decisions in two chats.
+- Observed that Desktop listed only the manually configured server when it shared a name with the test plugin's MCP server. Check the registration source before calling a tool.
+- Verified [Desktop replies on fixtures](docs/development/v0.5.0-plan.md#результаты-p4) with exact target IDs, context checks before both requests and duplicate protection per target. The [P5 read-only check](docs/development/v0.5.0-plan.md#результаты-p5) confirmed the fields for one post and one direct reply. No live writes were attempted.
 - Exercised form confirmation, duplicate prevention across processes, token changes, interrupted writes and recovery with a simulated Threads API. See [P3 results](docs/development/v0.5.0-plan.md#результаты-p3).
 - Added an isolated [MCP confirmation probe](experiments/elicitation/README.md) for local Codex sessions. It uses fixed examples and cannot publish to Threads.
 - Tested unanswered forms, disconnected clients, persistent tool approval settings and conflicting MCP registrations in temporary profiles.

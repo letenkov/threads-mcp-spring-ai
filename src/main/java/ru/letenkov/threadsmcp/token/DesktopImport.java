@@ -161,6 +161,7 @@ public final class DesktopImport {
             lock.checkExclusive();
             var token = new TokenState(input.token, TokenState.Kind.LONG, null, null, null, null);
             client.verifyTokenOwner(token, owner);
+            token = client.inspectDesktopScopes(token, owner);
             var first = new RenewalSnapshot(token, 1, policy, RenewalSnapshot.Phase.READY,
                     null, 0, clock.instant());
             Files.createFile(writer, TokenFile.privateMode());

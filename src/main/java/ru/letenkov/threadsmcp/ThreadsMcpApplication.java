@@ -114,8 +114,9 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "true")
-    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client) {
-        return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client);
+    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client,
+                                   Optional<DesktopImport.Permissions> desktop) {
+        return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client, desktop.isPresent());
     }
 
     public static void main(String[] args) {

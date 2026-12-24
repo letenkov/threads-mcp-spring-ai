@@ -64,7 +64,8 @@ class DesktopPublishingTest {
 
 
     private TokenState token() {
-        return new TokenState("fixture-secret", TokenState.Kind.LONG, null, null, null, null);
+        return new TokenState("fixture-secret", TokenState.Kind.LONG, null, null, null,
+                Set.of("threads_basic", "threads_content_publish"));
     }
 
     @BeforeEach void setup(@TempDir Path temp) throws Exception {
@@ -133,6 +134,19 @@ class DesktopPublishingTest {
         var failure = assertThrows(Failure.class, () -> service.reply("73", TEXT, (u, target, t) -> fail()));
         assertEquals(PERMISSION_DENIED, failure.problem.code());
         assertEquals(0, targetReads);
+        assertTrue(posts.isEmpty());
+    }
+
+    @Test void postsRequireVerifiedPublishScopeBeforeConfirmation() throws Exception {
+        var service = service(NOW);
+        for (String missing : List.of("none", "threads_basic", "threads_content_publish")) {
+            var scopes = new HashSet<>(SCOPES);
+            scopes.remove(missing);
+            token = new TokenState("fixture-secret", TokenState.Kind.LONG, null, null, null,
+                    missing.equals("none") ? null : scopes);
+            assertEquals(PERMISSION_DENIED, assertThrows(Failure.class,
+                    () -> service.create(TEXT, (u, target, t) -> fail())).problem.code());
+        }
         assertTrue(posts.isEmpty());
     }
 

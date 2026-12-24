@@ -69,6 +69,8 @@ class SharedRenewalTest {
     private ResponseCreator refresh = SUCCESS;
     private ResponseCreator candidate = json("{\"id\":\"42\"}");
     private ResponseCreator source = json("{\"id\":\"42\"}");
+    private ResponseCreator inspection;
+    private final AtomicInteger inspections = new AtomicInteger();
     private Instant deadline;
     private Runnable scheduled;
 
@@ -106,6 +108,14 @@ class SharedRenewalTest {
                 assertTrue(uri.getQuery().equals("grant_type=th_refresh_token&access_token=" + OLD));
                 return refresh.createResponse(request);
             }
+            if (uri.getPath().equals("/debug_token")) {
+                assertNotNull(inspection, "Only Desktop should inspect grants");
+                inspections.incrementAndGet();
+                var expected = uri.getQuery().equals("input_token=" + OLD) ? OLD : NEXT;
+                assertEquals("input_token=" + expected, uri.getQuery());
+                assertEquals("Bearer " + expected, request.getHeaders().getFirst("Authorization"));
+                return inspection.createResponse(request);
+            }
             assertEquals("/v1.0/me", uri.getPath());
             if (!"fields=id".equals(uri.getQuery())) return DENIED.createResponse(request);
             verifications.incrementAndGet();
@@ -115,6 +125,56 @@ class SharedRenewalTest {
             return candidate.createResponse(request);
         });
         client = ManagedFixture.sharedClient("42", clock, session.tokens(), builder.build());
+    }
+
+    private static final String GRANTED = """
+            {"data":{"user_id":"42","is_valid":true,"expires_at":1900000000,
+            "scopes":["threads_basic","threads_content_publish"]}}
+            """;
+
+    @Test void desktopChecksExistingGenerationInMemoryOnly() throws Exception {
+        var old = reader.load();
+        var token = old.token();
+        var unknown = new TokenState(OLD, token.kind(), token.issuedAt(), token.expiresAt(), null, null);
+        Files.write(file, RenewalReader.encode("42", new RenewalSnapshot(unknown, 1, POLICY, READY, null, 0)));
+        var before = Files.readAllBytes(file);
+        try (var writer = new RenewalCoordinatorTest.Child(file)) {
+            assertEquals("READY", writer.receive());
+            writer.send("START");
+            assertEquals(RenewalCoordinator.Role.WRITER, writer.role());
+            open(FileTokenStore.ATOMIC);
+            inspection = json(GRANTED);
+            session.tokens().startRenewal(client, true);
+            var active = session.tokens().current();
+            assertTrue(active.scopes().contains("threads_content_publish"));
+            assertSame(active, session.tokens().current());
+            assertEquals(1, inspections.get());
+            assertArrayEquals(before, Files.readAllBytes(file));
+            session.tokens().authorizationRejected(active);
+            assertThrows(Failure.class, () -> session.tokens().current());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void desktopRechecksReplacementAndNeverCarriesOldGrants(boolean unavailable) throws Exception {
+        open(FileTokenStore.ATOMIC);
+        inspection = request -> {
+            if (request.getURI().getQuery().equals("input_token=" + OLD)) return json(GRANTED).createResponse(request);
+            if (unavailable) throw new HttpTimeoutException("fixture");
+            return json("""
+                    {"data":{"user_id":42,"is_valid":true,"expires_at":1900000000,"scopes":["threads_basic"]}}
+                    """).createResponse(request);
+        };
+        session.tokens().startRenewal(client, true);
+        await().atMost(Duration.ofSeconds(5)).until(() -> reader.load().generation() == 2);
+        var active = session.tokens().current();
+        assertEquals(NEXT, active.accessToken());
+        assertEquals(unavailable ? null : java.util.Set.of("threads_basic"), active.scopes());
+        assertEquals(active, reader.load().token());
+        assertThrows(Failure.class, () -> client.forDesktopWrite(() -> {}));
+        assertEquals(2, inspections.get());
+        assertEquals(1, refreshes.get());
     }
 
     private void start(FileTokenStore.Replace replace) throws IOException {

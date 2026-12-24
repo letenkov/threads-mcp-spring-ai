@@ -219,6 +219,12 @@ cannot read the initial record containing `importedAt` until the first refresh.
 
 ## 3. Verify access
 
+For the Desktop ZIP, open **Settings → MCP servers** before calling a tool.
+Check that `threads-mcp` appears under **From plugins**. A manual entry with
+the same name under **Servers** can hide the plugin server. If you find a
+conflict, rename the manual entry or remove it if no longer needed. Restart
+Desktop and check the source again.
+
 Open a [new local session](https://learn.chatgpt.com/docs/plugins) using
 **This computer** or run `codex` in a terminal. If you authorize one Meta
 request, send the prompt below. For the ZIP replace `threads` with

@@ -112,6 +112,22 @@ provider never replays the profile request or falls back to bootstrap settings.
 These tests exercise the internal provider directly. For Spring integration, see
 [shared STDIO](#shared-stdio).
 
+### Desktop token permissions
+
+Use synthetic tokens and Spring's mock HTTP transport for the
+[Desktop grant checks](threads-api.md#desktop-scope-verification-unreleased).
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=TokenRequestTest,DesktopImportTest,SharedRenewalTest,DesktopPublishingTest,DesktopPostTest test
+```
+
+Check that the imported snapshot contains the verified grants and an existing
+store stays byte-for-byte unchanged on read. A new token must lose any missing
+grant, even after a timeout. Test an unexpected owner, expiry, malformed data,
+conflicting fields, redirects and rate limits. Require zero publication requests
+and no confirmation prompt for missing permissions. The packaged Desktop server
+still returns `WRITE_DISABLED` even with the local tool flags enabled.
+
 ### Writer renewal recovery
 
 ```bash
