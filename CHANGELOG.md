@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Documentation
+
+- Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md) and [v0.5.0 implementation plan](docs/development/v0.5.0-plan.md). The released plugin remains read-only.
+
+### Tests
+
+- Added an isolated [MCP confirmation probe](experiments/elicitation/README.md) for local Codex sessions. It uses fixed examples and cannot publish to Threads.
+- Tested unanswered forms, disconnected clients, persistent tool approval settings and conflicting MCP registrations in temporary profiles.
+
 ## 0.4.0 — 2026-12-24
 
 [Release notes](docs/releases/v0.4.0.md) · [Verification report](docs/development/v0.4.0-review.md)
