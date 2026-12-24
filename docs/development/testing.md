@@ -177,8 +177,8 @@ files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
 The server rejects manual credentials, short-token exchange, writes, diagnostic
 ping and the HTTP profile. The tunnel launcher also rejects shared settings.
-Startup never converts a v1 file. Use the synthetic test setup until live
-acceptance. The released v0.3.0 server has no shared mode.
+Startup never converts a v1 file. Use the synthetic setup for regression tests.
+The released v0.3.0 server has no shared mode.
 
 [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java)
 starts Spring in child JVMs with a mock upstream. The writer renews once, saves

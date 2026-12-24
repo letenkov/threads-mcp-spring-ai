@@ -2,9 +2,9 @@
 
 24 December 2026 · [Plan](../development/adr-003-implementation-plan.md) · [English](../en/shared-stdio.md) · [Русский](../ru/shared-stdio.md)
 
-**Local package checks passed. Desktop acceptance is pending.** No live
-account, installed plugin or operational store was used. This report covers
-the development build from T8 and the separate private test package.
+**Local package checks and two-session Codex acceptance passed on macOS.**
+The synthetic checks used an isolated store. The owner separately authorized
+the migration and the live reads through the locally installed plugin.
 
 ## Identify the local artifacts
 
@@ -83,9 +83,23 @@ unzip -p threads-stdio-shared-0.3.0.zip server/threads-mcp-spring-ai.jar | shasu
    transfer separately. If the first JVM remains alive or ownership cannot be
    established, leave handoff unverified. Record no raw logs, PIDs or identifiers.
 
+### Observed Desktop results
+
+The approved migration checked the owner with Meta and preserved the token
+and its metadata. The store entered v2 at generation 1 in `READY`. The
+previous managed process was stopped. A separate owner setting was created
+with mode 0600. The installed files matched the extracted ZIP.
+
+The test used the local Codex marketplace and Codex session controls.
+It did not exercise the graphical ZIP importer. The tool records identified
+`threads-stdio-shared` and empty arguments for all three profile calls.
+The host started both JVMs. No other Threads connection handled a call.
+
 | Desktop evidence | Status |
 |---|---|
-| Two authenticated reads through the selected plugin | Pending |
-| Distinct JVMs and writer exit on chat closure | Pending |
-| Lock transfer and another successful read in the surviving session | Pending |
+| Initial reads | Both sessions reported six tools and a successful profile call. |
+| Writer exit | Two distinct JVMs used the installed JAR. Archiving session A terminated its JVM. |
+| Handoff | A read-only `F_GETLK` query identified A as writer before archival and B as writer at the check seven seconds later. |
+| Continuity | Session B read the profile again with its original JVM and retained the lock. |
+| Cleanup | Both locks were free after archiving B. The store stayed in `READY` at generation 1. |
 | Regular ChatGPT access and actual token renewal | Outside this test |

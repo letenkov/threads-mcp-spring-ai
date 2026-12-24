@@ -4,7 +4,7 @@
 
 ### Documentation
 
-- Documented shared STDIO setup, recovery and rollback in [English](docs/en/shared-stdio.md) and [Russian](docs/ru/shared-stdio.md). The [private package report](docs/research/codex-desktop-shared-stdio.md) separates local checks from pending Desktop acceptance.
+- Documented shared STDIO setup, recovery and rollback in [English](docs/en/shared-stdio.md) and [Russian](docs/ru/shared-stdio.md). The [private package report](docs/research/codex-desktop-shared-stdio.md) records two local Codex sessions and a verified writer handoff.
 
 ### Added
 
