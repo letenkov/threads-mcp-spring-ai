@@ -14,6 +14,7 @@
 
 ### Tests
 
+- Verified [Desktop replies on fixtures](docs/development/v0.5.0-plan.md#результаты-p4) with exact target IDs, context checks before both requests and duplicate protection per target. Live target fields and token permissions still need verification.
 - Exercised form confirmation, duplicate prevention across processes, token changes, interrupted writes and recovery with a simulated Threads API. See [P3 results](docs/development/v0.5.0-plan.md#результаты-p3).
 - Added an isolated [MCP confirmation probe](experiments/elicitation/README.md) for local Codex sessions. It uses fixed examples and cannot publish to Threads.
 - Tested unanswered forms, disconnected clients, persistent tool approval settings and conflicting MCP registrations in temporary profiles.

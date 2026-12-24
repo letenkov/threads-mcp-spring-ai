@@ -59,9 +59,15 @@ public final class PublishJournal {
     private record Data(int version, List<Entry> operations) {}
 
     public static String fingerprint(String owner, String text) {
+        return fingerprint(owner, null, text);
+    }
+
+    public static String fingerprint(String owner, String targetId, String text) {
         try {
             var hash = MessageDigest.getInstance("SHA-256");
-            for (String value : List.of("1", owner, "post", "", text)) {
+            // Keep the P3 post encoding stable across upgrades. Reply identity uses the direct target.
+            String action = targetId == null ? "post" : "reply";
+            for (String value : List.of("1", owner, action, targetId == null ? "" : targetId, text)) {
                 byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
                 hash.update(ByteBuffer.allocate(4).putInt(bytes.length).array());
                 hash.update(bytes);

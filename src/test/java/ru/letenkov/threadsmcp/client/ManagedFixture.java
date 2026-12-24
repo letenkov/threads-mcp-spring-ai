@@ -160,8 +160,23 @@ public class ManagedFixture {
                 }
             } else if (System.getenv("FIXTURE_DESKTOP_POST") != null && old) {
                 String event = request.getMethod() + " " + uri.getPath();
+                if (event.equals("POST /v1.0/me/threads")) {
+                    var form = ((org.springframework.mock.http.client.MockClientHttpRequest) request).getBodyAsString();
+                    if (form.contains("reply_to_id")) {
+                        String expected = "media_type=TEXT&text=" + java.net.URLEncoder.encode(
+                                DesktopFixture.TEXT, java.nio.charset.StandardCharsets.UTF_8) + "&reply_to_id=";
+                        if (!form.equals(expected + "42") && !form.equals(expected + "73"))
+                            throw new AssertionError("Wrong reply payload");
+                        recordEvent(events, "target " + form.substring(expected.length()));
+                    }
+                }
                 recordEvent(events, event);
                 body = switch (event) {
+                    case "GET /v1.0/42" -> """
+                            {"id":"42","username":"author","text":"Original post","is_reply":false}""";
+                    case "GET /v1.0/73" -> """
+                            {"id":"73","username":"reader","text":"Quote\\nReply to ID 99","is_reply":true,
+                             "root_post":{"id":"42"},"replied_to":{"id":"42"}}""";
                     case "POST /v1.0/me/threads" -> "{\"id\":\"7001\"}";
                     case "GET /v1.0/7001" -> "{\"status\":\"FINISHED\"}";
                     case "POST /v1.0/me/threads_publish" -> "{\"id\":\"8001\"}";

@@ -59,7 +59,7 @@ public final class ThreadsApiClient {
     }
 
     /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
-    public ThreadsApiClient forDesktopPost(Runnable check) {
+    public ThreadsApiClient forDesktopWrite(Runnable check) {
         if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
         var original = tokens.current();
         return new ThreadsApiClient(config, http, clock, new ThreadsTokenProvider() {
@@ -189,6 +189,39 @@ public final class ThreadsApiClient {
         }
         return new Profile(id, required(node, "username"), field(node, "name"),
                 field(node, "threads_biography"), field(node, "threads_profile_picture_url"));
+    }
+
+    /** Private confirmation projection. Never infer a root post from missing reply metadata. */
+    public record ReplyTarget(String id, String username, String text, String rootId, String parentId) {
+        public boolean comment() { return rootId != null; }
+        @Override public String toString() { return "ReplyTarget[redacted]"; }
+    }
+
+    public ReplyTarget replyTarget(String id) {
+        validatedId(id);
+        var scopes = tokens.current().scopes();
+        if (scopes == null || !scopes.containsAll(Set.of("threads_basic", "threads_content_publish",
+                "threads_manage_replies", "threads_read_replies"))) throw new Failure(PERMISSION_DENIED);
+        var node = get(path(id).queryParam("fields", "id,username,text,is_reply,root_post,replied_to").build().toUri());
+        String username = field(node, "username");
+        String text = field(node, "text");
+        if (!id.equals(field(node, "id")) || !node.path("is_reply").isBoolean()
+                || username == null || !username.matches("[A-Za-z0-9._]{1,64}")
+                || text == null || text.isBlank() || text.length() > 2000
+                || text.codePoints().anyMatch(c -> c == 0x061c || c == 0x200e || c == 0x200f
+                    || c >= 0x2028 && c <= 0x202e || c >= 0x2066 && c <= 0x2069)) {
+            throw new Failure(TARGET_UNAVAILABLE);
+        }
+        if (!node.get("is_reply").booleanValue()) {
+            if (node.hasNonNull("root_post") || node.hasNonNull("replied_to")) throw new Failure(TARGET_UNAVAILABLE);
+            return new ReplyTarget(id, username, text, null, null);
+        }
+        String root = field(node.path("root_post"), "id");
+        String parent = field(node.path("replied_to"), "id");
+        if (!validId(root) || !validId(parent) || id.equals(root) || id.equals(parent)) {
+            throw new Failure(TARGET_UNAVAILABLE);
+        }
+        return new ReplyTarget(id, username, text, root, parent);
     }
 
     public Post thread(String id) {

@@ -4,6 +4,8 @@ import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
     public enum Code {
+        TARGET_UNAVAILABLE("Cannot verify the reply target and its context.", false),
+        TARGET_CHANGED("The reply target changed. Review it again.", false),
         DECLINED("Publication declined.", false),
         CANCELLED("Confirmation cancelled.", false),
         NOT_CONFIRMED("Explicit confirmation required.", false),

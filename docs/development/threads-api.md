@@ -36,6 +36,28 @@ check the profile. The status lookup and publish step do not independently repea
 - A failed POST can have an unknown outcome, including a transport timeout or an unusable success response. The publishing service disables retries for mapped failures and preserves a known container ID. Never infer success from the container ID.
 - Use [synthetic fixtures](../../src/test/resources/fixtures) in tests. Never copy a live response, real access token or paging link into fixtures.
 
+## Desktop reply target in P4 · fixtures only
+
+The [post detail request](https://www.postman.com/meta/threads/request/34203612-416ad6d2-214e-415a-bfe4-98c959fe25ad)
+uses a numeric media ID. Meta's [reply examples](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api?entity=request-34203612-74fb48b1-ad1a-480e-b200-4dcdb8126a2f)
+show an author, a reply flag, the root post and the immediate parent.
+The [reply creation request](https://www.postman.com/meta/threads/request/34203612-7abb4419-a216-4e06-8027-f9f4fcf8bee9)
+addresses the selected reply itself.
+
+P4 tests a private projection on `GET /{threadId}` with
+`id,username,text,is_reply,root_post,replied_to`. Availability of all those
+fields together on a single object is **unverified**. Keep the public read
+schemas unchanged. Require an explicit boolean and the exact requested ID.
+For a comment require both relationship IDs. Reject missing or contradictory
+context. The form quotes the target text separately from the outgoing text.
+Read the target again after confirmation and before the publish request.
+
+The fixture supplies four scopes from the [Threads collection](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api).
+Requiring all four is a conservative local policy for this experiment.
+Imported v2 tokens can have unknown scopes. The local flags cannot establish
+a Meta grant. Validate both the field set and the source of permission
+information before enabling live replies. See [P4 results](v0.5.0-plan.md#результаты-p4).
+
 ## Server-side credentials in v0.3.0
 
 These operations use the fixed HTTPS host `graph.threads.net`. They are internal

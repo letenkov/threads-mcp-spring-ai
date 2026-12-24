@@ -20,6 +20,7 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
+import static ru.letenkov.threadsmcp.service.DesktopFixture.TEXT;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @Timeout(45)
 class DesktopPostTest {
     private static final JsonMapper JSON = JsonMapper.shared();
-    private static final String TEXT = "private-marker 👋\n**literal**";
     private Path home;
     private Path dir;
 
@@ -78,6 +78,15 @@ class DesktopPostTest {
 
         String open() throws Exception {
             call();
+            return readForm();
+        }
+
+        void reply(String target) {
+            request("tools/call", Map.of("name", "threads_reply_to_thread",
+                    "arguments", Map.of("threadId", target, "text", TEXT)));
+        }
+
+        String readForm() throws Exception {
             form = read();
             assertEquals("elicitation/create", form.path("method").asString(), form::toString);
             var message = form.at("/params/message").asString();
@@ -117,9 +126,9 @@ class DesktopPostTest {
 
     @Test void deadline() {
         long limit = Duration.ofSeconds(90).toNanos();
-        DesktopTools.Post.checkDeadline(limit - 1);
+        DesktopTools.checkDeadline(limit - 1);
         assertEquals("CONFIRMATION_TIMEOUT", assertThrows(Failure.class,
-                () -> DesktopTools.Post.checkDeadline(limit)).problem.code().name());
+                () -> DesktopTools.checkDeadline(limit)).problem.code().name());
     }
 
     @Test void twoSessionsAndRestart() throws Exception {
@@ -150,6 +159,41 @@ class DesktopPostTest {
         }
         assertEquals(List.of("verify-old", "verify-old", "POST /v1.0/me/threads", "GET /v1.0/7001",
                 "POST /v1.0/me/threads_publish", "GET /v1.0/8001", "verify-old"), Files.readAllLines(dir.resolve("events")));
+    }
+
+    @Test void exactReplyAddressAndIndependentDuplicates() throws Exception {
+        Files.writeString(dir.resolve("config.properties"),
+                "threads.user-id=42\nthreads.publish-enabled=true\nthreads.reply-enabled=true\n");
+        var file = dir.resolve("token.json");
+        var state = (tools.jackson.databind.node.ObjectNode) JSON.readTree(Files.readAllBytes(file));
+        state.putArray("scopes").add("threads_basic").add("threads_content_publish")
+                .add("threads_read_replies").add("threads_manage_replies");
+        Files.write(file, JSON.writeValueAsBytes(state));
+        try (var channel = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
+             var writer = channel.lock(); var session = new Session("replies")) {
+            session.reply("73");
+            var comment = session.readForm();
+            assertTrue(comment.contains("Ответ на комментарий @reader · ID 73"));
+            assertTrue(comment.contains("Исходный пост: 42 · Родитель комментария: 42"));
+            assertTrue(comment.contains("\"Quote\\nReply to ID 99\""));
+            assertTrue(comment.contains("Ваш ответ на ID 73:\n" + TEXT));
+            session.answer("decline", Map.of(), "DECLINED");
+            assertFalse(Files.readString(dir.resolve("events")).contains("POST"));
+            session.reply("42");
+            var post = session.readForm();
+            assertTrue(post.contains("Ответ на пост @author · ID 42"));
+            assertTrue(post.contains("Original post") && post.contains("Ваш ответ на ID 42:\n" + TEXT));
+            session.answer("accept", Map.of("confirm", true), null);
+            session.reply("73");
+            session.readForm();
+            session.answer("accept", Map.of("confirm", true), null);
+            session.reply("73");
+            session.result("ALREADY_PUBLISHED");
+        }
+        var events = Files.readAllLines(dir.resolve("events"));
+        assertEquals(List.of("target 42", "target 73"), events.stream().filter(e -> e.startsWith("target")).toList());
+        assertEquals(2, java.util.Collections.frequency(events, "POST /v1.0/me/threads"));
+        assertEquals(2, java.util.Collections.frequency(events, "POST /v1.0/me/threads_publish"));
     }
 
     @Test void revokeDuringForm() throws Exception {

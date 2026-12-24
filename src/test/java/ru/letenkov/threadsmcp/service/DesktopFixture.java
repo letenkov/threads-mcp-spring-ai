@@ -10,6 +10,8 @@ import ru.letenkov.threadsmcp.token.PublishJournal;
 
 /** Only loaded explicitly by ManagedFixture. No matching bean in the application JAR. */
 public class DesktopFixture {
+    public static final String TEXT = "private-marker 👋\n**literal**";
+
     @Bean
     DesktopPublishing simulatedPublication(ThreadsApiClient client, DesktopImport.Permissions permissions) {
         return bind(client, permissions, new PublishJournal(

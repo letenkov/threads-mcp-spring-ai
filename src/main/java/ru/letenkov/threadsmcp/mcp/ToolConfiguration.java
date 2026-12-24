@@ -29,8 +29,9 @@ class ToolConfiguration {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
         desktop.ifPresent(permissions -> {
             if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
-            if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(permissions, publishing));
-            if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(permissions));
+            var tools = new DesktopTools(permissions, publishing);
+            if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
+            if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
         });
         writes.ifPresent(beans::add);
         diagnostic.ifPresent(beans::add);

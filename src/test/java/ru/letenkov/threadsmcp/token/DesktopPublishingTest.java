@@ -10,7 +10,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,20 @@ class DesktopPublishingTest {
     private String mode = "normal";
     private TokenState token = token();
     private int reads;
+    private static final String BOTH = OWNER + "threads.publish-enabled=true\nthreads.reply-enabled=true\n";
+    private static final Set<String> SCOPES = Set.of("threads_basic", "threads_content_publish",
+            "threads_manage_replies", "threads_read_replies");
+    private static final String COMMENT = """
+            {"id":"73","username":"reader","text":"Original","is_reply":true,
+             "root_post":{"id":"42"},"replied_to":{"id":"51"}}""";
+    private String targetJson = COMMENT;
+    private int targetReads;
+
+    private void enableReplies(Set<String> scopes) throws IOException {
+        Files.writeString(config, BOTH);
+        token = new TokenState("fixture-secret", TokenState.Kind.LONG, null, null, null, scopes);
+    }
+
 
     private TokenState token() {
         return new TokenState("fixture-secret", TokenState.Kind.LONG, null, null, null, null);
@@ -78,13 +94,23 @@ class DesktopPublishingTest {
                 reads++;
                 switch (path) {
                     case "me" -> json = "{\"id\":\"" + (mode.equals("owner") ? "43" : "42") + "\",\"username\":\"test\"}";
+                    case "73" -> {
+                        assertEquals("fields=id,username,text,is_reply,root_post,replied_to", request.getURI().getQuery());
+                        targetReads++;
+                        if (mode.equals("deleted")) return withStatus(HttpStatus.NOT_FOUND).createResponse(request);
+                        if (mode.equals("forbidden")) return withStatus(HttpStatus.FORBIDDEN).createResponse(request);
+                        json = targetJson;
+                    }
                     case "7001" -> {
+                        if (mode.equals("late-change")) targetJson = COMMENT.replace("Original", "edited");
+                        if (mode.equals("late-revoke")) Files.writeString(config, OWNER + "threads.publish-enabled=true\n");
                         if (mode.equals("rotate")) token = token();
                         if (mode.equals("revoke")) Files.writeString(config, OWNER);
                         String status = mode.matches("[A-Z_]+") ? mode : "FINISHED";
                         json = "{\"status\":\"" + status + "\"}";
                     }
                     case "8001" -> {
+                        if (mode.equals("denied-link")) return withStatus(HttpStatus.FORBIDDEN).createResponse(request);
                         if (mode.equals("readback")) throw new HttpTimeoutException("lost");
                         json = "{\"id\":\"8001\"}";
                     }
@@ -97,8 +123,124 @@ class DesktopPublishingTest {
         return DesktopFixture.bind(client, DesktopImport.permissions(dir, "42"), new PublishJournal(dir, clock));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"none", "threads_basic", "threads_content_publish", "threads_read_replies", "threads_manage_replies"})
+    void unknownOrIncompleteScopesStopBeforeConfirmation(String missing) throws Exception {
+        var scopes = new HashSet<>(SCOPES);
+        scopes.remove(missing);
+        enableReplies(missing.equals("none") ? null : scopes);
+        var service = service(NOW);
+        var failure = assertThrows(Failure.class, () -> service.reply("73", TEXT, (u, target, t) -> fail()));
+        assertEquals(PERMISSION_DENIED, failure.problem.code());
+        assertEquals(0, targetReads);
+        assertTrue(posts.isEmpty());
+    }
+
+    @Test void noReplyPermissionOrInvalidId() throws Exception {
+        var postOnly = service(NOW);
+        assertEquals(WRITE_DISABLED, assertThrows(Failure.class,
+                () -> postOnly.reply("73", TEXT, (u, target, t) -> fail())).problem.code());
+        enableReplies(SCOPES);
+        var service = service(NOW);
+        for (String id : new String[]{null, "", "../42", "73?target=42", "1".repeat(33)}) {
+            assertEquals(INVALID_ARGUMENT, assertThrows(Failure.class,
+                    () -> service.reply(id, TEXT, (u, target, t) -> fail())).problem.code());
+        }
+        assertEquals(0, reads);
+        assertTrue(posts.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"id", "username", "text", "is_reply", "root_post", "replied_to",
+            "false", "self", "bidi", "string"})
+    void incompleteOrContradictoryTargetIsNeverShown(String change) throws Exception {
+        enableReplies(SCOPES);
+        targetJson = switch (change) {
+            case "false" -> COMMENT.replace("true", "false");
+            case "self" -> COMMENT.replace("51", "73");
+            case "bidi" -> COMMENT.replace("Original", "abc\u202E");
+            case "string" -> COMMENT.replace("true", "\"true\"");
+            default -> COMMENT.replace("\"" + change + "\"","\"missing\"");
+        };
+        var service = service(NOW);
+        var failure = assertThrows(Failure.class, () -> service.reply("73", TEXT, (u, target, t) -> fail()));
+        assertEquals(TARGET_UNAVAILABLE, failure.problem.code());
+        assertTrue(posts.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"author", "body", "root", "parent", "id", "type", "deleted", "forbidden", "revoked"})
+    void recheckAfterConfirmation(String change) throws Exception {
+        enableReplies(SCOPES);
+        var service = service(NOW);
+        var failure = assertThrows(Failure.class, () -> service.reply("73", TEXT, (user, target, body) -> {
+            assertEquals("reader", target.username());
+            assertEquals("42", target.rootId());
+            assertEquals("51", target.parentId());
+            assertEquals("73", target.id());
+            assertEquals(TEXT, body);
+            switch (change) {
+                case "author" -> targetJson = COMMENT.replace("reader", "other");
+                case "body" -> targetJson = COMMENT.replace("Original", "edited");
+                case "root" -> targetJson = COMMENT.replace("42", "44");
+                case "parent" -> targetJson = COMMENT.replace("51", "52");
+                case "id" -> targetJson = COMMENT.replace("73", "74");
+                case "type" -> targetJson = """
+                        {"id":"73","username":"reader","text":"Original","is_reply":false}""";
+                case "revoked" -> assertDoesNotThrow(() ->
+                        Files.writeString(config, OWNER + "threads.publish-enabled=true\n"));
+                default -> mode = change;
+            }
+            return true;
+        }));
+        assertEquals(switch (change) {
+            case "deleted" -> NOT_FOUND;
+            case "forbidden" -> PERMISSION_DENIED;
+            case "revoked" -> WRITE_DISABLED;
+            case "id" -> TARGET_UNAVAILABLE;
+            default -> TARGET_CHANGED;
+        }, failure.problem.code());
+        assertFalse(failure.problem.retryable());
+        assertTrue(posts.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"late-change", "late-revoke", "lost-create", "lost-publish", "readback", "denied-link"})
+    void replyOutcomeAndNoAutomaticRetry(String scenario) throws Exception {
+        enableReplies(SCOPES);
+        mode = scenario;
+        var result = service(NOW).reply("73", TEXT, (u, target, t) -> true);
+        assertNull(result.permalink());
+        if (mode.equals("readback") || mode.equals("denied-link")) {
+            assertEquals("8001", result.postId());
+            assertNull(result.code());
+        } else if (mode.startsWith("late")) {
+            assertEquals(mode.equals("late-change") ? TARGET_CHANGED : WRITE_DISABLED, result.code());
+        } else {
+            assertEquals(PUBLISH_OUTCOME_UNKNOWN, result.code());
+            var repeated = service(NOW).reply("73", TEXT, (u, target, t) -> fail());
+            assertEquals(result.operationId(), repeated.operationId());
+            assertEquals(PUBLISH_OUTCOME_UNKNOWN, repeated.code());
+        }
+        assertEquals(mode.equals("readback") || mode.equals("denied-link") || mode.equals("lost-publish") ?
+                List.of("me/threads", "me/threads_publish") : List.of("me/threads"), posts);
+        assertFalse(Files.readString(file).contains("Original"));
+    }
+
+    @Test void postAndReplyUseDifferentKeysAndRespectTheSameWindow() throws Exception {
+        enableReplies(SCOPES);
+        assertNull(post().code());
+        var first = service(NOW).reply("73", TEXT, (user, target, body) -> true);
+        assertNull(first.code());
+        var later = service(Clock.offset(NOW, Duration.ofHours(23)));
+        assertEquals(ALREADY_PUBLISHED, later.reply("73", TEXT, (u, target, t) -> fail()).code());
+        var nextDay = service(Clock.offset(NOW, Duration.ofHours(24)));
+        assertNull(nextDay.reply("73", TEXT, (u, target, t) -> true).code());
+        assertEquals(6, posts.size());
+    }
+
     private DesktopPublishing.Result post() throws Exception {
-        return service(NOW).create(TEXT, (user, body) -> TEXT.equals(body));
+        return service(NOW).create(TEXT, (user, target, body) -> TEXT.equals(body));
     }
 
     @ParameterizedTest
@@ -109,7 +251,7 @@ class DesktopPublishingTest {
         assertEquals(PUBLISH_OUTCOME_UNKNOWN, result.code());
         assertFalse(result.retryable());
         assertNotNull(result.operationId());
-        var repeat = service(Clock.offset(NOW, Duration.ofDays(30))).create(TEXT, (u, t) -> fail());
+        var repeat = service(Clock.offset(NOW, Duration.ofDays(30))).create(TEXT, (u, target, t) -> fail());
         assertEquals(result.operationId(), repeat.operationId());
         assertEquals(PUBLISH_OUTCOME_UNKNOWN, repeat.code());
         assertEquals(scenario.equals("lost-publish") ? List.of("me/threads", "me/threads_publish")
@@ -140,7 +282,7 @@ class DesktopPublishingTest {
         mode = "normal";
         var service = service(NOW);
         assertEquals(NOT_AUTHORIZED, assertThrows(Failure.class,
-                () -> service.create(TEXT, (u, t) -> { token = token(); return true; })).problem.code());
+                () -> service.create(TEXT, (u, target, t) -> { token = token(); return true; })).problem.code());
         assertTrue(posts.isEmpty());
     }
 
@@ -148,7 +290,7 @@ class DesktopPublishingTest {
         var service = service(NOW);
         for (String invalid : List.of("   ", "a".repeat(501), "👋".repeat(126), "\uD800")) {
             assertEquals(INVALID_ARGUMENT, assertThrows(Failure.class,
-                    () -> service.create(invalid, (u,t) -> fail())).problem.code());
+                    () -> service.create(invalid, (u, target, t) -> fail())).problem.code());
         }
         assertEquals(0, reads);
         assertTrue(posts.isEmpty());
@@ -163,11 +305,11 @@ class DesktopPublishingTest {
         assertEquals("8001", result.postId());
         assertNull(result.permalink());
         var day = Duration.ofHours(24);
-        var duplicate = service(Clock.offset(NOW, day.minusSeconds(1))).create(TEXT, (u,t) -> fail());
+        var duplicate = service(Clock.offset(NOW, day.minusSeconds(1))).create(TEXT, (u, target, t) -> fail());
         assertEquals(ALREADY_PUBLISHED, duplicate.code());
         assertEquals(NOW.instant().plus(day), duplicate.repeatAfter());
-        assertNull(service(NOW).create(TEXT + " ", (u,t) -> true).code());
-        assertNull(service(Clock.offset(NOW, day)).create(TEXT, (u,t) -> true).code());
+        assertNull(service(NOW).create(TEXT + " ", (u, target, t) -> true).code());
+        assertNull(service(Clock.offset(NOW, day)).create(TEXT, (u, target, t) -> true).code());
         assertEquals(6, posts.size());
     }
 
