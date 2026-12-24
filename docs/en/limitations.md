@@ -1,9 +1,10 @@
 # Capabilities and limits
 
-[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.3.0
+[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.4.0
 
-| Area | Behavior in v0.3.0 |
+| Area | Behavior in v0.4.0 |
 |---|---|
+| [Local ZIP](plugin-installation.md) | Read-only STDIO, shared storage, external Java 21. Tested on macOS. Linux installation unverified. No native Windows support |
 | Transport | Local STDIO by default. Optional [Streamable HTTP](streamable-http.md) for one owner, read-only |
 | Identity | One account per process. Optional [token renewal](configuration.md#managed-tokens) on macOS and Linux. No built-in OAuth callback or account switch |
 | Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. No general search or mentions feed |
@@ -21,4 +22,4 @@ The service rejects blank text and counts up to 500 units. It counts emoji clust
 
 The server limits each page, not the total number you may request. Stop when `nextCursor` is null. Do not assume a quota size from the page limit. Availability depends on Meta, the account and the token. Treat `null`, an omitted metric and a measured zero as different results. See [tool examples](tools.md) and [rate limits](troubleshooting.md).
 
-[Version roadmap](../roadmap.md) · [Verification history](../development/v0.3.0-review.md)
+[Version roadmap](../roadmap.md) · [Verification history](../development/v0.4.0-review.md)

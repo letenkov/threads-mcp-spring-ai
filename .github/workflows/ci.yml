@@ -2,15 +2,21 @@ name: CI
 on:
   push:
   pull_request:
+  release:
+    types: [published]
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name != 'release' || (!github.event.release.draft && !github.event.release.prerelease)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    outputs:
+      bundle: ${{ steps.bundle.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Reject tracked private settings
         run: |
@@ -20,23 +26,75 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Build and verify
-        run: ./mvnw -B --no-transfer-progress clean verify
-      - name: Check reproducible packaging
+      - name: Install manifest validators in a temporary environment
         run: |
-          jar=target/threads-mcp-spring-ai.jar
-          cp "$jar" "$RUNNER_TEMP/first.jar"
-          ./mvnw -B --no-transfer-progress clean verify
-          cmp "$RUNNER_TEMP/first.jar" "$jar"
-          sha256sum "$jar"
-      - name: Check packaged resources
+          python3 -m venv "$RUNNER_TEMP/validators"
+          "$RUNNER_TEMP/validators/bin/pip" install jsonschema==4.25.1 PyYAML==6.0.3
+      - name: Test clients and simulate release uploads with fixtures
         run: |
-          jar tf target/threads-mcp-spring-ai.jar > "$RUNNER_TEMP/entries.txt"
-          if grep -Eq '(^|/)(\.env([.]|$)|fixtures/)' "$RUNNER_TEMP/entries.txt"; then
-            echo "Unexpected environment file or fixture in the JAR" >&2
-            exit 1
-          fi
-      - name: Test launcher and smoke client with synthetic settings
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          node --test scripts/test_tunnel_settings.mjs
+      - name: Verify two clean builds and compare all four assets
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/second"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/second"
+          build() (
+            cd "$1"
+            ./mvnw -B --no-transfer-progress clean verify
+            args=()
+            if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+              args+=(--tag "$RELEASE_TAG")
+            fi
+            python3 scripts/package_plugins.py "${args[@]}"
+            python3 scripts/package_plugins.py "${args[@]}" --verify target/desktop-import/*.zip
+            "$RUNNER_TEMP/validators/bin/python" scripts/check_manifest.py target/desktop-import/*.zip
+            mkdir "$2"
+            cp target/threads-mcp-spring-ai.jar target/desktop-import/*.zip{,.sha256} "$2/"
+            cd "$2"
+            sha256sum threads-mcp-spring-ai.jar > threads-mcp-spring-ai.jar.sha256
+            sha256sum -c ./*.sha256
+          )
+          build "$GITHUB_WORKSPACE" "$RUNNER_TEMP/first-assets"
+          build "$RUNNER_TEMP/second" "$RUNNER_TEMP/second-assets"
+          diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
       - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+      - name: Transfer verified files within this release run
+        if: github.event_name == 'release'
+        id: bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/first-assets/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: >-
+      github.event_name == 'release' && github.event.action == 'published' &&
+      !github.event.release.draft && !github.event.release.prerelease &&
+      needs.verify.outputs.bundle != ''
+    permissions:
+      contents: write
+    concurrency: release-assets-${{ github.event.release.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.verify.outputs.bundle }}
+          merge-multiple: true
+          path: dist
+      - name: Check existing assets, upload missing files and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_assets.py

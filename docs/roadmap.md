@@ -2,13 +2,26 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.3.0](releases/v0.3.0.md)**
+**Current release · Текущая версия — [v0.4.0](releases/v0.4.0.md)**
 
 Future versions are proposals for review. Dates and scope are open. Each implementation needs separate approval.
 
 Будущие версии предложены для обсуждения. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.4.0](releases/v0.4.0.md) · Local Threads MCP plugin
+
+The [local ZIP](en/plugin-installation.md) runs six read tools in multiple
+Codex sessions without a tunnel. Install Java 21 separately. One process
+renews the shared token while the server is running.
+
+[Локальный ZIP](ru/plugin-installation.md) предоставляет шесть инструментов
+чтения в нескольких сеансах Codex без туннеля. Java 21 устанавливается отдельно.
+Продлением общего токена занимается один из запущенных процессов.
+
+[Verification report · Отчёт о проверках](development/v0.4.0-review.md) ·
+[Release plan · План выпуска](development/v0.4.0-plan.md)
 
 ### [v0.3.0](releases/v0.3.0.md) · Threads token management
 
@@ -45,17 +58,6 @@ The client must confirm the account, exact text and target before each write.
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
 
-## Planned · Ближайшие предложения
-
-### v0.4.0 · ChatGPT plugin package / Пакет для ChatGPT
-
-| English | Русский |
-|---|---|
-| **Goal.** Simplify setup for a private ChatGPT connection to the existing MCP server. | **Цель.** Упростить подключение существующего MCP-сервера к ChatGPT для личного использования. |
-| **First step.** Verify the current OpenAI package format and manual import in the target workspace. If ZIP import is unavailable, revisit distribution before implementing it. | **Первый шаг.** Проверить актуальный формат пакета OpenAI и ручной импорт в целевом рабочем пространстве. Если импорт ZIP недоступен, пересмотреть способ распространения до разработки. |
-| **Scope.** Reuse Streamable HTTP and existing authentication. Build and validate the package locally and in GitHub Actions. Public catalog submission is out of scope. | **Объём работ.** Использовать готовый Streamable HTTP и действующую авторизацию. Собирать и проверять пакет локально и в GitHub Actions. Публикация в публичном каталоге не входит в задачу. |
-| **Acceptance.** A stable GitHub Release includes a secret-free ZIP matching the release version and its SHA-256 file. A user can follow the guide, import the package and call a read tool. | **Приёмка.** К стабильному релизу GitHub автоматически прикрепляются ZIP без секретов с версией релиза и файл SHA-256. Пользователь по инструкции импортирует пакет и вызывает инструмент чтения. |
-
 ## Backlog · Идеи для исследования
 
 Version numbers indicate a possible sequence. Each item depends on the checks below.
@@ -70,6 +72,10 @@ Version numbers indicate a possible sequence. Each item depends on the checks be
 | v0.8.0 | **Search and mentions.** Check API availability and permissions. Verify pagination, empty results and denied access. | **Поиск и упоминания.** Уточнить доступность API и права. Проверить постраничную выдачу, пустые результаты и отказ в доступе. |
 | v0.9.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
+
+Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
+
+Нативное хранилище Windows, системные хранилища секретов и подключение аккаунта через OAuth в Desktop пока без привязки к версии.
 
 ## Project scope · Границы проекта
 

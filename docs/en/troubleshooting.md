@@ -1,6 +1,14 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.3.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.4.0
+
+## Local plugin for v0.4.0
+
+| Symptom | Check |
+|---|---|
+| Enabled but no tools | Open a fresh local session. Check Java 21, the selected plugin and [private file permissions](plugin-installation.md#prepare-one-file). If two sessions started together, let the first finish import before restarting the second. |
+| Settings still contain a token | [Check the import](plugin-installation.md#confirm-the-import). If any store or lock file exists, stop all sessions. Never delete locks or retry import over existing state. |
+| Profile works but renewal is uncertain | Check the generation, expiry and phase locally. Renewal needs a running process. See [shared storage recovery](shared-stdio.md#diagnose-and-recover). |
 
 ## Before a tool call
 
@@ -38,11 +46,11 @@ For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) inc
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
-## Managed tokens in v0.3.0
+## Managed tokens in v0.4.0
 
 | Symptom | Action |
 |---|---|
 | Startup fails | Check the numeric owner ID, absolute path and permissions (0700 directory, 0600 file). Stop competing clients. Never bypass a lock or edit the JSON. |
 | A new environment token is ignored | The existing store takes priority. For error 190, follow [recovery](configuration.md#recovery-and-rollback) with a new path. |
 | Renewal does not run | Check both flags, issue and expiry times and process uptime. An expired token needs reauthorization. |
-| Codex discovery succeeds but calls fail | Reuse one MCP session. A second process cannot open the same file. See [client checks](../development/v0.3.0-review.md#client-checks). |
+| Codex discovery succeeds but calls fail | Reuse one MCP session. A second process cannot open the same file. See [client checks](../development/v0.4.0-review.md#client-checks). |

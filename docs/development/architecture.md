@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.3.0 server](../releases/v0.3.0.md) uses Spring AI WebMVC with
+The [v0.4.0 server](../releases/v0.4.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -85,7 +85,7 @@ Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
 
-## Token lifecycle in v0.3.0
+## Token lifecycle in v0.4.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -108,3 +108,49 @@ Only the writer schedules renewal. Readers reload the current generation on
 each request and can take over when the writer lock becomes available.
 All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
+
+### T9 desktop experiment
+
+The [T9 experiment](../research/codex-desktop-shared-stdio.md) bundles one
+development JAR and one STDIO definition. The host resolves the plugin root.
+Java resolves the home directory. Spring maps `desktop.shared-owner-id` to
+the expected account and checks it against the v2 record. The provider checks
+ownership with Meta before using an unverified generation. The scheduler may
+run during discovery, so enabling the package can initiate renewal.
+
+A chat, a JVM and a writer lock have different lifetimes. To confirm handoff,
+observe the exclusive OS lock on the stable `.lock` file before and after the
+previous JVM exits. A successful read can come from either role. Closing a chat
+may leave its JVM running. The [maintenance operations](testing.md#token-store-maintenance)
+remain internal and require exclusive access to both locks.
+
+### Threads MCP desktop plugin for v0.4.0
+
+The [release](../releases/v0.4.0.md) includes a local `threads-mcp` plugin.
+The client starts the bundled JAR with Java 21 over STDIO. The plugin pins
+read-only mode and disables the bootstrap ping. The HTTP profile remains
+a separate deployment option. The ZIP supports a first launch
+without the pre-provisioned store used by T9.
+
+With `--threads.desktop-import=true`, Java reads the private
+`~/.threads-mcp/config.properties` separately from Spring configuration.
+Only the numeric `threads.user-id` enters the Spring arguments.
+A new installation also supplies `threads.access-token`, a long-lived user token.
+Discovery can start the owner check against Meta. The check confirms identity
+only. Token lifetime and permissions require separate verification.
+
+On a trusted local POSIX volume, the directory must be owner-only (0700)
+and the files private (0600). Storage is unencrypted. The importer requires
+an absent store and absent lock files. Exclusive creation of the maintenance
+lock selects one importer. After owner verification the importer takes the
+writer lock, publishes generation 1 without replacing an existing file,
+reads it back, then atomically replaces unchanged settings with the owner ID.
+A crash can leave partial files. Fail closed and inspect the state before
+recovery. Never use a second bootstrap token to overwrite existing state.
+
+The initial record carries `importedAt` with unknown issue and expiry dates.
+The writer may first refresh 24 hours after verification, while running or
+on a subsequent start. An earlier expiry requires reauthorization. After
+a successful refresh, Meta supplies the lifetime for the regular seven-day
+renewal window and six-hour checks. Older readers cannot open the initial
+record with `importedAt`. Never mix versions against that store.

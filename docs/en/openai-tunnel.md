@@ -1,6 +1,6 @@
 # Test Threads in ChatGPT through OpenAI Tunnel
 
-[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.3.0
+[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.4.0
 
 [Streamable HTTP](streamable-http.md)
 

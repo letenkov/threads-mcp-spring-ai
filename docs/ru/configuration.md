@@ -1,6 +1,6 @@
 # Настройка сервера
 
-[Документация](../README.md) · [English](../en/configuration.md) · v0.3.0
+[Документация](../README.md) · [English](../en/configuration.md) · v0.4.0
 
 ## Выберите один источник
 
@@ -27,7 +27,7 @@
 
 ## Как использовать .env
 
-Этот вариант для macOS/Linux требует [файлов проекта v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.3.0.zip).
+Этот вариант для macOS/Linux требует [файлов проекта v0.4.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.4.0.zip).
 Распакуйте архив, создайте каталог `target/` в корне проекта и положите туда проверенный JAR.
 В корне проекта создайте приватный `.env` из [.env.example](../../.env.example), только если файла ещё нет.
 
@@ -52,7 +52,10 @@ fi
 
 ## Управление токеном
 
-Используйте [JAR v0.3.0](installation.md) и загрузчик той же версии.
+Инструкция ниже относится к хранилищу v1 для одного процесса. Для нескольких
+локальных сеансов см. [Общий режим STDIO](shared-stdio.md).
+
+Используйте [JAR v0.4.0](installation.md) и загрузчик той же версии.
 Для сборки из исходников выполните `./mvnw -B --no-transfer-progress clean verify`.
 В предыдущем JAR v0.2.0 доступен только ручной режим.
 

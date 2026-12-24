@@ -15,6 +15,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
+import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
 import ru.letenkov.threadsmcp.token.ManagedTokenProvider;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
@@ -50,6 +51,13 @@ public class ThreadsMcpApplication {
                     throw new IllegalStateException("Shared tokens require read-only STDIO without ping or bootstrap");
                 }
                 try {
+                    if (env.getProperty("threads.desktop-import", Boolean.class, false)) {
+                        try {
+                            DesktopImport.initialize(api, settings);
+                        } catch (IOException | RuntimeException failure) {
+                            throw new IllegalStateException("Desktop setup failed. Check private files, owner and long-lived token");
+                        }
+                    }
                     return ManagedTokenProvider.Shared.open(settings, api.expectedUserId(), Clock.systemUTC());
                 } catch (IOException failure) {
                     throw new IllegalStateException("Check existing v2 storage, owner, locks and renewal policy");
@@ -95,6 +103,6 @@ public class ThreadsMcpApplication {
     }
 
     public static void main(String[] args) {
-        SpringApplication.run(ThreadsMcpApplication.class, args);
+        SpringApplication.run(ThreadsMcpApplication.class, DesktopImport.arguments(args));
     }
 }

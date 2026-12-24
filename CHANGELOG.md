@@ -2,22 +2,25 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-24
+
+[Release notes](docs/releases/v0.4.0.md) · [Verification report](docs/development/v0.4.0-review.md)
+
 ### Added
 
-- Added [opt-in shared token management for read-only STDIO](docs/development/testing.md#shared-stdio). It requires an existing v2 store and automatic renewal. The default managed mode continues to use v1.
+- Added the local [Threads MCP plugin](docs/en/plugin-installation.md) for read-only Codex sessions. The ZIP bundles the server and a profile-check skill. Java 21 is required separately.
+- Added [shared STDIO storage](docs/en/shared-stdio.md) for multiple local sessions with one account. One process renews the token and the others reload it. Existing exclusive stores require an explicit transition.
+- Added ten [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts, including a six-tool check that omits account data.
 
-### Internal
+### Security
 
-- Added [v2 renewal snapshots](docs/development/testing.md#token-store-formats) with bounded reads and atomic updates under the writer lock. No automatic migration occurs.
-- Added internal [v2 writer election and handoff](docs/development/testing.md#local-writer-handoff) with a shared maintenance lock.
-- Added [v2 token reloads](docs/development/testing.md#shared-token-reads) before API requests. Concurrent requests share an owner check, and late authorization failures apply only to the snapshot used by the request.
-- Added internal [v2 renewal recovery](docs/development/testing.md#writer-renewal-recovery). A new writer respects saved retry deadlines and stops automatic renewal after an uncertain result.
-- Added internal [token store maintenance commands](docs/development/testing.md#token-store-maintenance) for explicit migration, rollback and recovery. Only the test harness runs them.
+- Verify the Threads owner before creating the shared store. After successful import, only the numeric user ID remains in `~/.threads-mcp/config.properties`. The private token file is unencrypted.
+- Check archive paths, size limits, private resources, manifests, the embedded JAR and SHA-256 before distribution.
 
 ### Tests
 
-- Added a [two-process STDIO regression test](docs/development/testing.md#exclusive-v1-token-store) for the existing exclusive token store, with renewal enabled and disabled.
-- Added [multi-process STDIO tests](docs/development/testing.md#shared-stdio-handoff) for concurrent reads, writer handoff, pauses, interrupted renewal and rate limits on macOS and Linux.
+- Added tests for first launch, concurrent sessions, renewal, writer handoff and recovery.
+- Compare two clean builds and simulate release uploads in CI. A separate job verifies existing assets and uploads missing files for a published stable release.
 
 ## 0.3.0 — 2026-12-23
 

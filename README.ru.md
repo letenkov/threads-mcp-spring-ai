@@ -2,15 +2,20 @@
 
 [English](README.md) · Русский
 
-**v0.3.0** · [Управление токеном Threads](docs/ru/configuration.md#управление-токеном)
+**v0.4.0** · [Локальный плагин Threads MCP](docs/ru/plugin-installation.md)
 
-По умолчанию вы обновляете токен Threads вручную. Для долгосрочного токена
-можно включить автоматическое продление. Оно работает, пока запущен сервер.
+Читайте Threads в нескольких локальных сеансах Codex с одним аккаунтом
+и автоматическим продлением токена. Установите Java 21 отдельно.
+При запуске отдельного JAR по умолчанию действует ручной режим.
 
-[Проверить в ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md)
+**Выберите подключение**
+
+- [Опубликованный JAR v0.4.0](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
+- [Локальный плагин для v0.4.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Шесть инструментов чтения в локальных сеансах Codex без туннеля. [10 примеров запросов](docs/ru/examples.md).
+- [ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md) для отдельного подключения по HTTP.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Релиз](https://img.shields.io/badge/release-v0.3.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)
+[![Релиз](https://img.shields.io/badge/release-v0.4.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.4.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -18,9 +23,9 @@
 через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
-**[Скачать v0.3.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.3.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.3.0.md) ·
-[Отчёт о проверках](docs/development/v0.3.0-review.md)
+**[Скачать v0.4.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.4.0)** ·
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.4.0.md) ·
+[Отчёт о проверках](docs/development/v0.4.0-review.md)
 
 ## Быстрый старт без аккаунта Threads
 
@@ -60,14 +65,17 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Клиент | Поддержка и [результаты проверок](docs/development/v0.3.0-review.md#client-checks) |
+| Клиент | Поддержка и [результаты проверок](docs/development/v0.4.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
 | Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
+| ChatGPT Desktop · локальный Codex | [ZIP плагина](docs/development/v0.4.0-review.md#client-checks) проверен на macOS с готовым хранилищем. Установка на Linux не проверена. Нативная Windows не поддерживается для ZIP |
 | ChatGPT | Чтение через [OpenAI Tunnel](docs/ru/openai-tunnel.md). Вход через публичный OAuth ещё не проверен |
 
 ## Как подключить аккаунт
+
+Ниже описан запуск JAR. Для ZIP [подготовьте приватный файл](docs/ru/plugin-installation.md#подготовьте-один-файл). Плагин всегда работает только на чтение.
 
 1. [Получите пользовательский токен Threads](docs/ru/meta-setup.md) с правом `threads_basic` для профиля и постов. Для статистики добавьте `threads_manage_insights`, для обсуждений — `threads_read_replies`. См. также [руководство Meta по авторизации](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions).
 2. В [настройках клиента](docs/ru/clients.md) укажите абсолютный путь к проверенному JAR. Передайте `THREADS_ACCESS_TOKEN` через окружение процесса сервера. Не сохраняйте токен в JSON, TOML, чате или Git. При прямом запуске JAR игнорирует `.env`. Его читает [локальный загрузчик](docs/ru/configuration.md#как-использовать-env).
