@@ -17,6 +17,7 @@
 ### Tests
 
 - Added a [two-process STDIO regression test](docs/development/testing.md#exclusive-v1-token-store) for the existing exclusive token store, with renewal enabled and disabled.
+- Added [multi-process STDIO tests](docs/development/testing.md#shared-stdio-handoff) for concurrent reads, writer handoff, pauses, interrupted renewal and rate limits on macOS and Linux.
 
 ## 0.3.0 — 2026-12-23
 

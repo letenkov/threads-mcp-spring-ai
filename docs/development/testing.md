@@ -187,7 +187,42 @@ the writer lock. The child lists six read-only tools, reads a synthetic profile
 and returns `NOT_AUTHORIZED` when the file becomes unreadable as a v2 record.
 Rejected launches must leave stdout empty and the input file unchanged.
 The HTTP rejection case activates the profile with web startup disabled.
-Concurrent handoff between three MCP sessions is a separate T8 check.
+
+### Shared STDIO handoff
+
+On macOS or Linux, allow the test process to signal its own child JVMs.
+The fixture uses a private temporary directory and synthetic credentials.
+
+```bash
+./mvnw -B --no-transfer-progress -Dtest=StdioHandoffTest test
+```
+
+[StdioHandoffTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioHandoffTest.java)
+starts three Spring applications with independent MCP streams and a common
+v2 store. All three list six read tools and read the synthetic profile before
+and after a single renewal. Closing the first writer's stdin transfers the role
+to a reader. Killing the second writer transfers it to the last live session.
+The test never restarts either reader.
+
+Separate two-process runs pause the writer for longer than the maximum
+election interval, preserve a retry deadline after HTTP 429 and kill the
+writer at five points. The clock-controlled [renewal tests](#writer-renewal-recovery)
+also check the exact retry deadline.
+
+| Interruption | State after takeover | Total refresh requests |
+|---|---|---|
+| Before saving intent | `READY`, generation 2 | 1 from the successor |
+| After saving intent, before sending | `BLOCKED`, generation 1 | 0 |
+| While the mock holds the response | `BLOCKED`, generation 1 | 1 |
+| After owner verification, before replacing the file | `BLOCKED`, generation 1 | 1 |
+| After replacing the file | `READY`, generation 2 | 1 |
+
+[HandoffProbe](../../src/test/java/ru/letenkov/threadsmcp/token/HandoffProbe.java)
+records a session label, role, operation and synthetic credential generation.
+For four crash cases it inserts a barrier around the store's atomic move.
+The real provider, election timer and renewal scheduler run in the child JVMs.
+The mock handles upstream calls. Each case checks child termination, both
+locks and the event log format. These tests run independently of Desktop.
 
 ### Other focused checks
 

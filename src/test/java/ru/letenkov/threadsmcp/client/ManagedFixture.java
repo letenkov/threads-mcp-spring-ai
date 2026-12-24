@@ -17,6 +17,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -24,12 +25,14 @@ import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
+import ru.letenkov.threadsmcp.token.HandoffProbe;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenState;
 
 import static org.springframework.test.web.client.ExpectedCount.manyTimes;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 /** Keep the real scheduler and provider. Only the upstream transport is simulated. */
 public class ManagedFixture {
@@ -37,7 +40,9 @@ public class ManagedFixture {
     private static final String NEW = "fixture-secret-new";
 
     public static void main(String[] args) {
-        SpringApplication.run(new Class<?>[]{ThreadsMcpApplication.class, ManagedFixture.class}, args);
+        var app = new SpringApplication(ThreadsMcpApplication.class, ManagedFixture.class);
+        HandoffProbe.installBarrier(app);
+        app.run(args);
     }
 
     public static ThreadsApiClient sharedClient(String owner, Clock clock, ThreadsTokenProvider tokens, RestClient http) {
@@ -60,7 +65,7 @@ public class ManagedFixture {
         builder.environment().clear();
         builder.environment().putAll(environment);
         var child = builder.redirectError(log.toFile()).start();
-        child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
+        child.onExit().orTimeout(environment.containsKey("FIXTURE_SESSION") ? 100 : 30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
         return child;
     }
 
@@ -94,6 +99,7 @@ public class ManagedFixture {
         var mock = MockRestServiceServer.bindTo(builder).build();
         var firstRead = new CountDownLatch(1);
         var events = Path.of(settings.storagePath()).resolveSibling("events");
+        var probe = System.getenv("FIXTURE_SESSION") == null ? null : new HandoffProbe(events, tokens);
         mock.expect(manyTimes(), anything()).andRespond(request -> {
             var uri = request.getURI();
             String auth = request.getHeaders().getFirst("Authorization");
@@ -104,22 +110,25 @@ public class ManagedFixture {
             String body;
             if (request.getMethod() == HttpMethod.GET && uri.getPath().equals("/refresh_access_token")
                     && auth == null && ("grant_type=th_refresh_token&access_token=" + OLD).equals(uri.getQuery())) {
-                // Keep the original token active until the first MCP read in this session.
-                try {
-                    if (!firstRead.await(20, TimeUnit.SECONDS)) throw new AssertionError("Missing MCP read");
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new IOException(interrupted);
+                if (probe != null) {
+                    if (probe.refresh()) {
+                        return withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "120")
+                                .createResponse(request);
+                    }
+                } else {
+                    awaitFirstRead(firstRead);
+                    recordEvent(events, "refresh");
                 }
-                recordEvent(events, "refresh");
                 body = """
                         {"access_token":"%s","token_type":"bearer","expires_in":5183944}
                         """.formatted(NEW);
             } else if (request.getMethod() == HttpMethod.GET && uri.getPath().equals("/v1.0/me") && (old || fresh)) {
                 if ("fields=id".equals(uri.getQuery())) {
-                    recordEvent(events, old ? "verify-old" : "verify-new");
+                    if (probe != null) probe.record("verify", old ? 1 : 2);
+                    else recordEvent(events, old ? "verify-old" : "verify-new");
                     body = "{\"id\":\"42\"}";
                 } else {
+                    if (probe != null) probe.record("read", old ? 1 : 2);
                     firstRead.countDown();
                     body = "{\"id\":\"42\",\"username\":\"" + (old ? "before" : "after") + "\"}";
                 }
@@ -133,6 +142,15 @@ public class ManagedFixture {
             return withSuccess(body, MediaType.APPLICATION_JSON).createResponse(request);
         });
         return new ThreadsApiClient(api, builder.build(), Clock.systemUTC(), tokens);
+    }
+
+    private static void awaitFirstRead(CountDownLatch firstRead) throws IOException {
+        try {
+            if (!firstRead.await(20, TimeUnit.SECONDS)) throw new AssertionError("Missing MCP read");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException(interrupted);
+        }
     }
 
     private static void recordEvent(Path events, String name) throws IOException {
