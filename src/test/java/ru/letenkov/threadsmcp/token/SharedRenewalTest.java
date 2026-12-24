@@ -390,4 +390,23 @@ class SharedRenewalTest {
         assertEquals(moved ? 2 : 1, reader.load().generation());
         assertEquals(1, refreshes.get());
     }
+
+    @Test void importedTokenWaitsOneFullDayAcrossRestartThenUsesConfirmedExpiry() throws IOException {
+        var imported = new TokenState(OLD, TokenState.Kind.LONG, null, null, null, null);
+        Files.write(file, RenewalReader.encode("42",
+                new RenewalSnapshot(imported, 1, POLICY, READY, null, 0, START)));
+        start();
+        assertEquals(OLD, session.tokens().current().accessToken());
+        now = START.plus(Duration.ofDays(1)).minusSeconds(1);
+        start();
+        assertEquals(0, refreshes.get());
+        assertEquals(now.plusSeconds(1), deadline);
+        now = deadline;
+        tick();
+        assertEquals(1, refreshes.get());
+        assertEquals(2, reader.load().generation());
+        assertNull(reader.load().importedAt());
+        assertEquals(now.plusSeconds(5183944), reader.load().token().expiresAt());
+        assertEquals(NEXT, session.tokens().current().accessToken());
+    }
 }

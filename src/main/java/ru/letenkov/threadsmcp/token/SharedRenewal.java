@@ -69,16 +69,18 @@ final class SharedRenewal {
         if (state.phase() == REAUTHORIZE) return null;
         Instant now = clock.instant();
         Instant expiry = state.token().expiresAt();
-        if (!expiry.isAfter(now)) return null;
+        if (expiry != null && !expiry.isAfter(now)) return null;
         if (state.phase() == BLOCKED || state.phase() == PENDING) return expiry;
         Instant next = now.plus(state.policy().checkInterval());
         Instant due = dueAt(state);
         if (due != null && due.isAfter(now) && due.isBefore(next)) next = due;
-        return next.isBefore(expiry) ? next : expiry;
+        return expiry == null || next.isBefore(expiry) ? next : expiry;
     }
 
     private static Instant dueAt(RenewalSnapshot state) {
-        var due = TokenLifecycleService.dueAt(state.token(), state.policy().thresholdDays());
+        var due = state.importedAt() == null
+                ? TokenLifecycleService.dueAt(state.token(), state.policy().thresholdDays())
+                : state.importedAt().plus(java.time.Duration.ofDays(1));
         if (due != null && state.retryAt() != null && state.retryAt().isAfter(due)) return state.retryAt();
         return due;
     }
@@ -115,7 +117,8 @@ final class SharedRenewal {
     private RenewalSnapshot refresh(RenewalSnapshot pending) throws IOException {
         TokenState replacement;
         try {
-            replacement = client.refreshLongLivedToken(pending.token());
+            replacement = pending.importedAt() == null ? client.refreshLongLivedToken(pending.token())
+                    : client.refreshImportedToken(pending.token(), pending.importedAt());
         } catch (Failure refusal) {
             if (refusal.problem.code() == Code.NOT_AUTHORIZED) return pending.withPhase(REAUTHORIZE);
             if (refusal.problem.code() == Code.RATE_LIMITED && pending.failures() < Integer.MAX_VALUE) {
@@ -123,7 +126,7 @@ final class SharedRenewal {
                 var delay = TokenLifecycleService.retryDelay(failures, pending.policy().checkInterval(),
                         refusal.problem.retryAfterSeconds());
                 return new RenewalSnapshot(pending.token(), pending.generation(), pending.policy(),
-                        RETRY_AT, clock.instant().plus(delay), failures);
+                        RETRY_AT, clock.instant().plus(delay), failures, pending.importedAt());
             }
             // A timeout, malformed response or server error is not a confirmed refusal.
             return pending.withPhase(BLOCKED);

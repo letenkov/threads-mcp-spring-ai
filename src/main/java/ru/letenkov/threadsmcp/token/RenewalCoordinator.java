@@ -101,7 +101,7 @@ final class RenewalCoordinator implements AutoCloseable {
                 store.saveRenewal(snapshot, snapshot.withPhase(RenewalSnapshot.Phase.REAUTHORIZE));
                 throw new IOException("Token requires reauthorization");
             }
-            if (snapshot.token().status(clock) != TokenState.Status.UNEXPIRED
+            if (!snapshot.usable(clock)
                     || snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE) {
                 throw new IOException("Token requires reauthorization");
             }

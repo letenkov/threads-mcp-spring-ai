@@ -90,6 +90,20 @@ public final class ThreadsApiClient {
                 || Duration.between(since, clock.instant()).compareTo(Duration.ofDays(1)) < 0) {
             throw Failure.token(TokenIssue.TOKEN_REFRESH_NOT_SUPPORTED);
         }
+        return refresh(source);
+    }
+
+    /** The verified import time is a lower bound on token age, never an inferred expiry. */
+    public TokenState refreshImportedToken(TokenState source, Instant importedAt) {
+        checkSource(source, TokenState.Kind.LONG);
+        if (source.expiresAt() != null || source.issuedAt() != null || source.lastRefreshedAt() != null
+                || importedAt == null || Duration.between(importedAt, clock.instant()).compareTo(Duration.ofDays(1)) < 0) {
+            throw Failure.token(TokenIssue.TOKEN_REFRESH_NOT_SUPPORTED);
+        }
+        return refresh(source);
+    }
+
+    private TokenState refresh(TokenState source) {
         URI uri = UriComponentsBuilder.fromUriString(GRAPH).path("/refresh_access_token")
                 .queryParam("grant_type", "th_refresh_token").queryParam("access_token", "{token}")
                 .encode().buildAndExpand(source.accessToken()).toUri();

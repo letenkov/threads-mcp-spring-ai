@@ -52,7 +52,10 @@ final class RenewalReader {
         try {
             var bytes = source.read();
             if (bytes == null) throw invalid();
-            var data = JSON.readValue(bytes, Stored.class);
+            var node = (tools.jackson.databind.node.ObjectNode) JSON.readTree(bytes);
+            var imported = node.remove("importedAt");
+            if (imported != null && !imported.isString()) throw invalid();
+            var data = JSON.treeToValue(node, Stored.class);
             if (data == null || data.version != 2 || !source.ownerId.equals(data.ownerId)
                     || !"bearer".equals(data.type) || !"LONG".equals(data.kind)
                     || !policy.equals(new RenewalSnapshot.Policy(data.thresholdDays, Duration.parse(data.checkInterval)))) {
@@ -62,7 +65,7 @@ final class RenewalReader {
                     utc(data.expiresAt), utc(data.lastRefreshedAt), data.scopes);
             TokenFile.validate(token);
             return new RenewalSnapshot(token, data.generation, policy, RenewalSnapshot.Phase.valueOf(data.phase),
-                    utc(data.retryAt), data.failures);
+                    utc(data.retryAt), data.failures, imported == null ? null : utc(imported.asString()));
         } catch (RuntimeException | IOException failure) {
             // Neither parser diagnostics nor filesystem paths may reach the caller.
             throw invalid();
@@ -83,11 +86,15 @@ final class RenewalReader {
         var token = snapshot.token();
         TokenFile.validate(token);
         try {
-            return JSON.writeValueAsBytes(new Stored(2, owner, "bearer", token.accessToken(), token.kind().name(),
+            var record = new Stored(2, owner, "bearer", token.accessToken(), token.kind().name(),
                     timestamp(token.issuedAt()), timestamp(token.expiresAt()), timestamp(token.lastRefreshedAt()),
                     token.scopes(), snapshot.generation(), snapshot.policy().thresholdDays(),
                     snapshot.policy().checkInterval().toString(), snapshot.phase().name(),
-                    timestamp(snapshot.retryAt()), snapshot.failures()));
+                    timestamp(snapshot.retryAt()), snapshot.failures());
+            if (snapshot.importedAt() == null) return JSON.writeValueAsBytes(record);
+            tools.jackson.databind.node.ObjectNode node = JSON.valueToTree(record);
+            node.put("importedAt", timestamp(snapshot.importedAt()));
+            return JSON.writeValueAsBytes(node);
         } catch (RuntimeException failure) {
             throw invalid();
         }

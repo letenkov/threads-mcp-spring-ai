@@ -149,7 +149,7 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             if (snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE || session.isRejected(snapshot)) {
                 status = Status.REJECTED;
             }
-            if (status == Status.REJECTED || token.status(clock) != TokenState.Status.UNEXPIRED) {
+            if (status == Status.REJECTED || !snapshot.usable(clock)) {
                 throw new Failure(NOT_AUTHORIZED);
             }
         }
