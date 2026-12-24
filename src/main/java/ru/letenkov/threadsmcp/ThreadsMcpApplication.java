@@ -4,11 +4,13 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
@@ -26,10 +28,32 @@ import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 public class ThreadsMcpApplication {
 
     @Bean
-    ThreadsTokenProvider threadsTokenProvider(ThreadsProperties api, TokenLifecycleProperties settings) {
+    ThreadsTokenProvider threadsTokenProvider(ThreadsProperties api, TokenLifecycleProperties settings,
+                                                Environment env) {
+        // The binder also accepts "yes" and "on", while the lifecycle conditions require literal booleans.
+        if (!Boolean.toString(settings.sharedEnabled()).equalsIgnoreCase(
+                env.getProperty("threads.token.shared-enabled", "false"))) {
+            throw new IllegalStateException("Use true or false for shared token management");
+        }
         if (settings.managementEnabled()) {
             if (api.expectedUserId().isEmpty()) {
                 throw new IllegalStateException("Managed tokens require THREADS_USER_ID");
+            }
+            if (settings.sharedEnabled()) {
+                if (env.matchesProfiles("streamable-http")
+                        || !"none".equalsIgnoreCase(env.getProperty("spring.main.web-application-type"))
+                        || !env.getProperty("spring.ai.mcp.server.stdio", Boolean.class, false)
+                        || !env.getProperty("spring.ai.mcp.server.enabled", Boolean.class, false)
+                        || env.getProperty("threads.write-enabled", Boolean.class, false)
+                        || env.getProperty("threads.bootstrap.smoke-enabled", Boolean.class, false)
+                        || !api.accessToken().isEmpty()) {
+                    throw new IllegalStateException("Shared tokens require read-only STDIO without ping or bootstrap");
+                }
+                try {
+                    return ManagedTokenProvider.Shared.open(settings, api.expectedUserId(), Clock.systemUTC());
+                } catch (IOException failure) {
+                    throw new IllegalStateException("Check existing v2 storage, owner, locks and renewal policy");
+                }
             }
             try {
                 return new ManagedTokenProvider(new FileTokenStore(Path.of(settings.storagePath()),
@@ -48,6 +72,7 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "management-enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "false", matchIfMissing = true)
     TokenLifecycleService tokenLifecycleService(ThreadsTokenProvider tokens, ThreadsApiClient client,
                                                 ThreadsProperties api, TokenLifecycleProperties settings) {
         return ((ManagedTokenProvider) tokens).start(client, api, settings, System::getenv);
@@ -55,11 +80,18 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "management-enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "false", matchIfMissing = true)
     ThreadPoolTaskScheduler taskScheduler() {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setDaemon(true); // STDIO must terminate on EOF.
         scheduler.setThreadNamePrefix("threads-token-");
         return scheduler;
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "true")
+    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client) {
+        return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client);
     }
 
     public static void main(String[] args) {

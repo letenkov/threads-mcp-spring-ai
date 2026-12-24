@@ -9,6 +9,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -45,6 +46,11 @@ public class ManagedFixture {
     }
 
     public static Process startStdio(Path file, Path log, int owner, boolean refresh, int count) throws IOException {
+        return startStdio(file, log, owner, refresh, count, Map.of());
+    }
+
+    public static Process startStdio(Path file, Path log, int owner, boolean refresh, int count,
+                                     Map<String, String> environment) throws IOException {
         var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
                 "--spring.config.location=classpath:/application.yml", "--threads.api.expected-user-id=" + owner,
@@ -52,6 +58,7 @@ public class ManagedFixture {
                 "--threads.token.storage-type=file", "--threads.token.storage-path=" + file,
                 "--threads.bootstrap.smoke-enabled=" + (count == 7), "--threads.write-enabled=" + (count == 8));
         builder.environment().clear();
+        builder.environment().putAll(environment);
         var child = builder.redirectError(log.toFile()).start();
         child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
         return child;
@@ -66,6 +73,18 @@ public class ManagedFixture {
             store.save(new TokenState(OLD, TokenState.Kind.LONG, now.minus(Duration.ofDays(54)),
                     now.plus(Duration.ofDays(6)), null, null));
         }
+        return file;
+    }
+
+    public static Path seedShared(Path temp) throws IOException {
+        var file = seed(temp);
+        var mapper = tools.jackson.databind.json.JsonMapper.shared();
+        var state = (tools.jackson.databind.node.ObjectNode) mapper.readTree(Files.readAllBytes(file));
+        state.put("version", 2).put("generation", 1).put("thresholdDays", 7).put("checkInterval", "PT6H")
+                .put("phase", "READY").putNull("retryAt").put("failures", 0);
+        Files.write(file, mapper.writeValueAsBytes(state));
+        Files.createFile(file.resolveSibling("token.json.maintenance.lock"),
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         return file;
     }
 

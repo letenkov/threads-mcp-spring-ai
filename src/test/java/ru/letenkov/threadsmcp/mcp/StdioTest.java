@@ -2,8 +2,10 @@ package ru.letenkov.threadsmcp.mcp;
 
 import java.io.BufferedReader;
 import java.io.PrintWriter;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,9 +17,11 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import static org.awaitility.Awaitility.await;
+import java.util.HashMap;
 import java.util.HashSet;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -68,19 +72,19 @@ class StdioTest {
     @Timeout(75)
     void managedSession(int count, @TempDir Path temp) throws Exception {
         Path file = ManagedFixture.seed(temp);
-        managedProcess(file, count, false);
+        managedProcess(file, count, false, Map.of());
         var expected = new java.util.ArrayList<>(List.of("verify-old", "refresh", "verify-new"));
         if (count == 8) expected.add("post");
         if (count == 6) {
-            managedProcess(file, count, true);
+            managedProcess(file, count, true, Map.of());
             expected.add("verify-new");
         }
         assertEquals(expected, Files.readAllLines(file.resolveSibling("events")));
     }
 
-    private void managedProcess(Path file, int count, boolean restart) throws Exception {
+    private void managedProcess(Path file, int count, boolean restart, Map<String, String> options) throws Exception {
         var log = file.resolveSibling(restart ? "restart.log" : "startup.log");
-        var child = ManagedFixture.startStdio(file, log, 42, true, count);
+        var child = ManagedFixture.startStdio(file, log, 42, true, count, options);
         try {
             initialize(child);
             var tools = rpc("tools/list", Map.of()).get("tools");
@@ -100,6 +104,85 @@ class StdioTest {
                         invoke("threads_create_thread", Map.of("text", "test"), true).path("code").asString());
             }
             finish(child);
+        } finally {
+            stop(child, log);
+        }
+    }
+
+    private static final Map<String, String> SHARED = Map.of("THREADS_TOKEN_SHARED_ENABLED", "true");
+
+    @Test
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(75)
+    void sharedWriterRenewsAndRestarts(@TempDir Path temp) throws Exception {
+        var file = ManagedFixture.seedShared(temp);
+        managedProcess(file, 6, false, SHARED);
+        var saved = JSON.readTree(Files.readAllBytes(file));
+        assertEquals(2, saved.path("generation").asInt());
+        assertEquals("READY", saved.path("phase").asString());
+        managedProcess(file, 6, true, SHARED);
+        assertEquals(List.of("verify-old", "refresh", "verify-new", "verify-new"),
+                Files.readAllLines(file.resolveSibling("events")));
+    }
+
+    @Test
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(30)
+    void sharedReaderFailsClosedAfterCorruption(@TempDir Path temp) throws Exception {
+        var file = ManagedFixture.seedShared(temp);
+        var log = file.resolveSibling("reader.log");
+        try (var channel = FileChannel.open(file.resolveSibling("token.json.lock"), StandardOpenOption.WRITE);
+             var writer = channel.lock()) {
+            var child = ManagedFixture.startStdio(file, log, 42, true, 6, SHARED);
+            try {
+                initialize(child);
+                var tools = rpc("tools/list", Map.of()).get("tools");
+                assertEquals(6, tools.size());
+                assertEquals(Set.of("threads_get_profile", "threads_get_thread", "threads_get_threads",
+                                "threads_get_insights", "threads_get_replies", "threads_get_conversation"),
+                        tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
+                for (var tool : tools) {
+                    assertTrue(tool.at("/annotations/readOnlyHint").booleanValue());
+                    assertEquals(JSON.readTree("false"), tool.at("/inputSchema/additionalProperties"));
+                }
+                assertEquals("before", call("profile", Map.of(), false).path("username").asString());
+                Files.writeString(file, "{}");
+                assertEquals("NOT_AUTHORIZED", call("profile", Map.of(), true).path("code").asString());
+                finish(child);
+            } finally {
+                stop(child, log);
+            }
+        }
+        assertEquals(List.of("verify-old"), Files.readAllLines(file.resolveSibling("events")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"v1", "owner", "policy", "ping", "write", "manual", "http"})
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(30)
+    void sharedStartupFailsClosed(String reason, @TempDir Path temp) throws Exception {
+        var file = reason.equals("v1") ? ManagedFixture.seed(temp) : ManagedFixture.seedShared(temp);
+        var original = Files.readAllBytes(file);
+        int count = reason.equals("ping") ? 7 : reason.equals("write") ? 8 : 6;
+        var options = new HashMap<>(SHARED);
+        if (reason.equals("policy")) options.put("THREADS_TOKEN_REFRESH_THRESHOLD_DAYS", "5");
+        if (reason.equals("manual")) options.put("THREADS_ACCESS_TOKEN", "fixture-secret");
+        if (reason.equals("http")) {
+            options.put("SPRING_PROFILES_ACTIVE", "streamable-http");
+            options.put("SPRING_MAIN_WEB_APPLICATION_TYPE", "none");
+        }
+        var log = file.resolveSibling("refused.log");
+        var child = ManagedFixture.startStdio(file, log, reason.equals("owner") ? 43 : 42, true,
+                count, options);
+        try {
+            assertTrue(child.waitFor(15, TimeUnit.SECONDS));
+            assertNotEquals(0, child.exitValue());
+            assertEquals(-1, child.getInputStream().read());
+            var message = Files.readString(log);
+            assertTrue(message.contains(count != 6 || reason.equals("manual") || reason.equals("http")
+                    ? "Shared tokens require read-only STDIO" : "Check existing v2 storage"));
+            assertArrayEquals(original, Files.readAllBytes(file));
+            assertFalse(Files.exists(file.resolveSibling("events")));
         } finally {
             stop(child, log);
         }

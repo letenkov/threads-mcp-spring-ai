@@ -71,6 +71,20 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_local.read_settings(self.file)
 
+    def test_shared_requires_managed_reads_without_bootstrap(self):
+        config = ("THREADS_TOKEN_SHARED_ENABLED=true\nTHREADS_USER_ID=42\n"
+                  "THREADS_TOKEN_MANAGEMENT_ENABLED=true\nTHREADS_TOKEN_AUTO_REFRESH_ENABLED=true\n"
+                  "THREADS_TOKEN_STORAGE_TYPE=file\nTHREADS_TOKEN_STORAGE_PATH=/private/token\n")
+        self.file.write_text(config)
+        self.assertEqual("true", run_local.read_settings(self.file)["THREADS_TOKEN_SHARED_ENABLED"])
+        for invalid in (config.replace("MANAGEMENT_ENABLED=true", "MANAGEMENT_ENABLED=false"),
+                        config.replace("AUTO_REFRESH_ENABLED=true", "AUTO_REFRESH_ENABLED=false"),
+                        config + "THREADS_TOKEN_KIND=short", config + "THREADS_ACCESS_TOKEN=fixture",
+                        config + "THREADS_WRITE_ENABLED=true", config + "THREADS_BOOTSTRAP_SMOKE_ENABLED=true"):
+            self.file.write_text(invalid)
+            with self.assertRaises(ValueError):
+                run_local.read_settings(self.file)
+
     def test_app_secret_only_forwarded_for_short_bootstrap(self):
         (self.root / "target").mkdir()
         (self.root / "target/threads-mcp-spring-ai.jar").touch()

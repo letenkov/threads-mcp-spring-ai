@@ -14,6 +14,7 @@ export function liveSettings(file) {
   } finally {
     fs.closeSync(fd);
   }
+  assert((config.THREADS_TOKEN_SHARED_ENABLED ?? "false") === "false", "Shared tokens require local STDIO");
   const enabled = config.THREADS_TOKEN_MANAGEMENT_ENABLED ?? "false";
   assert(["true", "false"].includes(enabled));
   const owner = config.THREADS_USER_ID || "";

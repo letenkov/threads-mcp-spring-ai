@@ -62,7 +62,7 @@ Run the storage suite on macOS or Linux with a private temporary directory outsi
 
 The [v1](../../src/test/resources/fixtures/store-v1.json) and
 [v2](../../src/test/resources/fixtures/store-v2.json) examples contain synthetic
-credentials. The application still opens v1. Only tests exercise v2. Each
+credentials. Managed mode defaults to v1. Shared STDIO requires v2. Each
 reader rejects the other format. Keep operational token files outside Git.
 
 The [v2 tests](../../src/test/java/ru/letenkov/threadsmcp/token/RenewalStoreTest.java)
@@ -109,8 +109,8 @@ Other cases cover concurrent callers, replacement during verification, expiry,
 revocation, unreadable files and delayed authorization errors. Up to three
 verification attempts are allowed when generations change mid-check. The
 provider never replays the profile request or falls back to bootstrap settings.
-These tests exercise the internal provider directly. The packaged server still
-uses the existing v1 managed mode.
+These tests exercise the internal provider directly. For Spring integration, see
+[shared STDIO](#shared-stdio).
 
 ### Writer renewal recovery
 
@@ -140,7 +140,7 @@ session is involved.
 [TokenMaintenanceTest](../../src/test/java/ru/letenkov/threadsmcp/token/TokenMaintenanceTest.java)
 runs each command in a separate JVM with an empty inherited environment, a new
 synthetic store and a mock owner endpoint. To run just these three checks, use
-`-Dtest=TokenMaintenanceTest#isolatedCommand`. The server still opens v1.
+`-Dtest=TokenMaintenanceTest#isolatedCommand`.
 There is no public maintenance launcher or MCP tool.
 
 | Command | Required state | Result |
@@ -160,6 +160,34 @@ Tests also cover a running participant, incompatible readers, repeated commands
 and failures on either side of the atomic move. `WRITE_UNCONFIRMED` means the
 move may have completed. Inspect the current state before taking further action.
 The command never retries the move or restores a backup.
+
+### Shared STDIO
+
+Run these checks on macOS or Linux using JDK 21.
+
+```bash
+./mvnw -B --no-transfer-progress '-Dtest=StdioTest#shared*,TokenLifecyclePropertiesTest' test
+python3 -m unittest discover -s scripts -p 'test_run_local.py'
+node --test scripts/test_tunnel_settings.mjs
+```
+
+The development build and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+(default `false`). Shared mode requires an existing private v2 file and both lock
+files on a trusted local POSIX volume. Set management and auto-refresh to true.
+The numeric owner, renewal threshold and check interval must match the store.
+The server rejects manual credentials, short-token exchange, writes, diagnostic
+ping and the HTTP profile. The tunnel launcher also rejects shared settings.
+Startup never converts a v1 file. Use the synthetic test setup until live
+acceptance. The released v0.3.0 server has no shared mode.
+
+[StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java)
+starts Spring in child JVMs with a mock upstream. The writer renews once, saves
+generation 2 and reopens it after EOF. In the reader test the parent holds
+the writer lock. The child lists six read-only tools, reads a synthetic profile
+and returns `NOT_AUTHORIZED` when the file becomes unreadable as a v2 record.
+Rejected launches must leave stdout empty and the input file unchanged.
+The HTTP rejection case activates the profile with web startup disabled.
+Concurrent handoff between three MCP sessions is a separate T8 check.
 
 ### Other focused checks
 
