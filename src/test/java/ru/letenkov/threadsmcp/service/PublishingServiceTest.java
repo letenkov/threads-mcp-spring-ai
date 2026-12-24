@@ -32,7 +32,7 @@ class PublishingServiceTest {
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer mock = MockRestServiceServer.bindTo(builder).build();
     private final ThreadsApiClient client = client(TOKEN, "");
-    private final PublishingService service = new PublishingService(client, "true");
+    private final PublishingService service = new PublishingService(client, "true", false);
 
     private ThreadsApiClient client(String token, String expected) {
         return new ThreadsApiClient(new ThreadsProperties(token, expected, "v1.0",
@@ -78,20 +78,26 @@ class PublishingServiceTest {
     }
 
     @Test void disabledBeforeValidationOrHttp() {
-        var disabled = new PublishingService(client, "false");
+        var disabled = new PublishingService(client, "false", false);
         failure(WRITE_DISABLED, null, () -> disabled.create("test"));
         failure(WRITE_DISABLED, null, () -> disabled.reply(null, null));
     }
 
+    @Test void sharedModeBlocksStandaloneWritesEvenWithGlobalFlag() {
+        var shared = new PublishingService(client, "true", true);
+        failure(WRITE_DISABLED, null, () -> shared.create("test"));
+        failure(WRITE_DISABLED, null, () -> shared.reply("73", "test"));
+    }
+
     @Test void missingToken() {
-        var missing = new PublishingService(client("", ""), "true");
+        var missing = new PublishingService(client("", ""), "true", false);
         failure(NOT_AUTHORIZED, null, () -> missing.create("test"));
     }
 
     @Test void wrongAccountPreventsBothPosts() {
         request(HttpMethod.GET, "me?fields=id,username,name,threads_biography,threads_profile_picture_url")
                 .andRespond(withSuccess(new ClassPathResource("fixtures/profile.json"), MediaType.APPLICATION_JSON));
-        var wrong = new PublishingService(client(TOKEN, "43"), "true");
+        var wrong = new PublishingService(client(TOKEN, "43"), "true", false);
         failure(PERMISSION_DENIED, null, () -> wrong.reply("123", "test"));
     }
 

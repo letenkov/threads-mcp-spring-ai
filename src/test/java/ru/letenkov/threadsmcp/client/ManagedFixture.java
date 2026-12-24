@@ -42,7 +42,7 @@ public class ManagedFixture {
     public static void main(String[] args) {
         var app = new SpringApplication(ThreadsMcpApplication.class, ManagedFixture.class);
         HandoffProbe.installBarrier(app);
-        app.run(args);
+        app.run(ru.letenkov.threadsmcp.token.DesktopImport.arguments(args));
     }
 
     public static ThreadsApiClient sharedClient(String owner, Clock clock, ThreadsTokenProvider tokens, RestClient http) {
@@ -66,6 +66,22 @@ public class ManagedFixture {
         builder.environment().putAll(environment);
         var child = builder.redirectError(log.toFile()).start();
         child.onExit().orTimeout(environment.containsKey("FIXTURE_SESSION") ? 100 : 30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
+        return child;
+    }
+
+    public static Process startDesktop(Path home, Path log) throws IOException {
+        var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Duser.home=" + home, "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
+                "--spring.config.location=classpath:/application.yml", "--threads.desktop-import=true",
+                "--threads.token.management-enabled=true", "--threads.token.shared-enabled=true",
+                "--threads.token.auto-refresh-enabled=true", "--threads.token.storage-type=file",
+                "--threads.token.storage-path=" + home.resolve(".threads-mcp/token.json"),
+                "--threads.bootstrap.smoke-enabled=false", "--threads.write-enabled=false");
+        builder.environment().clear();
+        for (String key : new String[]{"THREADS_PUBLISH_ENABLED", "THREADS_REPLY_ENABLED",
+                "THREADS_WRITE_ENABLED", "THREADS_BOOTSTRAP_SMOKE_ENABLED"}) builder.environment().put(key, "true");
+        var child = builder.redirectError(log.toFile()).start();
+        child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
         return child;
     }
 

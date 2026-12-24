@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
     public enum Code {
+        FORM_UNAVAILABLE("This operation requires MCP form elicitation.", false),
         WRITE_DISABLED("Publishing is disabled.", false),
         CONTAINER_FAILED("Container expired or failed. No publish request was sent.", false),
         CONTAINER_NOT_READY("Container is not ready. No publish request was sent.", false),

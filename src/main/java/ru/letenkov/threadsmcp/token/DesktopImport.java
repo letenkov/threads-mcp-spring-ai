@@ -21,6 +21,8 @@ import static ru.letenkov.threadsmcp.token.TokenFile.invalid;
 public final class DesktopImport {
     private static final String OWNER = "threads.user-id=";
     private static final String TOKEN = "threads.access-token=";
+    private static final String PUBLISH = "threads.publish-enabled=";
+    private static final String REPLY = "threads.reply-enabled=";
     private static final String CONFIG = "config.properties";
     private static final String FLAG = "--threads.desktop-import=true";
 
@@ -30,8 +32,12 @@ public final class DesktopImport {
         return Path.of(System.getProperty("user.home"), ".threads-mcp");
     }
 
+    public static boolean requested(String[] args) {
+        return Arrays.asList(args).contains(FLAG);
+    }
+
     public static String[] arguments(String[] args) {
-        if (!Arrays.asList(args).contains(FLAG)) return args;
+        if (!requested(args)) return args;
         try {
             var input = read(directory());
             var result = Arrays.copyOf(args, args.length + 1);
@@ -49,7 +55,13 @@ public final class DesktopImport {
         initialize(path, api.expectedUserId(), policy, Clock.systemUTC(), ThreadsApiClient.create(api));
     }
 
-    private record Input(String owner, String token, byte[] bytes) {
+    private record Input(String owner, String token, Boolean publish, Boolean reply, byte[] bytes) {
+        byte[] withoutToken() {
+            return (OWNER + owner + "\n"
+                    + (publish == null ? "" : PUBLISH + publish + "\n")
+                    + (reply == null ? "" : REPLY + reply + "\n")).getBytes(StandardCharsets.US_ASCII);
+        }
+
         @Override public String toString() { return "Input[redacted]"; }
     }
 
@@ -59,15 +71,75 @@ public final class DesktopImport {
         if (bytes == null) throw invalid();
         String owner = null;
         String token = null;
+        Boolean publish = null;
+        Boolean reply = null;
         for (String line : new String(bytes, StandardCharsets.US_ASCII).lines().toList()) {
             if (line.isBlank()) continue;
             if (owner == null && line.startsWith(OWNER)) owner = line.substring(OWNER.length());
             else if (token == null && line.startsWith(TOKEN)) token = line.substring(TOKEN.length());
+            else if (publish == null && line.startsWith(PUBLISH)) publish = flag(line.substring(PUBLISH.length()));
+            else if (reply == null && line.startsWith(REPLY)) reply = flag(line.substring(REPLY.length()));
             else throw invalid();
         }
         if (owner == null || !owner.matches("[0-9]{1,32}")
                 || token != null && !token.matches("[!-~]{1,8192}")) throw invalid();
-        return new Input(owner, token, bytes);
+        if (Boolean.TRUE.equals(reply) && !Boolean.TRUE.equals(publish)) throw invalid();
+        return new Input(owner, token, publish, reply, bytes);
+    }
+
+    private static boolean flag(String value) throws IOException {
+        return switch (value) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw invalid();
+        };
+    }
+
+    public enum Operation { POST, REPLY }
+
+    /** Startup grants are a ceiling. Recheck the private file after any wait and before each write. */
+    public static final class Permissions {
+        private final Path dir;
+        private final String owner;
+        private boolean publish;
+        private boolean reply;
+
+        private Permissions(Path dir, Input input) {
+            this.dir = dir;
+            owner = input.owner;
+            publish = Boolean.TRUE.equals(input.publish);
+            reply = Boolean.TRUE.equals(input.reply);
+        }
+
+        public synchronized boolean registered(Operation operation) {
+            return switch (operation) {
+                case POST -> publish;
+                case REPLY -> reply;
+            };
+        }
+
+        public synchronized boolean allows(Operation operation) {
+            if (!registered(operation)) return false;
+            try {
+                var current = permissions(dir, owner);
+                // Once observed, revocation lasts until restart, even if the file is restored.
+                publish &= current.publish;
+                reply &= current.reply;
+            } catch (IOException | RuntimeException failure) {
+                publish = reply = false;
+            }
+            return registered(operation);
+        }
+    }
+
+    public static Permissions permissions(String owner) throws IOException {
+        return permissions(directory(), owner);
+    }
+
+    static Permissions permissions(Path dir, String owner) throws IOException {
+        var input = read(dir);
+        if (!input.owner.equals(owner) || input.token != null) throw invalid();
+        return new Permissions(dir, input);
     }
 
     static void initialize(Path path, String owner, RenewalSnapshot.Policy policy, Clock clock,
@@ -121,7 +193,7 @@ public final class DesktopImport {
         }
         var reader = new RenewalReader(source, first.policy());
         if (!first.equals(reader.load())) throw invalid();
-        var clean = stage(dir, (OWNER + input.owner + "\n").getBytes(StandardCharsets.US_ASCII));
+        var clean = stage(dir, input.withoutToken());
         try {
             guard.checkExclusive();
             writer.checkHeld();

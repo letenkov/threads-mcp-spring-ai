@@ -19,9 +19,11 @@ public class PublishingService {
     private final ThreadsApiClient client;
     private final boolean enabled;
 
-    public PublishingService(ThreadsApiClient client, @Value("${threads.write-enabled:false}") String mode) {
+    public PublishingService(ThreadsApiClient client, @Value("${threads.write-enabled:false}") String mode,
+                             @Value("${threads.token.shared-enabled:false}") boolean shared) {
         this.client = client;
-        this.enabled = "true".equalsIgnoreCase(mode);
+        // Shared Desktop calls must never enter the standalone, client-confirmed write path.
+        this.enabled = !shared && "true".equalsIgnoreCase(mode);
     }
 
     public PublishedPost create(String text) {

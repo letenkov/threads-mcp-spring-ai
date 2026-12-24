@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Added opt-in Desktop tool discovery through `threads.publish-enabled` and `threads.reply-enabled` in the private configuration file. Both default to false. Replies require posts. The P2 build blocks all Desktop publishing calls, including when both tools are visible.
+
 ### Documentation
 
+- Proposed [Desktop confirmation timeouts, duplicate handling and manual reconciliation](docs/development/v0.5.0-plan.md#предложение-для-согласования-p3) for review. These safeguards are not yet implemented.
 - Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md) and [v0.5.0 implementation plan](docs/development/v0.5.0-plan.md). The released plugin remains read-only.
 
 ### Tests
