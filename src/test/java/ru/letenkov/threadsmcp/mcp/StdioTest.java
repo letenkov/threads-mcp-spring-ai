@@ -34,7 +34,7 @@ class StdioTest {
     private PrintWriter in;
     private int id;
 
-    private JsonNode rpc(String method, Object params) throws Exception {
+    JsonNode rpc(String method, Object params) throws Exception {
         in.println(JSON.writeValueAsString(Map.of("jsonrpc","2.0","id",++id,"method",method,"params",params)));
         String line = out.readLine();
         assertNotNull(line);
@@ -191,14 +191,14 @@ class StdioTest {
     private static final Map<String, ?> INIT = Map.of("protocolVersion", "2025-11-25",
             "capabilities", Map.of(), "clientInfo", Map.of("name", "test", "version", "1"));
 
-    private void initialize(Process child) throws Exception {
+    void initialize(Process child) throws Exception {
         out = child.inputReader();
         in = new PrintWriter(child.outputWriter(), true);
         rpc("initialize", INIT);
         in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
     }
 
-    private void finish(Process child) throws Exception {
+    void finish(Process child) throws Exception {
         in.close();
         assertTrue(child.waitFor(10, TimeUnit.SECONDS), "Expected shutdown after EOF");
         assertEquals(0, child.exitValue());
