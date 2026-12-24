@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- Documented shared STDIO setup, recovery and rollback in [English](docs/en/shared-stdio.md) and [Russian](docs/ru/shared-stdio.md). The [private package report](docs/research/codex-desktop-shared-stdio.md) separates local checks from pending Desktop acceptance.
+
 ### Added
 
 - Added [opt-in shared token management for read-only STDIO](docs/development/testing.md#shared-stdio). It requires an existing v2 store and automatic renewal. The default managed mode continues to use v1.

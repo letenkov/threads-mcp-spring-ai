@@ -108,3 +108,18 @@ Only the writer schedules renewal. Readers reload the current generation on
 each request and can take over when the writer lock becomes available.
 All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
+
+### Local Desktop package
+
+The [T9 experiment](../research/codex-desktop-shared-stdio.md) bundles one
+development JAR and one STDIO definition. The host resolves the plugin root.
+Java resolves the home directory. Spring maps `desktop.shared-owner-id` to
+the expected account and checks it against the v2 record. The provider checks
+ownership with Meta before using an unverified generation. The scheduler may
+run during discovery, so enabling the package can initiate renewal.
+
+A chat, a JVM and a writer lock have different lifetimes. To confirm handoff,
+observe the exclusive OS lock on the stable `.lock` file before and after the
+previous JVM exits. A successful read can come from either role. Closing a chat
+may leave its JVM running. The [maintenance operations](testing.md#token-store-maintenance)
+remain internal and require exclusive access to both locks.

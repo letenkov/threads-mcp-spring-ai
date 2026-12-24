@@ -36,6 +36,7 @@
 - [Управление токеном · ADR 002](development/adr/002-threads-token-lifecycle.md) · [План и журнал v0.3.0](development/v0.3.0-plan.md)
 - [Передача роли Writer между процессами STDIO · проект ADR 003](development/adr/003-token-writer-handoff.md) · [Исследование M7.0.3](research/chatgpt-desktop-multiprocess.md)
 - [План реализации ADR 003 и критерии приёмки](development/adr-003-implementation-plan.md)
+- Shared STDIO · [English guide](en/shared-stdio.md) · [Инструкция](ru/shared-stdio.md) · [T9 verification](research/codex-desktop-shared-stdio.md)
 - [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
 ## Releases and history · Версии и история

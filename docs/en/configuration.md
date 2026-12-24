@@ -51,6 +51,9 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 ## Managed tokens
 
+The steps below cover the single-process v1 store. For the development build
+with multiple local sessions, see [Shared STDIO](shared-stdio.md).
+
 Use the [v0.3.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.

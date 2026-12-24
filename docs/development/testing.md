@@ -224,6 +224,20 @@ The real provider, election timer and renewal scheduler run in the child JVMs.
 The mock handles upstream calls. Each case checks child termination, both
 locks and the event log format. These tests run independently of Desktop.
 
+### Desktop package verification
+
+Use the [T9 report](../research/codex-desktop-shared-stdio.md) to check the
+development JAR digest and exact archive contents. Extract the archive in an
+isolated directory. Resolve `${PLUGIN_ROOT}` there and set both `HOME` and
+`-Duser.home` to a new temporary directory outside Git. Clear inherited settings.
+Use synthetic data only. Keep the fixture outside the renewal window.
+
+Run the two-session protocol and lock checks in the report. Require empty
+stdout on rejected startup and JSON-RPC only after initialization. For the
+negative tool call, invalidate only the throwaway record before the request.
+Never use an intact synthetic token for a live profile call. Desktop acceptance
+requires separate authorization and evidence from the selected plugin.
+
 ### Other focused checks
 
 For a focused check during development run
