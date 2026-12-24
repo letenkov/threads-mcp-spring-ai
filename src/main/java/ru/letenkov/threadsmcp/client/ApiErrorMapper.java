@@ -4,6 +4,13 @@ import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
     public enum Code {
+        DECLINED("Publication declined.", false),
+        CANCELLED("Confirmation cancelled.", false),
+        NOT_CONFIRMED("Explicit confirmation required.", false),
+        CONFIRMATION_TIMEOUT("Confirmation expired.", false),
+        PUBLISH_BUSY("Another local publication is in progress.", false),
+        PUBLISH_STATE_UNAVAILABLE("Check the private publication journal before continuing.", false),
+        ALREADY_PUBLISHED("This post was already published.", false),
         FORM_UNAVAILABLE("This operation requires MCP form elicitation.", false),
         WRITE_DISABLED("Publishing is disabled.", false),
         CONTAINER_FAILED("Container expired or failed. No publish request was sent.", false),

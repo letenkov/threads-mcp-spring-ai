@@ -4,15 +4,17 @@
 
 ### Added
 
-- Added opt-in Desktop tool discovery through `threads.publish-enabled` and `threads.reply-enabled` in the private configuration file. Both default to false. Replies require posts. The P2 build blocks all Desktop publishing calls, including when both tools are visible.
+- Added opt-in Desktop tool discovery through `threads.publish-enabled` and `threads.reply-enabled` in the private configuration file. Both default to false. Replies require posts. The packaged plugin still blocks Desktop writes even when both tools are visible.
+- Added a private publication journal and an interactive `--reconcile-publication` command for unresolved local operations. The command cannot send posts.
 
 ### Documentation
 
-- Proposed [Desktop confirmation timeouts, duplicate handling and manual reconciliation](docs/development/v0.5.0-plan.md#предложение-для-согласования-p3) for review. These safeguards are not yet implemented.
+- Documented the [fixture-only publishing flow and recovery procedure](docs/development/v0.5.0-plan.md#контракт-p3).
 - Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md) and [v0.5.0 implementation plan](docs/development/v0.5.0-plan.md). The released plugin remains read-only.
 
 ### Tests
 
+- Exercised form confirmation, duplicate prevention across processes, token changes, interrupted writes and recovery with a simulated Threads API. See [P3 results](docs/development/v0.5.0-plan.md#результаты-p3).
 - Added an isolated [MCP confirmation probe](experiments/elicitation/README.md) for local Codex sessions. It uses fixed examples and cannot publish to Threads.
 - Tested unanswered forms, disconnected clients, persistent tool approval settings and conflicting MCP registrations in temporary profiles.
 

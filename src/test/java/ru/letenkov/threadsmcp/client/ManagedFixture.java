@@ -24,6 +24,7 @@ import org.springframework.web.client.RestClient;
 import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
+import ru.letenkov.threadsmcp.service.DesktopFixture;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
 import ru.letenkov.threadsmcp.token.HandoffProbe;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
@@ -41,6 +42,7 @@ public class ManagedFixture {
 
     public static void main(String[] args) {
         var app = new SpringApplication(ThreadsMcpApplication.class, ManagedFixture.class);
+        if (System.getenv("FIXTURE_DESKTOP_POST") != null) app.addPrimarySources(java.util.List.of(DesktopFixture.class));
         HandoffProbe.installBarrier(app);
         app.run(ru.letenkov.threadsmcp.token.DesktopImport.arguments(args));
     }
@@ -70,6 +72,10 @@ public class ManagedFixture {
     }
 
     public static Process startDesktop(Path home, Path log) throws IOException {
+        return startDesktop(home, log, false);
+    }
+
+    public static Process startDesktop(Path home, Path log, boolean post) throws IOException {
         var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Duser.home=" + home, "-cp", System.getProperty("java.class.path"), ManagedFixture.class.getName(),
                 "--spring.config.location=classpath:/application.yml", "--threads.desktop-import=true",
@@ -78,10 +84,14 @@ public class ManagedFixture {
                 "--threads.token.storage-path=" + home.resolve(".threads-mcp/token.json"),
                 "--threads.bootstrap.smoke-enabled=false", "--threads.write-enabled=false");
         builder.environment().clear();
+        if (post) {
+            builder.environment().put("FIXTURE_DESKTOP_POST", "true");
+            builder.command().add("--spring.ai.mcp.server.request-timeout=90s");
+        }
         for (String key : new String[]{"THREADS_PUBLISH_ENABLED", "THREADS_REPLY_ENABLED",
                 "THREADS_WRITE_ENABLED", "THREADS_BOOTSTRAP_SMOKE_ENABLED"}) builder.environment().put(key, "true");
         var child = builder.redirectError(log.toFile()).start();
-        child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
+        child.onExit().orTimeout(post ? 120 : 30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
         return child;
     }
 
@@ -148,6 +158,16 @@ public class ManagedFixture {
                     firstRead.countDown();
                     body = "{\"id\":\"42\",\"username\":\"" + (old ? "before" : "after") + "\"}";
                 }
+            } else if (System.getenv("FIXTURE_DESKTOP_POST") != null && old) {
+                String event = request.getMethod() + " " + uri.getPath();
+                recordEvent(events, event);
+                body = switch (event) {
+                    case "POST /v1.0/me/threads" -> "{\"id\":\"7001\"}";
+                    case "GET /v1.0/7001" -> "{\"status\":\"FINISHED\"}";
+                    case "POST /v1.0/me/threads_publish" -> "{\"id\":\"8001\"}";
+                    case "GET /v1.0/8001" -> "{\"id\":\"8001\",\"permalink\":\"https://www.threads.net/@before/post/test\"}";
+                    default -> throw new AssertionError("Unexpected post fixture request");
+                };
             } else if (request.getMethod() == HttpMethod.POST && uri.getPath().equals("/v1.0/me/threads") && fresh) {
                 recordEvent(events, "post");
                 throw new HttpTimeoutException("fixture-secret");

@@ -14,7 +14,7 @@ final class ToolResults {
         }
     }
 
-    private static CallToolResult result(Object value, boolean error) {
+    static CallToolResult result(Object value, boolean error) {
         var json = JsonMapper.shared();
         return CallToolResult.builder().isError(error)
                 .structuredContent(json.valueToTree(value))

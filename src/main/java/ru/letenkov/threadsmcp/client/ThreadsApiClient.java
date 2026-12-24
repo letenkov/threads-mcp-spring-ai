@@ -58,6 +58,23 @@ public final class ThreadsApiClient {
         this.http = http;
     }
 
+    /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
+    public ThreadsApiClient forDesktopPost(Runnable check) {
+        if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
+        var original = tokens.current();
+        return new ThreadsApiClient(config, http, clock, new ThreadsTokenProvider() {
+            @Override public TokenState current() {
+                if (tokens.current() != original) throw new Failure(NOT_AUTHORIZED);
+                check.run();
+                return original;
+            }
+
+            @Override public void authorizationRejected(TokenState snapshot) {
+                tokens.authorizationRejected(snapshot);
+            }
+        });
+    }
+
     public static ThreadsApiClient create(ThreadsProperties config) {
         return create(config, ThreadsTokenProvider.environment(config, TokenState.Kind.UNKNOWN));
     }

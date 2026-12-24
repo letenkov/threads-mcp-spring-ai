@@ -86,8 +86,12 @@ final class TokenLock implements AutoCloseable {
         }
     }
 
+    static final class Busy extends IOException {
+        Busy() { super("Threads token storage is already in use"); }
+    }
+
     private static IOException busy() {
-        return new IOException("Threads token storage is already in use");
+        return new Busy();
     }
 
     void checkIdentity() throws IOException {

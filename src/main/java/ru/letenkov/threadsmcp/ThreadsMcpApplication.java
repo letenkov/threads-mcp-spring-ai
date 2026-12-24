@@ -20,6 +20,7 @@ import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
 import ru.letenkov.threadsmcp.token.ManagedTokenProvider;
+import ru.letenkov.threadsmcp.token.PublishMaintenance;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 
@@ -118,6 +119,10 @@ public class ThreadsMcpApplication {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--reconcile-publication")) {
+            PublishMaintenance.run(args);
+            return;
+        }
         SpringApplication.run(ThreadsMcpApplication.class, DesktopImport.arguments(args));
     }
 }
