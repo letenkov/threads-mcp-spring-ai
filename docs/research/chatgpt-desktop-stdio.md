@@ -1,6 +1,6 @@
 # M7.0.1 · ChatGPT Desktop and local STDIO
 
-24 December 2026 · [M7.0 HTTP experiment](chatgpt-plugin-packaging.md) · [Roadmap](../roadmap.md) · [Server verification](../development/v0.3.0-review.md)
+24 December 2026 · [M7.0 HTTP experiment](chatgpt-plugin-packaging.md) · [Roadmap](../ROADMAP.md) · [Server verification](../development/v0.3.0-review.md)
 
 **Result — local STDIO passed in Codex on this Mac.** With This computer selected, the owner discovered six read tools and received the expected missing-token response from the bundled server. The first regular ChatGPT session exposed no tools. Keep the existing HTTP path for ChatGPT while evaluating desktop distribution separately. This experiment does not change the release plan.
 

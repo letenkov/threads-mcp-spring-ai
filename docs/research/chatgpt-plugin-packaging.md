@@ -1,6 +1,6 @@
 # M7.0 · ChatGPT plugin packaging
 
-23 December 2026 · [Roadmap](../roadmap.md) · [Server architecture](../development/architecture.md) · [Private tunnel test](../en/openai-tunnel.md)
+23 December 2026 · [Roadmap](../ROADMAP.md) · [Server architecture](../development/architecture.md) · [Private tunnel test](../en/openai-tunnel.md)
 
 **M7.0 result — ready for planning.** The owner successfully read a Threads profile in ChatGPT after importing a skills ZIP and manually attaching the existing Threads MCP HTTP app to the private copy. This verifies one workspace. Release automation, ZIP upgrades and use with another account still need separate evaluation.
 

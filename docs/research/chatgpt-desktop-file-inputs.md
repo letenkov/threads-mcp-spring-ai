@@ -1,6 +1,6 @@
 # Как передать вложение из Desktop в локальный плагин
 
-25 декабря 2026 года · [Медиа в Threads](chatgpt-desktop-media-publishing.md) · [План развития](../roadmap.md)
+25 декабря 2026 года · [Медиа в Threads](chatgpt-desktop-media-publishing.md) · [План развития](../ROADMAP.md)
 
 ## Вывод для v0.6.0
 

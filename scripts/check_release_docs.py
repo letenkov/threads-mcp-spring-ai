@@ -84,7 +84,7 @@ def validate(files, docs, tag=None):
         for page in ("publishing", "tools", "configuration", "troubleshooting"):
             require(f"docs/{lang}/{page}.md", current)
     require("docs/README.md", f"(releases/{current}.md)", f"| {current} |", f"(development/{current}-review.md)")
-    require("docs/roadmap.md", f"Текущая версия — [{current}](releases/{current}.md)")
+    require("docs/ROADMAP.md", f"Текущая версия — [{current}](releases/{current}.md)")
     for readme in ("README.md", "README.ru.md"):
         require(readme, f"**{current}**", f"badge/release-{current}-", release_url, f"({notes})", f"({report})")
     for lang in ("en", "ru"):
@@ -103,17 +103,17 @@ def validate(files, docs, tag=None):
               "docs/development/architecture.md", "docs/development/testing.md",
               "docs/development/building.md", "docs/development/threads-api.md"}
     for path, text in docs.items():
-        if path not in active and not path.startswith(("docs/en/", "docs/ru/")) and path not in ("docs/roadmap.md", report):
+        if path not in active and not path.startswith(("docs/en/", "docs/ru/")) and path not in ("docs/ROADMAP.md", report):
             continue
         if path == "docs/README.md":
             text = text.split("\n## Releases and history", 1)[0]
         if path == report:
             text = "\n## ".join(text.split("\n## ", 2)[:2])
-        if path == "docs/roadmap.md":
+        if path == "docs/ROADMAP.md":
             text = text.split("## Backlog", 1)[0]
         for number, line in enumerate(text.splitlines(), 1):
             if (path.startswith(("docs/en/", "docs/ru/")) or path in
-                    ("README.md", "README.ru.md", "docs/README.md", "docs/roadmap.md")) and re.search(
+                    ("README.md", "README.ru.md", "docs/README.md", "docs/ROADMAP.md")) and re.search(
                     r"\bI[1-6]\b", line, re.I):
                 errors.append(f"{path}:{number}: use the feature name instead of the image milestone")
             if PENDING.search(line) or re.search(

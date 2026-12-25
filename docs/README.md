@@ -51,7 +51,7 @@
 - [Публикация изображений · проект ADR 006](development/adr/006-desktop-image-publishing.md) · [План v0.6.0 и критерии приёмки](development/v0.6.0-plan.md) · [Проверки v0.6.0](development/v0.6.0-review.md)
 - [Local image preview](en/images.md) · [Локальный предпросмотр](ru/images.md) · [Отчёт и ручная проверка](development/image-simulation-review.md)
 - [Проверка предпросмотра на встроенных изображениях](../examples/experiments/image-preview/README.md)
-- [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
+- [Roadmap · План развития](ROADMAP.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
 ## Releases and history · Версии и история
 

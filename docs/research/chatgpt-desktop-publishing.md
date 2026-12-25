@@ -1,6 +1,6 @@
 # Публикация через локальный плагин Threads MCP
 
-25 декабря 2026 года · [План v0.5.0](../development/v0.5.0-plan.md) · [Дорожная карта](../roadmap.md) · [Публикация через JAR](../ru/publishing.md)
+25 декабря 2026 года · [План v0.5.0](../development/v0.5.0-plan.md) · [Дорожная карта](../ROADMAP.md) · [Публикация через JAR](../ru/publishing.md)
 
 ## Вывод
 

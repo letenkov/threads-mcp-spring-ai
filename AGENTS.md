@@ -6,7 +6,7 @@ User goal: use Spring AI solely as MCP server integration; no LLM in the server.
 
 ## Working order
 - Start with [README](README.md), the [documentation index](docs/README.md)
-  and [roadmap](docs/roadmap.md). Review the [architecture](docs/development/architecture.md),
+  and [roadmap](docs/ROADMAP.md). Review the [architecture](docs/development/architecture.md),
   [requirements](docs/development/requirements.md), [tools](docs/en/tools.md),
   [Threads adapter](docs/development/threads-api.md), [publishing](docs/en/publishing.md)
   and [testing](docs/development/testing.md) before implementation.

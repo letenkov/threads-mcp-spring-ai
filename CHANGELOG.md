@@ -32,8 +32,8 @@
 - Rewrote ten prompts in everyday language and added eight more [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts for finding unanswered comments, drafting, confirming publication and verifying results without retrying.
 - Moved the [ADR 003 implementation plan](docs/development/adr/003-token-writer-handoff-plan.md) alongside the decision and updated the journal links.
 - Proposed the [Desktop image publishing architecture](docs/development/adr/006-desktop-image-publishing.md) and [v0.6.0 acceptance plan](docs/development/v0.6.0-plan.md).
-- Split the [Desktop media roadmap](docs/roadmap.md) into image publishing for v0.6.0 and video research and publishing for v0.7.0.
-- Updated the [roadmap](docs/roadmap.md) to prioritize media publishing, search and mentions, and analytics before server deployment.
+- Split the [Desktop media roadmap](docs/ROADMAP.md) into image publishing for v0.6.0 and video research and publishing for v0.7.0.
+- Updated the [roadmap](docs/ROADMAP.md) to prioritize media publishing, search and mentions, and analytics before server deployment.
 - Reserved automatic media uploads to object storage for future Enterprise and Cloud editions. Documented why direct Desktop uploads are blocked by the Threads API URL requirement.
 - Added [threads-file-test3](examples/experiments/file-consent/README.md) to test one-time confirmation before reading a local PNG.
 - Documented [file selection outside the fixed Desktop folder](docs/research/chatgpt-desktop-file-selection.md) and proposed a two-folder experiment.

@@ -109,7 +109,7 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 
 ## Help and development
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Architecture](docs/development/architecture.md) · [Roadmap](docs/roadmap.md)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Architecture](docs/development/architecture.md) · [Roadmap](docs/ROADMAP.md)
 
 [FAQ](docs/en/faq.md) · [Troubleshooting](docs/en/troubleshooting.md) · [Build and test](docs/development/building.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/letenkov/threads-mcp-spring-ai/issues)
 

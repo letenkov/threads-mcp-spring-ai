@@ -1,6 +1,6 @@
 # Project history · Архив проекта
 
-[Documentation](../README.md) · [Roadmap](../roadmap.md) · [Release notes](../releases/v0.1.0.md)
+[Documentation](../README.md) · [Roadmap](../ROADMAP.md) · [Release notes](../releases/v0.1.0.md)
 
 These records describe particular milestones. Use the [current architecture](../development/architecture.md)
 and [test instructions](../development/testing.md) when changing the server.

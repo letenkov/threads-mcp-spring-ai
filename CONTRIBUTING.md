@@ -1,7 +1,7 @@
 # Contributing to Threads MCP Spring AI
 
 Start with the [user guides](docs/README.md), [architecture](docs/development/architecture.md)
-and [roadmap](docs/roadmap.md). The single-account server uses STDIO by default and supports
+and [roadmap](docs/ROADMAP.md). The single-account server uses STDIO by default and supports
 an optional read-only Streamable HTTP profile. Discuss transport changes, additional permissions or new dependencies
 before implementing them.
 
