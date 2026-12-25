@@ -34,6 +34,12 @@ class PluginPackages(unittest.TestCase):
                 self.assertEqual(archive.read("server/" + JAR), jar.read_bytes())
                 plugin = json.loads(archive.read("plugin.json"))
                 self.assertEqual(plugin["name"], name)
+                repo = "https://github.com/letenkov/threads-mcp-spring-ai"
+                self.assertEqual(plugin["homepage"], repo)
+                self.assertEqual(plugin["repository"], repo)
+                self.assertEqual(plugin["author"], {"name": "Eugene Letenkov",
+                                                    "url": "https://github.com/letenkov"})
+                self.assertEqual(plugin["license"], "MIT")
                 self.assertIn("config.properties", plugin["description"])
                 skill = archive.read("skills/check-threads-mcp/SKILL.md").decode()
                 self.assertIn("name: check-threads-mcp\n", skill)
@@ -106,6 +112,13 @@ class PackageValidation(unittest.TestCase):
                 if name.endswith("/SKILL.md"):
                     self.assertNotRegex(archive.read(name).decode(), r"(?i)\bI[1-6]\b")
 
+    def test_missing_publisher_rejects_package(self):
+        pom = self.root / "pom.xml"
+        pom.write_text(f"<project><version>{project_version()}</version></project>")
+        with patch("package_plugins.POM", pom):
+            with self.assertRaisesRegex(ValueError, "missing developers/developer/name"):
+                package(self.jar, self.root)
+
     def test_stable_release_uses_direct_project_version(self):
         pom = self.root / "pom.xml"
         pom.write_text("<project><parent><version>9.9.9</version></parent>"
@@ -139,7 +152,12 @@ class PackageValidation(unittest.TestCase):
     def test_recomputed_checksum_does_not_authorize_changes(self):
         with ZipFile(self.path) as archive:
             files = {name: archive.read(name) for name in archive.namelist()}
+        plugin = json.loads(files["plugin.json"])
         for name, value in [
+            ("plugin.json", json.dumps({k: v for k, v in plugin.items() if k != "author"}).encode()),
+            ("plugin.json", json.dumps(dict(plugin, license="unknown")).encode()),
+            ("plugin.json", json.dumps(dict(plugin, homepage="https://example.org")).encode()),
+            ("plugin.json", json.dumps(dict(plugin, repository="https://example.org")).encode()),
             ("plugin.json", b'{"$schema":"invalid"}'),
             ("mcp.json", b'{"token":"fixture-secret"}'),
             ("server/" + JAR, b"other"),

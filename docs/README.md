@@ -2,11 +2,13 @@
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md)
 
-[v0.6.0 · Release notes · Описание релиза](releases/v0.6.0.md) ·
+[Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
+
+[v0.6.1 · Release notes · Описание релиза](releases/v0.6.1.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.6.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.6.1-review.md)
 
 ## Start here · Начало работы
 
@@ -37,6 +39,7 @@
 
 ## Development · Разработка
 
+- [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md) · [Проверки v0.6.1](development/v0.6.1-review.md)
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
@@ -59,6 +62,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |
 | v0.6.0 | [Desktop Image Publishing](releases/v0.6.0.md) | [Verification report](development/v0.6.0-review.md) |
 | v0.5.0 | [Confirmed Desktop Publishing](releases/v0.5.0.md) | [Verification report](development/v0.5.0-review.md) |
 | v0.4.0 | [Local Threads MCP plugin](releases/v0.4.0.md) | [Verification report](development/v0.4.0-review.md) |

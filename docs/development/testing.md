@@ -35,7 +35,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-Check the [release report](v0.6.0-review.md) for historical test counts. Expect three smoke passes.
+Check the [release report](v0.6.1-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
@@ -205,7 +205,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.6.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.6.1 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -285,7 +285,7 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.6.0 verification report](v0.6.0-review.md) for the JAR, ZIP,
+See the [v0.6.1 verification report](v0.6.1-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
@@ -313,7 +313,38 @@ against the [Agent Plugins 1.0.0 schemas](../../scripts/schemas/1.0.0/) and pars
 the skill metadata. Each schema's `$id` identifies its source. These checks
 cannot detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
 
+### MCP catalog contract
+
+[ToolCatalog](../../src/test/java/ru/letenkov/threadsmcp/ToolCatalog.java) checks
+the actual text-only STDIO and HTTP listings, including managed sessions and
+reconnection. The [Python smoke client](../../scripts/smoke_stdio.py) shares
+its catalog check with the [Desktop ZIP test](../../examples/experiments/desktop-preview/check_preview.py).
+Both expect one complete page, exact names without duplicates, matching titles,
+closed argument schemas and four boolean hints per tool. Check the
+[expected values](security-compliance.md#s2--аннотации-инструментов-для-v061)
+before changing the catalog. Only the ZIP scenarios exercise image modes in the catalog checks.
+
+The [CI workflow](../../.github/workflows/ci.yml) runs the Desktop check
+once against the already verified ZIP, after the JAR smoke test and before
+release asset transfer. The check uses synthetic credentials and does not
+require repository secrets. Keep Python assertions enabled. Reproduce the
+step from the repository root with exactly one verified archive.
+
+```bash
+python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
+```
+
+The Python suite changes each hint in synthetic listings and checks that
+missing fields, inverted values, integers and strings fail. Package tests
+also alter publisher metadata and recompute the checksum to verify that
+the content check still rejects the archive.
+
 ### Release documentation gate
+
+The documentation check requires nonempty English and Russian privacy
+policies, SECURITY.md and LICENSE even without a tag. Both root READMEs
+must link to the corresponding policy, security instructions and license.
+The documentation index must link to both policies.
 
 Review the complete current documentation in both languages before tagging.
 Check defaults, permissions, tool names, CLI examples, recovery, platform
@@ -377,7 +408,7 @@ what was actually verified and any untested platforms without exposing user data
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.0.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.1.zip`
 after packaging. The check uses synthetic credentials and verifies 6, 7 and
 8 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -429,7 +460,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.1.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 

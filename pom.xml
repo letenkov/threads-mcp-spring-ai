@@ -12,9 +12,31 @@
 
     <groupId>ru.letenkov</groupId>
     <artifactId>threads-mcp-spring-ai</artifactId>
-    <version>0.6.0</version>
+    <version>0.6.1</version>
     <name>Threads MCP Spring AI</name>
     <description>STDIO and Streamable HTTP MCP server for Meta Threads API</description>
+    <url>https://github.com/letenkov/threads-mcp-spring-ai</url>
+    <licenses>
+        <license>
+            <name>MIT</name>
+            <url>https://github.com/letenkov/threads-mcp-spring-ai/blob/main/LICENSE</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <id>letenkov</id>
+            <name>Eugene Letenkov</name>
+            <url>https://github.com/letenkov</url>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/letenkov/threads-mcp-spring-ai.git</connection>
+        <url>https://github.com/letenkov/threads-mcp-spring-ai</url>
+    </scm>
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/letenkov/threads-mcp-spring-ai/issues</url>
+    </issueManagement>
 
     <properties>
         <java.version>21</java.version>

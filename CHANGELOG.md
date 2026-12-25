@@ -1,11 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — 2026-12-26
+
+### Added
+
+- CI checks the packaged Desktop plugin with offline fixtures before transferring release assets. The documentation tests also verify missing policies in the Git tree selected for the run.
+- Extended MCP catalog checks across STDIO, HTTP and Desktop image modes. Added regression tests for plugin metadata and required privacy and security documents.
 
 ### Changed
 
 - Run the Java tests once across three parallel CI jobs while retaining two clean builds and byte comparisons for all four release assets.
 - Skip Java for documentation-only changes, avoid duplicate branch and pull request runs, and update the GitHub Actions used for checkout, Java and artifact transfer.
+- Added author, homepage, repository and MIT license metadata to the Maven project and Desktop plugin. Standardized the author name as Eugene Letenkov.
+- Added human-readable MCP tool titles. Image simulation and live publishing now have distinct titles and open-world hints.
+
+### Fixed
+
+- Marked creation of text posts and replies as additive operations. They still require write access and remain non-idempotent. Desktop confirmation is unchanged.
+
+### Documentation
+
+- Added a [compatibility report](docs/development/v0.6.1-review.md), instructions for repeating the M8ven check and guidance on identifying the Desktop image mode in both languages.
+- Added the M8ven Score badge to both READMEs.
+- Reviewed server-side write controls, client consent, token renewal and recovery after uncertain publication outcomes in the [security report](docs/development/security-compliance.md).
+- Documented client access, Meta transfers, local retention and deletion in the [English](PRIVACY.md) and [Russian](PRIVACY.ru.md) privacy policies.
+- Recorded the [MCP tool inventory and privacy gaps](docs/development/security-compliance.md) for the [v0.6.1 plan](docs/development/v0.6.1-plan.md).
 
 ## 0.6.0 — 2026-12-25
 

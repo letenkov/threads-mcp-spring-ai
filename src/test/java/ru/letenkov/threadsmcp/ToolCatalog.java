@@ -1,0 +1,45 @@
+package ru.letenkov.threadsmcp;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import tools.jackson.databind.JsonNode;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Expected wire contract for the text-only STDIO and HTTP fixtures. */
+public final class ToolCatalog {
+    private static final Set<String> READS = Set.of("threads_get_profile", "threads_get_thread",
+            "threads_get_threads", "threads_get_insights", "threads_get_replies", "threads_get_conversation");
+    private static final String PING = "threads_bootstrap_ping";
+
+    private ToolCatalog() {}
+
+    public static void assertCatalog(JsonNode listing, String... extras) {
+        var tools = listing.path("tools");
+        assertTrue(tools.isArray());
+        assertTrue(listing.path("nextCursor").isMissingNode() || listing.path("nextCursor").isNull());
+        var remaining = new HashSet<>(READS);
+        remaining.addAll(Set.of(extras));
+        for (var tool : tools) {
+            String name = tool.path("name").asString();
+            assertTrue(remaining.remove(name), "Unexpected or duplicate tool: " + name);
+            boolean read = READS.contains(name) || PING.equals(name);
+            flag(tool, "/annotations/readOnlyHint", read);
+            flag(tool, "/annotations/destructiveHint", false);
+            flag(tool, "/annotations/idempotentHint", read);
+            flag(tool, "/annotations/openWorldHint", !PING.equals(name));
+            flag(tool, "/inputSchema/additionalProperties", false);
+            assertTrue(tool.path("title").asString().strip().contains(" "), name);
+            assertEquals(tool.path("title"), tool.at("/annotations/title"), name);
+        }
+        assertTrue(remaining.isEmpty(), () -> "Missing tools: " + remaining);
+    }
+
+    private static void flag(JsonNode tool, String pointer, boolean expected) {
+        var value = tool.at(pointer);
+        String field = tool.path("name").asString() + pointer;
+        assertTrue(value.isBoolean(), field);
+        assertEquals(expected, value.booleanValue(), field);
+    }
+}

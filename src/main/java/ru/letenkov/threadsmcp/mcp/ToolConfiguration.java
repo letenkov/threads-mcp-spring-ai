@@ -10,6 +10,7 @@ import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
+import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import org.springframework.ai.mcp.annotation.spring.SyncMcpAnnotationProviders;
 import org.springframework.ai.mcp.customizer.McpSyncServerCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -41,16 +42,24 @@ class ToolConfiguration {
         });
         writes.ifPresent(beans::add);
         diagnostic.ifPresent(beans::add);
+        boolean liveImages = images.map(DesktopImages::live).orElse(false);
         return SyncMcpAnnotationProviders.toolSpecifications(beans).stream()
-                .map(ToolConfiguration::strictInputs).toList();
+                .map(spec -> describeTool(spec, liveImages)).toList();
     }
 
-    private static SyncToolSpecification strictInputs(SyncToolSpecification spec) {
+    private static SyncToolSpecification describeTool(SyncToolSpecification spec, boolean liveImages) {
         Tool tool = spec.tool();
         var schema = new LinkedHashMap<>(tool.inputSchema());
         schema.put("additionalProperties", false);
-        var strict = new Tool(tool.name(), tool.title(), tool.description(), schema,
-                tool.outputSchema(), tool.annotations(), tool.meta(), tool.icons());
+        var hints = tool.annotations();
+        if (!liveImages && tool.name().equals("threads_publish_image")) {
+            // Simulation still consumes the single-use draft, but never contacts Meta.
+            hints = new ToolAnnotations("Simulate a Threads image post", hints.readOnlyHint(),
+                    hints.destructiveHint(), hints.idempotentHint(), false, hints.returnDirect());
+        }
+        // Keep the display name consistent for clients using either title field.
+        var strict = new Tool(tool.name(), hints.title(), tool.description(), schema,
+                tool.outputSchema(), hints, tool.meta(), tool.icons());
         return new SyncToolSpecification(strict, spec.callHandler());
     }
 

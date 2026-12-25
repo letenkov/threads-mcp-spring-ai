@@ -16,7 +16,13 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         pom = self.root / "pom.xml"
-        pom.write_text("<project><version>1.2.3</version></project>")
+        pom.write_text("""<project>
+            <version>1.2.3</version>
+            <url>https://example.org/project</url>
+            <developers><developer><name>Test Author</name><url>https://example.org</url></developer></developers>
+            <scm><url>https://example.org/repository</url></scm>
+            <licenses><license><name>MIT</name></license></licenses>
+        </project>""")
         override = patch("package_plugins.POM", pom)
         override.start()
         self.addCleanup(override.stop)

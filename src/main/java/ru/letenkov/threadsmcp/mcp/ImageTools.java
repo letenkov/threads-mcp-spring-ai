@@ -25,7 +25,8 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
     public record Connection(ImageTools tools) {
         @McpTool(name = "threads_check_image_connection",
                 description = "With user consent, verify configured Threads and Facebook Page identities via GET only. No file, upload, publication or deletion. Does not verify write access.",
-                annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                annotations = @McpTool.McpAnnotations(title = "Check Threads and Facebook Page identities",
+                        readOnlyHint = true, destructiveHint = false,
                         idempotentHint = true, openWorldHint = true))
         public CallToolResult check(McpSyncServerExchange exchange) {
             return tools.run(exchange, () -> {
@@ -37,7 +38,9 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
     }
 
     @McpTool(name = "threads_prepare_image", description = "Ask permission to read one local image by absolute path and show a PNG preview. No upload.",
-            annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = false))
+            annotations = @McpTool.McpAnnotations(title = "Preview a local image",
+                    readOnlyHint = false, destructiveHint = true,
+                    idempotentHint = false, openWorldHint = false))
     public CallToolResult prepare(McpSyncServerExchange exchange,
             @McpToolParam(required = true, description = "Exact absolute path") String path,
             @McpToolParam(required = false, description = "Optional exact caption") String text) {
@@ -54,7 +57,9 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
     }
 
     @McpTool(name = "threads_publish_image", description = "Follow preview mode. Live uploads to Facebook, publishes to Threads and cleans up. Simulation stays offline. Require exact consent. Never retry.",
-            annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = true, destructiveHint = true))
+            annotations = @McpTool.McpAnnotations(title = "Publish an image on Threads",
+                    readOnlyHint = false, destructiveHint = true,
+                    idempotentHint = false, openWorldHint = true))
     public CallToolResult submit(McpSyncServerExchange exchange,
             @McpToolParam(required = true, description = "Single-use preview ID") String draftId) {
         return run(exchange, () -> {

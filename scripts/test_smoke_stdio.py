@@ -14,7 +14,9 @@ import smoke_stdio
 SERVER = """
 import json, sys, time
 tools = [{"name": "threads_get_" + suffix,
-          "annotations": {"readOnlyHint": True, "idempotentHint": True},
+          "title": "Get " + suffix,
+          "annotations": {"title": "Get " + suffix, "readOnlyHint": True, "destructiveHint": False,
+                          "idempotentHint": True, "openWorldHint": True},
           "inputSchema": {"additionalProperties": False}}
          for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")]
 results = {1: {"protocolVersion": "2025-11-25", "serverInfo": {"version": "1.0.0"}}, 2: {"tools": tools},
@@ -31,6 +33,61 @@ if sys.argv[1] == "tail":
 if sys.argv[1] == "error":
     sys.exit(7)
 """
+
+
+class MetadataTest(unittest.TestCase):
+    def test_exact_read_catalog(self):
+        def read(name):
+            title = "Read " + name
+            return dict(name=name, title=title, inputSchema=dict(additionalProperties=False),
+                        annotations=dict(title=title, readOnlyHint=True, destructiveHint=False,
+                                         idempotentHint=True, openWorldHint=True))
+
+        tools = [read(name) for name in sorted(smoke_stdio.READ)]
+        smoke_stdio.check_catalog(dict(tools=tools))
+        for listing in (dict(tools=tools[:-1]), dict(tools=tools + tools[:1]),
+                        dict(tools=tools, nextCursor="next"),
+                        dict(tools=tools[:-1] + [read("threads_get_unknown")]),
+                        dict(tools=tools + [read("threads_publish_image")])):
+            with self.subTest(listing=listing), self.assertRaises(AssertionError):
+                smoke_stdio.check_catalog(listing)
+
+    def test_modes_and_annotation_types(self):
+        for name, title, live, values in [
+            ("threads_get_profile", "Read profile", False, (True, False, True, True)),
+            ("threads_create_thread", "Create post", False, (False, False, False, True)),
+            ("threads_reply_to_thread", "Reply to post", False, (False, False, False, True)),
+            ("threads_bootstrap_ping", "Local ping", False, (True, False, True, False)),
+            ("threads_prepare_image", "Preview image", False, (False, True, False, False)),
+            ("threads_check_image_connection", "Check connection", True, (True, False, True, True)),
+            ("threads_publish_image", "Publish an image on Threads", True, (False, True, False, True)),
+            ("threads_publish_image", "Simulate a Threads image post", False, (False, True, False, False)),
+        ]:
+            keys = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+            hints = dict(zip(keys, values), title=title)
+            tool = dict(name=name, title=title, annotations=hints)
+            smoke_stdio.check_metadata(tool, live=live)
+            for key in keys:
+                for bad in (None, not hints[key], int(hints[key]), str(hints[key]).lower()):
+                    with self.subTest(name=name, live=live, key=key, bad=bad), self.assertRaisesRegex(AssertionError, key):
+                        changed = dict(hints)
+                        if bad is None:
+                            del changed[key]
+                        else:
+                            changed[key] = bad
+                        smoke_stdio.check_metadata(dict(tool, annotations=changed), live=live)
+
+    def test_wrong_mode_or_missing_annotations(self):
+        title = "Publish an image on Threads"
+        tool = dict(name="threads_publish_image", title=title)
+        with self.assertRaisesRegex(AssertionError, "annotations"):
+            smoke_stdio.check_metadata(tool)
+        tool["annotations"] = dict(title=title, readOnlyHint=False, destructiveHint=True,
+                                   idempotentHint=False, openWorldHint=True)
+        with self.assertRaisesRegex(AssertionError, "mode"):
+            smoke_stdio.check_metadata(tool, live=False)
+        with self.assertRaisesRegex(AssertionError, "title"):
+            smoke_stdio.check_metadata(dict(tool, title=tool["name"]), live=True)
 
 
 class SmokeShutdownTest(unittest.TestCase):

@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
+REQUIRED = ("PRIVACY.md", "PRIVACY.ru.md", "SECURITY.md", "LICENSE")
 REPO = "letenkov/threads-mcp-spring-ai"
 URL = f"https://github.com/{REPO}"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
@@ -29,7 +30,10 @@ def snapshot(commit=None):
     files = set(names.split("\0")) - {""}
     docs = {}
     for path in sorted(files):
-        if path.lower().endswith(".md") or path == "pom.xml":
+        if path.lower().endswith(".md") or path in ("pom.xml", "LICENSE"):
+            if not commit and path in REQUIRED and not (ROOT / path).is_file():
+                files.remove(path)
+                continue
             docs[path] = (git("show", f"{commit}:{path}") if commit
                           else (ROOT / path).read_text(encoding="utf-8"))
     return files, docs
@@ -62,6 +66,13 @@ def validate(files, docs, tag=None):
         for value in values:
             if value not in docs.get(path, ""):
                 errors.append(f"{path}: expected {value}")
+
+    for path in REQUIRED:
+        if path not in files or not docs.get(path, "").strip():
+            errors.append(f"{path}: missing or empty required document")
+    for readme, policy in (("README.md", "PRIVACY.md"), ("README.ru.md", "PRIVACY.ru.md")):
+        require(readme, f"]({policy})", "](SECURITY.md)", "](LICENSE)")
+        require("docs/README.md", f"](../{policy})")
 
     pom = ET.fromstring(docs["pom.xml"]).findtext("{*}version", "")
     releases = re.findall(rf"^## ({VERSION}) — \d{{4}}-\d{{2}}-\d{{2}}$", docs.get("CHANGELOG.md", ""), re.M)
@@ -149,7 +160,8 @@ def main():
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"Release documentation OK ({len(docs)-1} Markdown files, {commit or 'working tree'})")
+    markdown_count = sum(path.lower().endswith(".md") for path in docs)
+    print(f"Release documentation OK ({markdown_count} Markdown files, {commit or 'working tree'})")
     return 0
 
 

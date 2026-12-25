@@ -37,7 +37,9 @@ public final class DesktopTools {
 
     public record Post(DesktopTools tools) {
         @McpTool(name = "threads_create_thread", description = "Request one Threads post. Requires local permission and explicit form confirmation. Never retry automatically.",
-                annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = true))
+                annotations = @McpTool.McpAnnotations(title = "Publish a Threads post",
+                        readOnlyHint = false, destructiveHint = false,
+                        idempotentHint = false, openWorldHint = true))
         public CallToolResult create(McpSyncServerExchange exchange,
                 @McpToolParam(required = true, description = "Exact post text") String text) {
             return tools.execute(exchange, Operation.POST, null, text);
@@ -46,7 +48,9 @@ public final class DesktopTools {
 
     public record Reply(DesktopTools tools) {
         @McpTool(name = "threads_reply_to_thread", description = "Request one Threads reply to the exact target ID. Requires local permission and explicit form confirmation. Never retry automatically.",
-                annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = true))
+                annotations = @McpTool.McpAnnotations(title = "Publish a Threads reply",
+                        readOnlyHint = false, destructiveHint = false,
+                        idempotentHint = false, openWorldHint = true))
         public CallToolResult reply(McpSyncServerExchange exchange,
                 @McpToolParam(required = true, description = "Numeric ID of the post or reply") String threadId,
                 @McpToolParam(required = true, description = "Exact reply text") String text) {

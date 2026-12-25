@@ -15,6 +15,49 @@ EOF_MARKER = object()
 EXIT_TIMEOUT = 5
 
 
+READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
+
+
+def check_catalog(listing, extras=(), *, live=False):
+    tools = listing.get("tools")
+    if not isinstance(tools, list) or listing.get("nextCursor") is not None:
+        raise AssertionError("Expected one complete tools/list response")
+    names = {tool["name"] for tool in tools}
+    if names != READ.union(extras) or len(names) != len(tools):
+        raise AssertionError(f"Unexpected catalog: {names}")
+    for tool in tools:
+        check_metadata(tool, live=live)
+        if tool["inputSchema"].get("additionalProperties") is not False:
+            raise AssertionError("Tool accepts unexpected arguments")
+        if "token" in json.dumps(tool["inputSchema"]).lower():
+            raise AssertionError("Unexpected credential parameter")
+    return tools
+
+
+def check_metadata(tool, *, live=False):
+    """Check the wire contract shared by the standalone and Desktop catalogs."""
+    name = tool["name"]
+    hints = tool.get("annotations")
+    if not isinstance(hints, dict):
+        raise AssertionError(f"Missing annotations for {name}")
+    title = tool.get("title")
+    if not isinstance(title, str) or not title.strip() or title == name or hints.get("title") != title:
+        raise AssertionError(f"Invalid display title for {name}")
+    read = name.startswith("threads_get_") or name in ("threads_bootstrap_ping", "threads_check_image_connection")
+    image = name in ("threads_prepare_image", "threads_publish_image")
+    external = name not in ("threads_bootstrap_ping", "threads_prepare_image")
+    if name == "threads_publish_image":
+        external = live
+        expected = "Publish an image on Threads" if live else "Simulate a Threads image post"
+        if title != expected:
+            raise AssertionError("Wrong image mode in display title")
+    for key, value in (("readOnlyHint", read), ("destructiveHint", image),
+                       ("idempotentHint", read), ("openWorldHint", external)):
+        # Identity excludes 0 and 1, which compare equal to booleans in Python.
+        if hints.get(key) is not value:
+            raise AssertionError(f"Unexpected {key} for {name}")
+
+
 def run_smoke(jar: Path, ping=False, writes=False) -> None:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
@@ -95,25 +138,11 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
         print("Initialize:", initialize["protocolVersion"], "server:", version)
         send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         listing = call(2, "tools/list", {})
-        names = {tool["name"] for tool in listing.get("tools", [])}
-        expected = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
-        write_names = {"threads_create_thread", "threads_reply_to_thread"}
-        if writes:
-            expected.update(write_names)
+        extras = {"threads_create_thread", "threads_reply_to_thread"} if writes else set()
         if ping:
-            expected.add("threads_bootstrap_ping")
-        if names != expected or len(names) != len(listing["tools"]) or listing.get("nextCursor"):
-            raise AssertionError(f"Unexpected catalog: {names}")
-        for tool in listing["tools"]:
-            read_only = tool["name"] not in write_names
-            annotations = tool["annotations"]
-            if annotations["readOnlyHint"] != read_only or annotations["idempotentHint"] != read_only:
-                raise AssertionError("Unexpected write hints")
-            if tool["inputSchema"].get("additionalProperties") is not False:
-                raise AssertionError("Tool accepts unexpected arguments")
-            if "token" in json.dumps(tool["inputSchema"]).lower():
-                raise AssertionError("Unexpected credential parameter")
-        print("tools/list:", sorted(names))
+            extras.add("threads_bootstrap_ping")
+        tools = check_catalog(listing, extras)
+        print("tools/list:", sorted(tool["name"] for tool in tools))
         if ping:
             result = call(3, "tools/call", {"name": "threads_bootstrap_ping", "arguments": {}})
             if result.get("isError") or "pong" not in json.dumps(result):

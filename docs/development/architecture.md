@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.6.0 server](../releases/v0.6.0.md) uses Spring AI WebMVC with
+The [v0.6.1 server](../releases/v0.6.1.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -26,7 +26,7 @@ flowchart TD
     API -->|HTTPS| Meta["graph.threads.net"]
 ```
 
-The [experimental v0.6.0 image workflow](adr/006-desktop-image-publishing.md)
+The [experimental image workflow](adr/006-desktop-image-publishing.md)
 and [acceptance plan](v0.6.0-plan.md) cover the optional Desktop integration.
 
 The [Desktop preview](../en/images.md) connects the local snapshot reader to
@@ -132,7 +132,9 @@ Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
 
-## Token lifecycle in v0.6.0
+<a id="token-lifecycle-in-v060"></a>
+
+## Token lifecycle in v0.6.1
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -173,9 +175,11 @@ remain internal and require exclusive access to both locks.
 
 <a id="threads-mcp-desktop-plugin-for-v040"></a>
 
-### Threads MCP desktop plugin for v0.6.0
+<a id="threads-mcp-desktop-plugin-for-v060"></a>
 
-The [release](../releases/v0.6.0.md) includes a local `threads-mcp` plugin.
+### Threads MCP desktop plugin for v0.6.1
+
+The [release](../releases/v0.6.1.md) includes a local `threads-mcp` plugin.
 The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes six read tools by default.
 The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch

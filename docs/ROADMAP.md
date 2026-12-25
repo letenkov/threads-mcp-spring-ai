@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.6.0](releases/v0.6.0.md)**
+**Current release · Текущая версия — [v0.6.1](releases/v0.6.1.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.6.1](releases/v0.6.1.md) · Security & Compliance
+
+Tool titles distinguish image simulation from live publishing. The plugin identifies its publisher and license. The privacy guides explain where account data and images go.
+
+По названиям инструментов можно отличить имитацию от реальной публикации изображений. В плагине указаны издатель и лицензия. В политике конфиденциальности описано, куда передаются данные аккаунта и изображения.
+
+[Implementation plan · План](development/v0.6.1-plan.md) · [Verification report · Отчёт о проверках](development/v0.6.1-review.md)
 
 ### [v0.6.0](releases/v0.6.0.md) · Desktop Image Publishing
 
@@ -117,6 +125,12 @@ post and a cleanup failure is reported separately from publication.
 Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
 
 Нативное хранилище Windows, системные хранилища секретов и подключение аккаунта через OAuth в Desktop пока без привязки к версии.
+
+## Website proposal · Предложение по сайту
+
+Consider GitHub Pages at `https://letenkov.github.io/threads-mcp-spring-ai/` for a bilingual project page with installation instructions, examples, release downloads, privacy and security links. Reuse the existing documentation. Decide on deployment separately and keep the repository as the homepage until the site is live.
+
+Рассмотреть GitHub Pages для двуязычной страницы проекта с установкой, примерами, ссылками на релизы, политику конфиденциальности и правила безопасности. Использовать существующую документацию. Публикацию согласовать отдельно. До запуска сайта домашней страницей остаётся репозиторий.
 
 ## Project scope · Границы проекта
 

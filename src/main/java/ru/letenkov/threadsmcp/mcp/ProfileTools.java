@@ -9,7 +9,9 @@ import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 public record ProfileTools(ThreadsApiClient client) {
 
     @McpTool(name = "threads_get_profile", description = "Read the authenticated Threads profile",
-            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true))
+            annotations = @McpTool.McpAnnotations(title = "Get Threads profile",
+                    readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = true))
     public CallToolResult profile() {
         return ToolResults.call(() -> client.profile());
     }
