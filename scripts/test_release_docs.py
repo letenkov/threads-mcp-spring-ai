@@ -1,9 +1,12 @@
 import io
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from check_release_docs import URL, validate
+from check_release_docs import URL, snapshot, validate
 from create_release import prepare
 
 
@@ -39,6 +42,28 @@ def fixture():
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_event_tree_rejects_missing_policy_even_when_checkout_has_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, text in fixture().items():
+                file = root / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text(text, encoding="utf-8")
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            git("init", "-q")
+            git("add", "-f", ".")
+            with patch("check_release_docs.ROOT", root):
+                self.assertEqual(validate(*snapshot(git("write-tree"))), [])
+                for policy in ("PRIVACY.md", "PRIVACY.ru.md"):
+                    with self.subTest(policy=policy):
+                        git("update-index", "--force-remove", policy)
+                        errors = validate(*snapshot(git("write-tree")))
+                        self.assertTrue(any(e.startswith(policy + ":") for e in errors))
+                        git("add", "-f", policy)
+
     def test_release_and_historical_references(self):
         docs = fixture()
         self.assertEqual(validate(set(docs), docs, "v1.2.3"), [])

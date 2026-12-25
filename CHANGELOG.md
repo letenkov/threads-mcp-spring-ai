@@ -4,6 +4,7 @@
 
 ### Added
 
+- CI checks the packaged Desktop plugin with offline fixtures before transferring release assets. The documentation tests also verify missing policies in the Git tree selected for the run.
 - Extended MCP catalog checks across STDIO, HTTP and Desktop image modes. Added regression tests for plugin metadata and required privacy and security documents.
 
 ### Changed

@@ -73,6 +73,9 @@ jobs:
           diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
       - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+      - name: Check Desktop tool catalogs and confirmation with offline fixtures
+        timeout-minutes: 5
+        run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
       - name: Transfer verified files within this release run
         if: github.event_name == 'release'
         id: bundle

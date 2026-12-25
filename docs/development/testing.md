@@ -305,7 +305,17 @@ its catalog check with the [Desktop ZIP test](../../examples/experiments/desktop
 Both expect one complete page, exact names without duplicates, matching titles,
 closed argument schemas and four boolean hints per tool. Check the
 [expected values](security-compliance.md#s2--аннотации-инструментов-для-v061)
-before changing the catalog. Only the ZIP scenarios exercise image modes.
+before changing the catalog. Only the ZIP scenarios exercise image modes in the catalog checks.
+
+The [CI workflow](../../.github/workflows/ci.yml) runs the Desktop check
+once against the already verified ZIP, after the JAR smoke test and before
+release asset transfer. The check uses synthetic credentials and does not
+require repository secrets. Keep Python assertions enabled. Reproduce the
+step from the repository root with exactly one verified archive.
+
+```bash
+python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
+```
 
 The Python suite changes each hint in synthetic listings and checks that
 missing fields, inverted values, integers and strings fail. Package tests
