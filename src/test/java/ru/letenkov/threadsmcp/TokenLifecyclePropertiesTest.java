@@ -3,6 +3,7 @@ package ru.letenkov.threadsmcp;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,7 +46,20 @@ class TokenLifecyclePropertiesTest {
         assertEquals(List.of(Duration.ofDays(7), Duration.ofDays(3), Duration.ofDays(1)),
                 options.warningIntervals());
         var api = new ThreadsProperties("fixture", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
-        assertEquals("fixture", new ThreadsMcpApplication().threadsTokenProvider(api, options, new MockEnvironment()).current().accessToken());
+        var provider = new ThreadsMcpApplication().threadsTokenProvider(api, options,
+                new MockEnvironment(), Optional.empty());
+        assertEquals("fixture", provider.current().accessToken());
+    }
+
+    @Test void desktopImportRequiresExplicitLaunchEvenWithSharedStorage() throws IOException {
+        var options = bind("threads.token.management-enabled=true", "threads.token.auto-refresh-enabled=true",
+                "threads.token.shared-enabled=true", "threads.token.storage-type=file",
+                "threads.token.storage-path=" + java.nio.file.Path.of("token.json").toAbsolutePath());
+        var api = new ThreadsProperties("", "42", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
+        var env = new MockEnvironment().withProperty("threads.desktop-import", "true");
+        var failure = assertThrows(IllegalStateException.class,
+                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options, env, Optional.empty()));
+        assertTrue(failure.getMessage().contains("explicit shared STDIO launch"));
     }
 
     @ParameterizedTest
@@ -100,7 +114,7 @@ class TokenLifecyclePropertiesTest {
         assertFalse(options.toString().contains(path));
         var api = new ThreadsProperties("private-marker", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
         var error = assertThrows(IllegalStateException.class,
-                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options, new MockEnvironment()));
+                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options, new MockEnvironment(), Optional.empty()));
         assertFalse(error.getMessage().contains("private-marker"));
         assertTrue(error.getMessage().contains("THREADS_USER_ID"));
     }

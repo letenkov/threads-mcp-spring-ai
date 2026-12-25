@@ -1,11 +1,12 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.4.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.4.0 + v0.5.0 (unreleased)
 
 ## Choose one source
 
 | How you start the server | Where settings come from |
 |---|---|
+| Desktop ZIP | [Private configuration file](plugin-installation.md). The [test build](plugin-installation.md#testing-the-unreleased-desktop-zip) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
 | Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
 | Python launcher | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
 | Quick start or smoke script | Credentials deliberately disabled. Use a normal [client configuration](clients.md) for live reads |

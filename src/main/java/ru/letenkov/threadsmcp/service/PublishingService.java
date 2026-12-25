@@ -19,9 +19,11 @@ public class PublishingService {
     private final ThreadsApiClient client;
     private final boolean enabled;
 
-    public PublishingService(ThreadsApiClient client, @Value("${threads.write-enabled:false}") String mode) {
+    public PublishingService(ThreadsApiClient client, @Value("${threads.write-enabled:false}") String mode,
+                             @Value("${threads.token.shared-enabled:false}") boolean shared) {
         this.client = client;
-        this.enabled = "true".equalsIgnoreCase(mode);
+        // Shared Desktop calls must never enter the standalone, client-confirmed write path.
+        this.enabled = !shared && "true".equalsIgnoreCase(mode);
     }
 
     public PublishedPost create(String text) {
@@ -44,22 +46,25 @@ public class PublishingService {
         String containerId = null;
         try {
             containerId = client.createTextContainer(text, threadId);
-            switch (client.containerStatus(containerId)) {
-                case "FINISHED" -> {
-                    return new PublishedPost(client.publishContainer(containerId), containerId);
-                }
-                case "PUBLISHED" -> throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
-                case "IN_PROGRESS" -> throw new Failure(CONTAINER_NOT_READY);
-                case "ERROR", "EXPIRED" -> throw new Failure(CONTAINER_FAILED);
-                default -> throw new Failure(UPSTREAM_ERROR);
-            }
+            requireReady(client.containerStatus(containerId));
+            return new PublishedPost(client.publishContainer(containerId), containerId);
         } catch (Failure failure) {
             // Never instruct a client to replay either POST, even on a rate limit.
             throw failure.forWrite(containerId);
         }
     }
 
-    private static void validateText(String text) {
+    static void requireReady(String status) {
+        switch (status) {
+            case "FINISHED" -> { }
+            case "PUBLISHED" -> throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+            case "IN_PROGRESS" -> throw new Failure(CONTAINER_NOT_READY);
+            case "ERROR", "EXPIRED" -> throw new Failure(CONTAINER_FAILED);
+            default -> throw new Failure(UPSTREAM_ERROR);
+        }
+    }
+
+    static void validateText(String text) {
         if (text == null || text.length() > 2 * TEXT_LIMIT || text.codePoints().allMatch(
                 cp -> Character.isWhitespace(cp) || Character.isSpaceChar(cp))
                 || !StandardCharsets.UTF_8.newEncoder().canEncode(text)) {

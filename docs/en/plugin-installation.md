@@ -11,7 +11,9 @@ Run `java -version` to check.
 | [Standalone JAR](#1-first-run-with-a-threads-token) | Published v0.4.0. Manual setup on macOS, Linux and Windows. Windows remains untested. | Token in the process environment |
 | [Local ZIP](#2-first-launch-of-the-private-zip) | v0.4.0. Tested on macOS. Linux installation pending. Native Windows unsupported. | Numeric ID and long-lived token in a private file on first use |
 
-The ZIP exposes six read tools in local Codex sessions without a tunnel.
+For the upcoming v0.5.0 ZIP, see [Desktop permissions](#testing-the-unreleased-desktop-zip) and [publishing](publishing.md).
+
+The v0.4.0 ZIP exposes six read tools in local Codex sessions without a tunnel.
 If you already use managed storage, [check the format](shared-stdio.md)
 before changing anything. Use a separate OS account and token only if
 testing a fresh install alongside an existing store.
@@ -200,13 +202,17 @@ values. Expect the same result on a second start.
   set -eu
   cd "$HOME/.threads-mcp"
   test -s token.json && test -f token.json.lock && test -f token.json.maintenance.lock &&
-    grep -Eq '^threads[.]user-id=[0-9]+$' config.properties &&
-    test "$(wc -l < config.properties)" -eq 1 &&
-    ! grep -q 'access-token' config.properties && echo "Import OK"
+    awk '
+      /^threads[.]user-id=[0-9]+$/ { owners++; next }
+      /^threads[.]publish-enabled=(true|false)$/ { posts++; next }
+      /^threads[.]reply-enabled=(true|false)$/ { replies++; next }
+      { unexpected = 1 }
+      END { exit (unexpected || owners != 1 || posts > 1 || replies > 1) }
+    ' config.properties && echo "Import OK"
 )
 ```
 
-Expect `Import OK`. Correct a wrong ID or rejected token only when the
+Expect `Import OK`. This checks the imported files, not write permissions. Correct a wrong ID or rejected token only when the
 store and both locks are absent. If the properties file still contains a token
 alongside store files, stop the plugin and inspect the state locally. Existing
 files are never automatically reinitialized.
@@ -218,6 +224,12 @@ the expiry from Meta, a seven-day window and six-hour checks. Older builds
 cannot read the initial record containing `importedAt` until the first refresh.
 
 ## 3. Verify access
+
+For the Desktop ZIP, open **Settings → MCP servers** before calling a tool.
+Check that `threads-mcp` appears under **From plugins**. A manual entry with
+the same name under **Servers** can hide the plugin server. If you find a
+conflict, rename the manual entry or remove it if no longer needed. Restart
+Desktop and check the source again.
 
 Open a [new local session](https://learn.chatgpt.com/docs/plugins) using
 **This computer** or run `codex` in a terminal. If you authorize one Meta
@@ -235,6 +247,48 @@ for the JAR or [store and owner ID](shared-stdio.md) for the ZIP.
 
 ## Update or roll back the plugin
 
+Choose the procedure that matches your installation.
+
+- For your private ZIP imported through **New Plugin**, use [Plugin Creator](#update-through-plugin-creator).
+- For `threads-mcp@threads-mcp-local`, use the [local marketplace](#update-the-local-marketplace).
+
+### Update through Plugin Creator
+
+Importing the ZIP again through **New Plugin** can return
+`A plugin named threads-mcp already exists`. Keep the name and update the
+existing entry. This procedure was [tested on macOS](../development/v0.5.0-review.md#plugin-creator-update).
+
+1. Copy your private plugin link. The ID follows `/plugins/`. If you lack
+   the link, ask Plugin Creator to list your plugin IDs and files without
+   changing anything. Look for `mcp.json` and `server/threads-mcp-spring-ai.jar`.
+   Stop if you only find an App-backed connection with `.app.json`.
+2. Download the ZIP from a trusted release and verify its SHA-256 checksum.
+   Attach only the ZIP in a chat with Plugin Creator. Keep everything in
+   `~/.threads-mcp/` private. Substitute your ID and the new package version.
+
+```text
+Use Plugin Creator to update my private threads-mcp plugin with ID <ID>
+to version <version> from the attached ZIP. First check the ID, name,
+private visibility and local JAR. Stop if anything differs.
+Preserve the ID and privacy. Do not create a plugin or call Threads tools.
+After saving, verify the version, JAR, MCP settings and skill list.
+```
+
+3. Quit and reopen Desktop. Check the version and skills in **Settings →
+   Plugins → threads-mcp**. If the old version remains, compare the account
+   and Desktop IDs and versions before attempting another upload.
+4. [Verify access](#3-verify-access) in a new local chat. For builds with the
+   author field, read an existing post with `threads_get_thread` and check
+   `username`. No new publication is needed.
+
+Rollback through Plugin Creator remains untested. The commands below affect only the local marketplace.
+
+### Update the local marketplace
+
+If switching from **New Plugin**, disable that copy in Desktop
+and [connect the local marketplace](#connect-the-plugin) once. Check that
+the source is `threads-mcp@threads-mcp-local`. Keep only one copy enabled.
+
 1. Keep the current ZIP and checksum. Verify the replacement in its own
    directory with `shasum -a 256 -c threads-mcp-0.4.0.zip.sha256` on macOS
    or `sha256sum -c threads-mcp-0.4.0.zip.sha256` on Linux. Use the actual
@@ -242,17 +296,62 @@ for the JAR or [store and owner ID](shared-stdio.md) for the ZIP.
 2. Close all sessions using the account and stop their Java processes.
    Leave `~/.threads-mcp/` intact. A compatible v2 store needs only
    `threads.user-id` in `config.properties`.
-3. For the local marketplace above, run `codex plugin remove threads-mcp@threads-mcp-local`.
-   Move the existing `~/.local/share/threads-mcp-local` directory to an unused
-   backup path. Repeat [Connect the plugin](#connect-the-plugin) with the verified
-   ZIP, adjusting the filename in the block. Skip marketplace registration
-   if the same path is already registered.
-4. [Verify access](#3-verify-access) in a new local session. If startup fails,
-   stop the plugin. Restore the previous marketplace directory and reinstall
-   only if that build supports the current store. Never replace a renewed
-   token with an old copy. See [recovery](shared-stdio.md#transition-and-rollback).
+3. Check that `codex plugin marketplace list` shows `threads-mcp-local`
+   at `~/.local/share/threads-mcp-local`. Open a terminal in the folder
+   containing the verified ZIP. Adjust the archive filename below.
+   The command saves the previous plugin directory and prints its location.
+   It leaves marketplace metadata and other plugins in place.
+
+   ```bash
+   bash <<'UPDATE'
+   set -eu
+   archive="threads-mcp-0.4.0.zip"
+   root="$HOME/.local/share/threads-mcp-local"
+   dest="$root/plugins/threads-mcp"
+   test -f "$dest/plugin.json"
+   stage=$(mktemp -d "$root/update.XXXXXXXX")
+   unzip -q "$archive" -d "$stage/new"
+   test -f "$stage/new/server/threads-mcp-spring-ai.jar"
+   grep -Eq '"name"[[:space:]]*:[[:space:]]*"threads-mcp"' "$stage/new/plugin.json"
+   echo "Backup: $stage/previous"
+   mv "$dest" "$stage/previous"
+   mv "$stage/new" "$dest" || { mv "$stage/previous" "$dest"; exit 1; }
+   codex plugin add threads-mcp@threads-mcp-local
+   UPDATE
+   ```
+
+4. [Verify access](#3-verify-access) in a new local session. Repeating `add`
+   also replaced a same-version build in Codex CLI 0.180.0. If installation
+   fails, stop sessions and repeat steps 1–3 with the previous verified ZIP.
+   Before returning to v0.4.0 remove both `threads.publish-enabled` and
+   `threads.reply-enabled` lines from `config.properties`, even when set
+   to `false`. Preserve the ID and journal. Never restore an old token.
+   Check [store compatibility](shared-stdio.md#transition-and-rollback).
 
 To confirm renewal, compare the non-secret fields `generation`, `phase` and
 `expiresAt` locally before and after the refresh. Expect a higher generation,
 `READY` and a confirmed expiry, then check access after restart. Never print
 the whole file or edit timestamps to force renewal.
+
+## Testing the unreleased Desktop ZIP
+
+The published v0.4.0 ZIP remains read-only. The test ZIP uses the same
+`threads-mcp` name and private files as the local installation. Disable
+conflicting registrations first. **Permissions from a preview carry over.**
+Keep your user ID and edit each flag at most once in `~/.threads-mcp/config.properties`.
+Restart the local server after changes.
+
+| Tools | `threads.publish-enabled` | `threads.reply-enabled` |
+|---|---|---|
+| 6 reads (default) | false | false |
+| 7 including posts | true | false |
+| 8 including posts and replies | true | true |
+
+For read-only use, remove both flags or set both to `false`. Replies require
+posts. Verify the [token permissions](meta-setup.md) before publishing.
+Try “Use `$threads-mcp:publish-to-threads` to draft a short greeting. No tools
+or publication.” For a live request, review the account, target and exact
+text in chat. After approval, **Yes + Accept** in the MCP form can send it
+immediately. Choose **Deny** to stop. Without form support the server blocks
+the write. If delivery is uncertain, check the account and conversation
+before considering another attempt. Never retry automatically. HTTP stays read-only.

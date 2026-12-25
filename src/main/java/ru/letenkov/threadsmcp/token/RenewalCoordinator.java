@@ -147,7 +147,7 @@ final class RenewalCoordinator implements AutoCloseable {
     void startRenewal(ThreadsApiClient client, BiConsumer<Instant, Runnable> schedule) throws IOException {
         tokens.start(client);
         synchronized (this) {
-            renewal = new SharedRenewal(this, client, reader.ownerId(), clock, schedule);
+            renewal = new SharedRenewal(this, client, clock, schedule);
             if (role() == Role.WRITER) renewal.start();
         }
     }

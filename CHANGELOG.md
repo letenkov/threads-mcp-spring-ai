@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added
+
+- The local Desktop ZIP supports text posts and replies. Enable posts with `threads.publish-enabled` and additionally set `threads.reply-enabled` for replies. Both default to false. HTTP remains read-only.
+- The [publish-to-threads skill](plugin/skills/publish-to-threads/SKILL.md) keeps drafts local and asks for approval in chat. The Desktop server requires a separate affirmative MCP form response within 90 seconds for each write.
+- Desktop checks token permissions at import, renewal and first use of a stored token generation. It rechecks the account before publishing. Failed permission checks block writes.
+- A local journal blocks duplicate submissions. Use `--reconcile-publication` to resolve uncertain outcomes without sending another request. Errors identify the failed step and include HTTP status and numeric Meta error codes when available.
+- [Single-post reads](docs/en/tools.md#threads_get_thread) now include the optional author field `username`. The post list is unchanged.
+
+### Fixed
+
+- Desktop waits up to 30 seconds for a container to become ready. After `IN_PROGRESS`, it checks status every two seconds without repeating either write.
+
+### Documentation
+
+- Added [English](docs/en/publishing.md) and [Russian](docs/ru/publishing.md) publishing and recovery guides. Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md).
+
+### Tests
+
+- Two local v0.5.0 builds produced [identical JARs, ZIPs and checksums](docs/development/v0.5.0-review.md#local-v050-candidate).
+- The owner completed 11 checks on macOS with the standard snapshot, including a live post and a direct reply. The author field was verified separately after the change and after a private Plugin Creator update.
+- The updated build passed 419 Maven, 24 Python and 5 Node.js tests. The [verification report](docs/development/v0.5.0-review.md) covers offline confirmation tests, local marketplace upgrades and rollback, and remaining release checks.
+
 ## 0.4.0 — 2026-12-24
 
 [Release notes](docs/releases/v0.4.0.md) · [Verification report](docs/development/v0.4.0-review.md)

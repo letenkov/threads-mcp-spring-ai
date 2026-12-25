@@ -58,6 +58,21 @@ The client must confirm the account, exact text and target before each write.
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
 
+## v0.5.0 · In testing · На проверке
+
+The local Desktop plugin supports opt-in text posts and replies. Each write
+requires a confirmation form. HTTP remains read-only. The owner completed
+11 manual checks on macOS and verified the author field after a private
+plugin update. Final packages still need verification.
+
+В локальном плагине Desktop можно включить публикацию текстовых постов и ответов.
+Каждая отправка требует подтверждения в форме. HTTP доступен только для чтения.
+Владелец прошёл 11 ручных проверок на macOS и проверил поле автора после
+обновления приватного плагина. Проверка итоговых сборок ещё впереди.
+
+[Publishing](en/publishing.md) · [Публикация](ru/publishing.md) ·
+[Verification report · Отчёт о проверках](development/v0.5.0-review.md)
+
 ## Backlog · Идеи для исследования
 
 Version numbers indicate a possible sequence. Each item depends on the checks below.
@@ -66,7 +81,6 @@ Version numbers indicate a possible sequence. Each item depends on the checks be
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.5.0 | **Publishing from ChatGPT.** Verify owner authentication, separate write permissions and client confirmation of the account, exact text and target. Keep HTTP read-only until confirmed. Never retry a write automatically. | **Публикация из ChatGPT.** Проверить вход владельца, отдельные права записи и подтверждение аккаунта, текста и адресата в клиенте. До этого сохранить HTTP только для чтения. Запись автоматически не повторять. |
 | v0.6.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v0.7.0 | **Images and video.** Confirm Meta supports the required formats and permissions. Test publication with explicit approval and safe handling of processing failures. | **Изображения и видео.** Уточнить форматы и разрешения Meta. Проверить публикацию с явным подтверждением и обработку сбоев при подготовке медиа. |
 | v0.8.0 | **Search and mentions.** Check API availability and permissions. Verify pagination, empty results and denied access. | **Поиск и упоминания.** Уточнить доступность API и права. Проверить постраничную выдачу, пустые результаты и отказ в доступе. |

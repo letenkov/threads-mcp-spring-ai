@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: threads-confirm-test
+  main:
+    web-application-type: none
+    banner-mode: 'off'
+    log-startup-info: false
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: threads-confirm-test
+        version: '@project.version@'
+        type: SYNC
+        stdio: true
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+        request-timeout: 90s

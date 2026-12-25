@@ -1,6 +1,31 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.4.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.4.0 + v0.5.0 (unreleased)
+
+## Desktop publishing
+
+These codes apply to the [v0.5.0 test ZIP](publishing.md). Check the plugin
+source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
+
+| Result | What to do |
+|---|---|
+| `WRITE_DISABLED` or missing tool | Check both [private flags](plugin-installation.md#testing-the-unreleased-desktop-zip), restart sessions and verify token permissions. Replies require posts. |
+| `FORM_UNAVAILABLE` | Use a trusted interactive client with MCP form support. Stop if the client approves on its own. |
+| `DECLINED`, `CANCELLED`, `NOT_CONFIRMED`, `CONFIRMATION_TIMEOUT` | Stop. Do not retry. The form expires after 90 seconds. |
+| `TARGET_CHANGED`, `TARGET_UNAVAILABLE` | Read the discussion again and review the exact parent before a new decision. |
+| `ALREADY_PUBLISHED`, `PUBLISH_BUSY` | Look for the earlier post or wait for the other session. Do not resubmit. |
+| `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
+| `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
+
+For a confirmed uncertain operation, run the matching v0.5.0 JAR in a local
+terminal with `java -jar threads-mcp-spring-ai.jar --reconcile-publication OPERATION_ID`.
+Use the returned `operationId`, not the form number. Enter `FOUND <postId>`
+with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
+Confirm with the full operation ID. Press Enter to cancel if unsure. The command
+updates the journal locally. A wrong decision can allow a duplicate.
+
+For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
+Keep tokens and raw responses private.
 
 ## Local plugin for v0.4.0
 

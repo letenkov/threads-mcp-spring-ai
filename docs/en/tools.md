@@ -1,6 +1,6 @@
 # Tool reference
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.4.0 · [10 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.4.0 + v0.5.0 (unreleased) · [10 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
@@ -71,6 +71,8 @@ Optional `limit` and `after`. Read `items`. For the next page of this example us
 
 Required `threadId`. Start with an ID from the previous page. An inaccessible post may return `NOT_FOUND`. A different ID in the response produces `UPSTREAM_ERROR`.
 
+**Unreleased.** The single-post result includes the author’s `username` without `@`. If Meta omits the name or returns a blank or non-string value, `username` is `null`. The server does not substitute the connected account’s name. The list returned by `threads_get_threads` is unchanged.
+
 ```json
 {
   "name": "threads_get_thread",
@@ -87,7 +89,8 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
   "timestamp": null,
   "permalink": null,
   "mediaType": "TEXT_POST",
-  "hasReplies": true
+  "hasReplies": true,
+  "username": "post_author"
 }
 ```
 
@@ -256,6 +259,13 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
   "nextCursor": "next2"
 }
 ```
+
+## Write access by client
+
+The examples below show standalone JAR responses. The v0.4.0 ZIP and HTTP
+offer reads only. The test ZIP requires a separate [Desktop confirmation](publishing.md)
+for each post or reply. It returns an operation ID and may also return a permalink.
+Desktop replies additionally require `threads_read_replies`.
 
 ## `threads_create_thread`
 

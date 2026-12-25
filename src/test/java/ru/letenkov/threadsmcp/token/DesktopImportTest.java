@@ -28,6 +28,8 @@ import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static ru.letenkov.threadsmcp.token.DesktopImport.Operation.POST;
+import static ru.letenkov.threadsmcp.token.DesktopImport.Operation.REPLY;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -58,10 +60,103 @@ class DesktopImportTest {
         DesktopImport.initialize(file, "42", POLICY, CLOCK, client);
     }
 
+    private void expectScopes() {
+        mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
+                .andExpect(header("Authorization", "Bearer synthetic-store-token"))
+                .andRespond(withSuccess("""
+                        {"data":{"is_valid":true,"user_id":"42","expires_at":1900000000,"scopes":["threads_basic"]}}
+                        """, MediaType.APPLICATION_JSON));
+    }
+
     private void expect(String owner) {
         mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
                 .andExpect(header("Authorization", "Bearer synthetic-store-token"))
                 .andRespond(withSuccess("{\"id\":\"" + owner + "\"}", MediaType.APPLICATION_JSON));
+        if (owner.equals("42")) expectScopes();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"threads.publish-enabled=true", "threads.publish-enabled=false",
+            "threads.reply-enabled=false", "threads.publish-enabled=true\nthreads.reply-enabled=true"})
+    void preservesExplicitPermissions(String flags) throws Exception {
+        Files.writeString(config, INPUT + flags + "\n");
+        expect("42");
+        run();
+        assertEquals(OWNER + flags + "\n", Files.readString(config));
+        run();
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"threads.reply-enabled=true", "threads.publish-enabled=false\nthreads.reply-enabled=true",
+            "threads.publish-enabled=true\nthreads.publish-enabled=true",
+            "threads.reply-enabled=false\nthreads.reply-enabled=true", "threads.publish-enabled=True",
+            "threads.publish-enabled=1", "threads.reply-enabled=on", "threads.reply-enabled=false ",
+            "threads.publish-enabled=", "threads.write-enabled=true"})
+    void invalidPermissionsFailBeforeVerification(String flags) throws Exception {
+        var input = INPUT + flags + "\n";
+        Files.writeString(config, input);
+        assertThrows(IOException.class, this::run);
+        assertEquals(input, Files.readString(config));
+        assertFalse(Files.exists(file));
+        mock.verify();
+    }
+
+    @Test void revocationWhileWaitingRequiresRestartToReenable() throws Exception {
+        var postOnly = OWNER + "threads.publish-enabled=true\n";
+        var both = postOnly + "threads.reply-enabled=true\n";
+        Files.writeString(config, both);
+        var permissions = DesktopImport.permissions(config.getParent(), "42");
+        var waiting = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var allowed = executor.submit(() -> {
+                assertTrue(permissions.allows(REPLY));
+                waiting.countDown();
+                assertTrue(resume.await(5, TimeUnit.SECONDS));
+                return permissions.allows(REPLY);
+            });
+            assertTrue(waiting.await(5, TimeUnit.SECONDS));
+            Files.writeString(config, postOnly);
+            resume.countDown();
+            assertFalse(allowed.get());
+        }
+        assertTrue(permissions.allows(POST));
+        Files.writeString(config, both);
+        assertFalse(permissions.allows(REPLY));
+        assertTrue(DesktopImport.permissions(config.getParent(), "42").allows(REPLY));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "token", "mode", "directory", "missing", "malformed", "link"})
+    void unsafeChangesDisableBothOperations(String change) throws Exception {
+        String flags = "threads.publish-enabled=true\nthreads.reply-enabled=true\n";
+        Files.writeString(config, OWNER + flags);
+        var permissions = DesktopImport.permissions(config.getParent(), "42");
+        switch (change) {
+            case "owner" -> Files.writeString(config, "threads.user-id=43\n" + flags);
+            case "token" -> Files.writeString(config, INPUT + flags);
+            case "mode" -> Files.setPosixFilePermissions(config, PosixFilePermissions.fromString("rw-r--r--"));
+            case "directory" -> Files.setPosixFilePermissions(config.getParent(), PosixFilePermissions.fromString("rwxr-xr-x"));
+            case "missing" -> Files.delete(config);
+            case "malformed" -> Files.writeString(config, OWNER + flags + flags);
+            case "link" -> Files.createSymbolicLink(config, Files.move(config, config.resolveSibling("original")));
+        }
+        assertFalse(permissions.allows(POST));
+        assertFalse(permissions.allows(REPLY));
+    }
+
+    @Test void failedInspectionStillImportsAnOwnerVerifiedReader() throws Exception {
+        mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
+                .andRespond(withSuccess("""
+                        {"id":"42"}
+                        """, MediaType.APPLICATION_JSON));
+        mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
+        run();
+        assertNull(new RenewalReader(file, "42", POLICY).load().token().scopes());
+        assertEquals(OWNER, Files.readString(config));
+        mock.verify();
     }
 
     @Test void firstStartAndRestart() throws Exception {
@@ -80,6 +175,7 @@ class DesktopImportTest {
             assertEquals(CLOCK.instant(), state.importedAt());
             assertEquals(1, state.generation());
             assertNull(state.token().expiresAt());
+            assertEquals(java.util.Set.of("threads_basic"), state.token().scopes());
             assertEquals("synthetic-store-token", state.token().accessToken());
         }
         mock.verify();
@@ -130,6 +226,7 @@ class DesktopImportTest {
             Files.writeString(config, OWNER);
             return withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON).createResponse(request);
         });
+        expectScopes();
         assertThrows(IOException.class, this::run);
         assertFalse(Files.exists(file));
         assertEquals(OWNER, Files.readString(config));
@@ -148,6 +245,7 @@ class DesktopImportTest {
             }
             return withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON).createResponse(request);
         });
+        expectScopes();
         try (var pool = Executors.newSingleThreadExecutor()) {
             var first = pool.submit(() -> { run(); return true; });
             try {

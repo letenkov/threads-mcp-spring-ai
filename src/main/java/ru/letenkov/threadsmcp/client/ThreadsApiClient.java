@@ -33,11 +33,19 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 public final class ThreadsApiClient {
     public record Profile(String id, String username, String name, String biography, String profilePictureUrl) {}
     public record Post(String id, String text, String timestamp, String permalink, String mediaType, Boolean hasReplies) {}
+    public record PostDetails(String id, String text, String timestamp, String permalink, String mediaType,
+                              Boolean hasReplies, String username) {}
     public record Page<T>(List<T> items, String nextCursor) {}
 
     private static final String GRAPH = "https://graph.threads.net";
     private static final String POST_FIELDS = "id,text,timestamp,permalink,media_type,has_replies";
     private static final JsonMapper JSON = JsonMapper.shared();
+    private static final JsonMapper DIAGNOSTIC_JSON = JsonMapper.builder()
+            .enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+    private static final Set<String> POST_SCOPES = Set.of("threads_basic", "threads_content_publish");
+    private static final Set<String> REPLY_SCOPES = Set.of("threads_basic", "threads_content_publish",
+            "threads_manage_replies", "threads_read_replies");
     private final ThreadsProperties config;
     private final RestClient http;
     private final Clock clock;
@@ -56,6 +64,26 @@ public final class ThreadsApiClient {
         this.clock = clock;
         this.config = config;
         this.http = http;
+    }
+
+    /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
+    public ThreadsApiClient forDesktopWrite(Runnable check) {
+        if (config.expectedUserId().isEmpty()) throw new Failure(PERMISSION_DENIED);
+        var original = tokens.current();
+        if (original.scopes() == null || !original.scopes().containsAll(POST_SCOPES)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
+        return new ThreadsApiClient(config, http, clock, new ThreadsTokenProvider() {
+            @Override public TokenState current() {
+                if (tokens.current() != original) throw new Failure(NOT_AUTHORIZED);
+                check.run();
+                return original;
+            }
+
+            @Override public void authorizationRejected(TokenState snapshot) {
+                tokens.authorizationRejected(snapshot);
+            }
+        });
     }
 
     public static ThreadsApiClient create(ThreadsProperties config) {
@@ -163,6 +191,49 @@ public final class ThreadsApiClient {
         if (!config.expectedUserId().equals(required(body, "id"))) throw new Failure(PERMISSION_DENIED);
     }
 
+    /** Diagnostic failure removes write grants without invalidating an independently verified reader. */
+    public TokenState inspectDesktopScopes(TokenState token, String owner) {
+        if (config.expectedUserId().isEmpty() || !config.expectedUserId().equals(owner)) {
+            throw new Failure(PERMISSION_DENIED);
+        }
+        checkSource(token, TokenState.Kind.LONG);
+        Set<String> scopes;
+        try {
+            var uri = UriComponentsBuilder.fromUriString(GRAPH).path("/debug_token")
+                    .queryParam("input_token", "{token}").encode().buildAndExpand(token.accessToken()).toUri();
+            scopes = http.get().uri(uri).headers(h -> h.setBearerAuth(token.accessToken()))
+                    .exchange((request, response) -> {
+                        if (response.getStatusCode().value() != 200) return null;
+                        var body = DIAGNOSTIC_JSON.readTree(response.getBody());
+                        if (body == null || body.has("error")) return null;
+                        return desktopScopes(body.path("data"), owner);
+                    });
+        } catch (RuntimeException unavailable) {
+            // Never propagate URI, response, or transport diagnostics containing the credential.
+            scopes = null;
+        }
+        return new TokenState(token.accessToken(), token.kind(), token.issuedAt(), token.expiresAt(),
+                token.lastRefreshedAt(), scopes);
+    }
+
+    private Set<String> desktopScopes(JsonNode data, String owner) {
+        var valid = data.path("is_valid");
+        var expiry = data.path("expires_at");
+        var user = data.path("user_id");
+        var grants = data.path("scopes");
+        if (data.has("error") || !valid.isBoolean() || !valid.asBoolean()
+                || !(user.isString() || user.isIntegralNumber()) || !owner.equals(user.asString())
+                || !expiry.isIntegralNumber() || !expiry.canConvertToLong()
+                || !Instant.ofEpochSecond(expiry.asLong()).isAfter(clock.instant())
+                || !grants.isArray()) return null;
+        var result = new HashSet<String>();
+        for (var grant : grants) {
+            if (!grant.isString() || !grant.asString().matches("[a-z][a-z0-9_]{0,127}")) return null;
+            if (REPLY_SCOPES.contains(grant.asString())) result.add(grant.asString());
+        }
+        return result;
+    }
+
     public Profile profile() {
         var node = get(path("me").queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build().toUri());
@@ -174,10 +245,45 @@ public final class ThreadsApiClient {
                 field(node, "threads_biography"), field(node, "threads_profile_picture_url"));
     }
 
-    public Post thread(String id) {
-        var result = post(checked(path(validatedId(id)).queryParam("fields", POST_FIELDS).build().toUri()));
+    /** Private confirmation projection. Never infer a root post from missing reply metadata. */
+    public record ReplyTarget(String id, String username, String text, String rootId, String parentId) {
+        public boolean comment() { return rootId != null; }
+        @Override public String toString() { return "ReplyTarget[redacted]"; }
+    }
+
+    public ReplyTarget replyTarget(String id) {
+        validatedId(id);
+        var scopes = tokens.current().scopes();
+        if (scopes == null || !scopes.containsAll(REPLY_SCOPES)) throw new Failure(PERMISSION_DENIED);
+        var node = get(path(id).queryParam("fields", "id,username,text,is_reply,root_post,replied_to").build().toUri());
+        String username = field(node, "username");
+        String text = field(node, "text");
+        if (!id.equals(field(node, "id")) || !node.path("is_reply").isBoolean()
+                || username == null || !username.matches("[A-Za-z0-9._]{1,64}")
+                || text == null || text.isBlank() || text.length() > 2000
+                || text.codePoints().anyMatch(c -> c == 0x061c || c == 0x200e || c == 0x200f
+                    || c >= 0x2028 && c <= 0x202e || c >= 0x2066 && c <= 0x2069)) {
+            throw new Failure(TARGET_UNAVAILABLE);
+        }
+        if (!node.get("is_reply").booleanValue()) {
+            if (node.hasNonNull("root_post") || node.hasNonNull("replied_to")) throw new Failure(TARGET_UNAVAILABLE);
+            return new ReplyTarget(id, username, text, null, null);
+        }
+        String root = field(node.path("root_post"), "id");
+        String parent = field(node.path("replied_to"), "id");
+        if (!validId(root) || !validId(parent) || id.equals(root) || id.equals(parent)) {
+            throw new Failure(TARGET_UNAVAILABLE);
+        }
+        return new ReplyTarget(id, username, text, root, parent);
+    }
+
+    public PostDetails thread(String id) {
+        var node = checked(path(validatedId(id)).queryParam("fields", POST_FIELDS + ",username").build().toUri());
+        var result = post(node);
         if (!id.equals(result.id())) throw new Failure(UPSTREAM_ERROR);
-        return result;
+        String username = field(node, "username");
+        return new PostDetails(result.id(), result.text(), result.timestamp(), result.permalink(),
+                result.mediaType(), result.hasReplies(), username == null || username.isBlank() ? null : username);
     }
 
     public Page<Post> threads(Integer limit, String after) {
@@ -316,7 +422,13 @@ public final class ThreadsApiClient {
         form.set("media_type", "TEXT");
         form.set("text", text);
         if (replyTo != null) form.set("reply_to_id", validatedId(replyTo));
-        if (!config.expectedUserId().isEmpty()) profile();
+        if (!config.expectedUserId().isEmpty()) {
+            try {
+                profile();
+            } catch (Failure failure) {
+                throw failure.at(Stage.FETCH_PROFILE);
+            }
+        }
         return postForId("threads", form);
     }
 
@@ -341,7 +453,7 @@ public final class ThreadsApiClient {
         } catch (Failure failure) {
             // A transport failure or unusable success response cannot rule out a committed write.
             throw switch (failure.problem.code()) {
-                case UPSTREAM_TIMEOUT, UPSTREAM_ERROR -> new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                case UPSTREAM_TIMEOUT, UPSTREAM_ERROR -> failure.unknownWrite();
                 default -> failure;
             };
         }
@@ -368,10 +480,16 @@ public final class ThreadsApiClient {
         try {
             return spec.headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
                 int status = response.getStatusCode().value();
-                if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
-                    throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                JsonNode body;
+                try {
+                    body = readResponse(response);
+                } catch (Failure failure) {
+                    // A Graph error inside an ambiguous POST response cannot establish non-delivery.
+                    if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
+                        throw failure.unknownWrite();
+                    }
+                    throw failure;
                 }
-                JsonNode body = readResponse(response);
                 // Paging URLs may echo the access token. Keep only the continuation signal.
                 if (body.path("paging") instanceof ObjectNode paging) {
                     paging.remove("previous");
@@ -381,7 +499,7 @@ public final class ThreadsApiClient {
                         paging.remove("next");
                     }
                 }
-                if (body.toString().contains(token)) throw new Failure(UPSTREAM_ERROR);
+                if (body.toString().contains(token)) throw new Failure(UPSTREAM_ERROR).response(status, null);
                 return body;
             });
         } catch (Failure e) {
@@ -405,7 +523,7 @@ public final class ThreadsApiClient {
         try {
             body = JSON.readTree(response.getBody());
         } catch (tools.jackson.core.JacksonException ex) {
-            if (status >= 200 && status < 300) throw ex;
+            if (status >= 200 && status < 300) throw new Failure(UPSTREAM_ERROR).response(status, null);
             throw map(status, null, response.getHeaders().getFirst("Retry-After"));
         }
         if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {

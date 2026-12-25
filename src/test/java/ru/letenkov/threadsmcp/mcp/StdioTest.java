@@ -111,6 +111,84 @@ class StdioTest {
 
     private static final Map<String, String> SHARED = Map.of("THREADS_TOKEN_SHARED_ENABLED", "true");
 
+    @ParameterizedTest
+    @ValueSource(ints = {6, 7, 8, 0})
+    @EnabledOnOs({OS.MAC, OS.LINUX})
+    @Timeout(75)
+    void desktopCatalog(int count, @TempDir Path temp) throws Exception {
+        var home = temp.toRealPath();
+        var dir = Files.move(ManagedFixture.seedShared(home).getParent(), home.resolve(".threads-mcp"));
+        var config = Files.createFile(dir.resolve("config.properties"),
+                java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                        java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+        String owner = "threads.user-id=42\n";
+        Files.writeString(config, owner + (count >= 7 ? "threads.publish-enabled=true\n" : "")
+                + (count == 8 || count == 0 ? "threads.reply-enabled=true\n" : ""));
+        try (var channel = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
+             var writer = channel.lock()) {
+            desktopSession(home, count, true);
+            if (count == 8) {
+                desktopSession(home, 8, false);
+                assertEquals(owner, Files.readString(config));
+                desktopSession(home, 6, true);
+            }
+        }
+        var events = dir.resolve("events");
+        if (count == 0) assertFalse(Files.exists(events));
+        else assertEquals(java.util.Collections.nCopies(count == 8 ? 3 : 1, "verify-old"), Files.readAllLines(events));
+    }
+
+    private void absentTool(String name, Map<String, String> arguments) throws Exception {
+        in.println(JSON.writeValueAsString(Map.of("jsonrpc", "2.0", "id", ++id, "method", "tools/call",
+                "params", Map.of("name", name, "arguments", arguments))));
+        var response = JSON.readTree(out.readLine());
+        assertEquals(id, response.path("id").asInt());
+        assertTrue(response.has("error") || response.at("/result/isError").asBoolean(), response::toString);
+    }
+
+    private void desktopSession(Path home, int count, boolean forms) throws Exception {
+        var log = home.resolve("desktop.log");
+        var child = ManagedFixture.startDesktop(home, log);
+        try {
+            if (count == 0) {
+                assertTrue(child.waitFor(15, TimeUnit.SECONDS));
+                assertNotEquals(0, child.exitValue());
+                assertTrue(Files.readString(log).contains("Check private config.properties"));
+                return;
+            }
+            initialize(child, forms);
+            var tools = rpc("tools/list", Map.of()).get("tools");
+            var expected = new HashSet<>(List.of("threads_get_profile", "threads_get_thread", "threads_get_threads",
+                    "threads_get_insights", "threads_get_replies", "threads_get_conversation"));
+            String post = "threads_create_thread";
+            String reply = "threads_reply_to_thread";
+            if (count >= 7) expected.add(post);
+            if (count == 8) expected.add(reply);
+            assertEquals(count, tools.size());
+            assertEquals(expected, tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
+            assertEquals("before", call("profile", Map.of(), false).path("username").asString());
+            if (count < 7) absentTool(post, Map.of("text", "test"));
+            if (count < 8) absentTool(reply, Map.of("text", "test", "threadId", "73"));
+            String code = forms ? "WRITE_DISABLED" : "FORM_UNAVAILABLE";
+            if (count >= 7) {
+                invalidSchema(post, Map.of("text", "test", "confirmed", true));
+                assertEquals(code, invoke(post, Map.of("text", "test"), true).path("code").asString());
+            }
+            if (count == 8) {
+                var args = Map.of("text", "test", "threadId", "73");
+                assertEquals(code, invoke(reply, args, true).path("code").asString());
+                if (!forms) {
+                    Files.writeString(home.resolve(".threads-mcp/config.properties"), "threads.user-id=42\n");
+                    assertEquals("WRITE_DISABLED", invoke(reply, args, true).path("code").asString());
+                    assertEquals("WRITE_DISABLED", invoke(post, Map.of("text", "test"), true).path("code").asString());
+                }
+            }
+            finish(child);
+        } finally {
+            stop(child, log);
+        }
+    }
+
     @Test
     @EnabledOnOs({OS.MAC, OS.LINUX})
     @Timeout(75)
@@ -192,9 +270,15 @@ class StdioTest {
             "capabilities", Map.of(), "clientInfo", Map.of("name", "test", "version", "1"));
 
     void initialize(Process child) throws Exception {
+        initialize(child, false);
+    }
+
+    private void initialize(Process child, boolean forms) throws Exception {
         out = child.inputReader();
         in = new PrintWriter(child.outputWriter(), true);
-        rpc("initialize", INIT);
+        var params = new HashMap<String, Object>(INIT);
+        if (forms) params.put("capabilities", Map.of("elicitation", Map.of("form", Map.of())));
+        rpc("initialize", params);
         in.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
     }
 
@@ -313,9 +397,13 @@ class StdioTest {
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",51), true).get("code").asString());
             assertEquals("fixture", call("profile",Map.of(),false).get("username").asString());
-            assertEquals("a+/=", call("threads",Map.of(),false).get("nextCursor").asString());
+            var page = call("threads", Map.of(), false);
+            assertEquals("a+/=", page.get("nextCursor").asString());
+            assertFalse(page.at("/items/0").has("username"));
             var post = Map.of("threadId","123");
-            assertEquals("Привет", call("thread",post,false).get("text").asString());
+            var detail = call("thread", post, false);
+            assertEquals("Привет", detail.get("text").asString());
+            assertEquals("post_author", detail.get("username").asString());
             var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views")), false);
             assertEquals(1, account.get("items").size());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());

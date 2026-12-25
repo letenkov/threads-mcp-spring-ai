@@ -76,8 +76,22 @@ The service reads the container status exactly once.
 | `PUBLISHED` | Return `PUBLISH_OUTCOME_UNKNOWN` and leave verification to the operator |
 | Other or malformed | Return an upstream error |
 
-No automatic polling, retries or durable deduplication. See [operator recovery](../en/publishing.md).
+The standalone path has no automatic polling, retries or durable deduplication.
+See [operator recovery](../en/publishing.md).
 Operational logs use stderr. Reserve stdout for MCP JSON-RPC.
+
+The unreleased Desktop ZIP and the [private preview](../../experiments/desktop-preview/README.md)
+use the same publishing service and local journal. The launcher passes
+`--threads.desktop-import=true` and `--threads.desktop-publishing=true` for
+shared STDIO while keeping standalone writes disabled. The private file gates
+tool discovery and the service rechecks permissions. The skill requests chat
+approval. The server requires an affirmative MCP form response for each write.
+It checks the same container immediately and waits two seconds after each
+`IN_PROGRESS` before reading again. The 30-second budget includes status
+requests. Only the read loop runs on a virtual thread. The caller retains
+the journal lock and can publish once after timely `FINISHED` and renewed
+account and target checks. A timeout ends the operation with
+`CONTAINER_NOT_READY`. There is no background publication.
 
 ## Changing a tool
 

@@ -14,14 +14,25 @@ import org.springframework.ai.mcp.annotation.spring.SyncMcpAnnotationProviders;
 import org.springframework.ai.mcp.customizer.McpSyncServerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import ru.letenkov.threadsmcp.service.DesktopPublishing;
+import ru.letenkov.threadsmcp.token.DesktopImport;
+import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 
 @Configuration(proxyBeanMethods = false)
 class ToolConfiguration {
     @Bean
     List<SyncToolSpecification> threadsTools(ProfileTools profile, PostTools posts, ReplyTools replies,
                                             InsightsTools insights, Optional<WriteTools> writes,
-                                            Optional<BootstrapTools> diagnostic) {
+                                            Optional<BootstrapTools> diagnostic,
+                                            Optional<DesktopImport.Permissions> desktop,
+                                            Optional<DesktopPublishing> publishing) {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
+        desktop.ifPresent(permissions -> {
+            if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
+            var tools = new DesktopTools(permissions, publishing);
+            if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
+            if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
+        });
         writes.ifPresent(beans::add);
         diagnostic.ifPresent(beans::add);
         return SyncMcpAnnotationProviders.toolSpecifications(beans).stream()

@@ -18,16 +18,14 @@ final class SharedRenewal {
     private static final Logger LOG = LoggerFactory.getLogger(SharedRenewal.class);
     private final RenewalCoordinator session;
     private final ThreadsApiClient client;
-    private final String owner;
     private final Clock clock;
     private final BiConsumer<Instant, Runnable> schedule;
     private boolean stopped;
 
-    SharedRenewal(RenewalCoordinator session, ThreadsApiClient client, String owner, Clock clock,
+    SharedRenewal(RenewalCoordinator session, ThreadsApiClient client, Clock clock,
                   BiConsumer<Instant, Runnable> schedule) {
         this.session = session;
         this.client = client;
-        this.owner = owner;
         this.clock = clock;
         this.schedule = schedule;
     }
@@ -102,7 +100,7 @@ final class SharedRenewal {
 
         // Verify the source through the same provider as readers before recording an intent.
         try {
-            if (!session.tokens().current().equals(state.token())) return;
+            if (!session.tokens().verifies(state)) return;
         } catch (Failure unavailable) {
             return;
         }
@@ -134,7 +132,7 @@ final class SharedRenewal {
 
         if (!pending.equals(session.snapshot()) || session.isRejected(pending)) throw TokenFile.invalid();
         try {
-            client.verifyTokenOwner(replacement, owner);
+            replacement = session.tokens().verifyCandidate(replacement);
         } catch (Failure candidateFailure) {
             return pending.withPhase(BLOCKED);
         }

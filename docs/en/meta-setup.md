@@ -26,6 +26,8 @@ Start with the first row. Add the permissions for the actions you actually use i
 | Publish text | `threads_content_publish` |
 | Respond to a post or comment | `threads_content_publish` and `threads_manage_replies` |
 
+The v0.5.0 Desktop ZIP also needs `threads_read_replies` for replies so it can check the target.
+
 For all six read tools use the first three rows. Keep [publishing](publishing.md) disabled during setup. Granting app permissions and enabling tools in the server are separate steps.
 
 ## 3. Issue a user token

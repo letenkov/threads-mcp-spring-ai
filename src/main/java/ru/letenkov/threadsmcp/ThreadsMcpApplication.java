@@ -3,8 +3,10 @@ package ru.letenkov.threadsmcp;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Optional;
 
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,6 +20,7 @@ import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
 import ru.letenkov.threadsmcp.token.ManagedTokenProvider;
+import ru.letenkov.threadsmcp.token.PublishMaintenance;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 
@@ -30,7 +33,12 @@ public class ThreadsMcpApplication {
 
     @Bean
     ThreadsTokenProvider threadsTokenProvider(ThreadsProperties api, TokenLifecycleProperties settings,
-                                                Environment env) {
+                                                Environment env, Optional<ApplicationArguments> launch) {
+        boolean desktop = launch.map(args -> DesktopImport.requested(args.getSourceArgs())).orElse(false);
+        if (desktop != env.getProperty("threads.desktop-import", Boolean.class, false)
+                || desktop && !settings.sharedEnabled()) {
+            throw new IllegalStateException("Desktop import requires explicit shared STDIO launch");
+        }
         // The binder also accepts "yes" and "on", while the lifecycle conditions require literal booleans.
         if (!Boolean.toString(settings.sharedEnabled()).equalsIgnoreCase(
                 env.getProperty("threads.token.shared-enabled", "false"))) {
@@ -51,7 +59,7 @@ public class ThreadsMcpApplication {
                     throw new IllegalStateException("Shared tokens require read-only STDIO without ping or bootstrap");
                 }
                 try {
-                    if (env.getProperty("threads.desktop-import", Boolean.class, false)) {
+                    if (desktop) {
                         try {
                             DesktopImport.initialize(api, settings);
                         } catch (IOException | RuntimeException failure) {
@@ -71,6 +79,14 @@ public class ThreadsMcpApplication {
             }
         }
         return ThreadsTokenProvider.environment(api, settings.kind());
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "threads", name = "desktop-import", havingValue = "true")
+    DesktopImport.Permissions desktopPermissions(ThreadsProperties api, ThreadsTokenProvider tokens) throws IOException {
+        // Resolve only after the importer has removed the one-time token and opened the shared store.
+        if (!(tokens instanceof ManagedTokenProvider.Shared)) throw new IllegalStateException("Expected shared tokens");
+        return DesktopImport.permissions(api.expectedUserId());
     }
 
     @Bean
@@ -98,11 +114,16 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "true")
-    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client) {
-        return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client);
+    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client,
+                                   Optional<DesktopImport.Permissions> desktop) {
+        return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client, desktop.isPresent());
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("--reconcile-publication")) {
+            PublishMaintenance.run(args);
+            return;
+        }
         SpringApplication.run(ThreadsMcpApplication.class, DesktopImport.arguments(args));
     }
 }
