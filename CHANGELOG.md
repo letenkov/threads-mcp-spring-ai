@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Run the Java tests once across three parallel CI jobs while retaining two clean builds and byte comparisons for all four release assets.
+- Skip Java for documentation-only changes, avoid duplicate branch and pull request runs, and update the GitHub Actions used for checkout, Java and artifact transfer.
+
 ## 0.6.0 — 2026-12-25
 
 ### Added
