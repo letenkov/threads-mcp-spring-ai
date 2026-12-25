@@ -91,6 +91,10 @@ class DesktopPostTest {
             assertEquals("elicitation/create", form.path("method").asString(), form::toString);
             var message = form.at("/params/message").asString();
             assertTrue(message.contains("@before") && message.contains(TEXT));
+            assertTrue(message.startsWith("РЕАЛЬНАЯ ПУБЛИКАЦИЯ"));
+            assertFalse(message.contains("ничего не отправится"));
+            assertEquals("Опубликовать этот текст в Threads сейчас",
+                    form.at("/params/requestedSchema/properties/confirm/title").asString());
             assertFalse(form.at("/params/requestedSchema/properties/confirm").has("default"));
             return message;
         }
@@ -106,6 +110,7 @@ class DesktopPostTest {
             assertEquals(id, response.path("id").asInt());
             assertEquals(code != null, response.at("/result/isError").asBoolean(), response::toString);
             var value = response.at("/result/structuredContent");
+            assertEquals(value, JSON.readTree(response.at("/result/content/0/text").asString()));
             if (code != null) assertEquals(code, value.path("code").asString(), response::toString);
             assertFalse(value.path("retryable").asBoolean());
             return value;
@@ -171,6 +176,13 @@ class DesktopPostTest {
         Files.write(file, JSON.writeValueAsBytes(state));
         try (var channel = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
              var writer = channel.lock(); var session = new Session("replies")) {
+            session.reply("74");
+            var error = session.result("UPSTREAM_ERROR");
+            assertEquals("FETCH_REPLY_TARGET", error.path("stage").asString());
+            assertEquals(500, error.path("httpStatus").asInt());
+            assertEquals(2, error.path("apiErrorCode").asInt());
+            assertFalse(error.toString().contains("private-trace"));
+            assertFalse(Files.readString(dir.resolve("events")).contains("POST"));
             session.reply("73");
             var comment = session.readForm();
             assertTrue(comment.contains("Ответ на комментарий @reader · ID 73"));

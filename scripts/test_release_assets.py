@@ -26,6 +26,7 @@ class ReleaseTests(unittest.TestCase):
         with ZipFile(jar, "w") as archive:
             archive.writestr("META-INF/MANIFEST.MF", "Implementation-Version: 1.2.3\n")
             archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/token/DesktopImport.class", "test")
+            archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/service/DesktopPublishingConfiguration.class", "test")
         digest = hashlib.sha256(jar.read_bytes()).hexdigest()
         (self.root / (JAR + ".sha256")).write_text(f"{digest}  {JAR}\n")
         package(jar, self.root)

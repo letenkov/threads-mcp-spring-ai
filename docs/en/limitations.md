@@ -2,6 +2,11 @@
 
 [Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.4.0
 
+**Desktop v0.5.0 in testing.** The [local ZIP](publishing.md) adds confirmed
+text posts and replies, a 24-hour duplicate window and a private journal.
+[Manual checks on macOS](../development/v0.5.0-review.md) covered interactive
+sessions. Scheduled execution remains unverified. The table covers v0.4.0.
+
 | Area | Behavior in v0.4.0 |
 |---|---|
 | [Local ZIP](plugin-installation.md) | Read-only STDIO, shared storage, external Java 21. Tested on macOS. Linux installation unverified. No native Windows support |

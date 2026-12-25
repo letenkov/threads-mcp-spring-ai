@@ -22,6 +22,7 @@ class PluginPackages(unittest.TestCase):
                 package(jar, root)
             with ZipFile(jar, "a") as archive:
                 archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/token/DesktopImport.class", "test")
+                archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/service/DesktopPublishingConfiguration.class", "test")
             package(jar, root)
             name = "threads-mcp"
             path = root / (name + f"-{project_version()}.zip")
@@ -29,7 +30,7 @@ class PluginPackages(unittest.TestCase):
             self.assertEqual(checksum, f"{sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
             with ZipFile(path) as archive:
                 self.assertIsNone(archive.testzip())
-                self.assertEqual(len(archive.namelist()), 4)
+                self.assertEqual(len(archive.namelist()), 5)
                 self.assertEqual(archive.read("server/" + JAR), jar.read_bytes())
                 plugin = json.loads(archive.read("plugin.json"))
                 self.assertEqual(plugin["name"], name)
@@ -37,6 +38,10 @@ class PluginPackages(unittest.TestCase):
                 skill = archive.read("skills/check-threads-mcp/SKILL.md").decode()
                 self.assertIn("name: check-threads-mcp\n", skill)
                 self.assertIn("use threads-mcp alone", skill)
+                publish = archive.read("skills/publish-to-threads/SKILL.md").decode()
+                self.assertIn("name: publish-to-threads\n", publish)
+                self.assertIn("mcp__threads_mcp__", publish)
+                self.assertNotIn("threads-mcp-preview", publish)
                 servers = json.loads(archive.read("mcp.json"))["mcpServers"]
                 self.assertEqual(list(servers), [name])
                 server = servers[name]
@@ -47,11 +52,13 @@ class PluginPackages(unittest.TestCase):
                 self.assertIn("--threads.bootstrap.smoke-enabled=false", args)
                 self.assertIn("--threads.api.access-token=", args)
                 self.assertIn("--threads.desktop-import=true", args)
+                self.assertEqual(args.count("--threads.desktop-publishing=true"), 1)
+                self.assertIn("--spring.ai.mcp.server.request-timeout=90s", args)
                 self.assertNotIn("config.properties", str(args))
                 self.assertIn("token.json", str(args))
                 for key in ("management", "shared", "auto-refresh"):
                     self.assertIn(f"--threads.token.{key}-enabled=true", args)
-            for filename in (".env", "config.properties"):
+            for filename in (".env", "config.properties", "DesktopFixture.class", "ManagedFixture.class", "PreviewConfiguration.class"):
                 with self.subTest(filename=filename):
                     unsafe = root / (filename + ".jar")
                     unsafe.write_bytes(jar.read_bytes())
@@ -75,6 +82,7 @@ class PackageValidation(unittest.TestCase):
         with ZipFile(self.jar, "w") as archive:
             archive.writestr("META-INF/MANIFEST.MF", f"Implementation-Version: {version}\n")
             archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/token/DesktopImport.class", "test")
+            archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/service/DesktopPublishingConfiguration.class", "test")
 
     def reject(self, *args):
         result = subprocess.run(
@@ -84,6 +92,13 @@ class PackageValidation(unittest.TestCase):
         self.assertTrue(result.stderr)
         self.assertNotIn(b"Traceback", result.stderr)
         self.assertNotIn(b"fixture-secret", result.stderr + result.stdout)
+
+    def test_missing_publishing_configuration(self):
+        with ZipFile(self.jar, "w") as archive:
+            archive.writestr("META-INF/MANIFEST.MF", f"Implementation-Version: {project_version()}\n")
+            archive.writestr("BOOT-INF/classes/ru/letenkov/threadsmcp/token/DesktopImport.class", "test")
+        with self.assertRaisesRegex(ValueError, "missing desktop publishing"):
+            package(self.jar, self.root)
 
     def test_stable_release_uses_direct_project_version(self):
         pom = self.root / "pom.xml"
@@ -123,6 +138,7 @@ class PackageValidation(unittest.TestCase):
             ("mcp.json", b'{"token":"fixture-secret"}'),
             ("server/" + JAR, b"other"),
             ("skills/check-threads-mcp/SKILL.md", None),
+            ("skills/publish-to-threads/SKILL.md", None),
             ("extra", b"fixture-secret"),
         ]:
             with self.subTest(name=name):

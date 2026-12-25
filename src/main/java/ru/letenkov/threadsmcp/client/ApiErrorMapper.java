@@ -37,7 +37,12 @@ public final class ApiErrorMapper {
 
     public record Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
 
-    /** Internal diagnostics. Only Problem crosses the MCP boundary. */
+    public enum Stage { FETCH_PROFILE, FETCH_REPLY_TARGET, CREATE_CONTAINER, CHECK_CONTAINER_STATUS, PUBLISH_CONTAINER }
+
+    /** Only Desktop publishing exposes these fields. Never include upstream messages or payloads. */
+    public record Diagnostic(Stage stage, Integer httpStatus, Integer apiErrorCode) {}
+
+    /** Internal token diagnostics never cross the MCP boundary. */
     public enum TokenIssue {
         TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED, TOKEN_REFRESH_FAILED, TOKEN_REFRESH_NOT_SUPPORTED,
         TOKEN_REAUTHORIZATION_REQUIRED, INSUFFICIENT_PERMISSIONS, RATE_LIMIT_EXCEEDED
@@ -46,19 +51,41 @@ public final class ApiErrorMapper {
     public static final class Failure extends RuntimeException {
         public final Problem problem;
         public final TokenIssue tokenIssue;
+        public final Diagnostic diagnostic;
 
         public Failure(Code code) {
             this(code, null, null);
         }
 
         private Failure(Code code, Integer delay, TokenIssue issue) {
-            this(new Problem(code, code.message, code.retryable, delay, null), issue);
+            this(new Problem(code, code.message, code.retryable, delay, null), issue, null);
         }
 
-        private Failure(Problem problem, TokenIssue tokenIssue) {
+        private Failure(Problem problem, TokenIssue tokenIssue, Diagnostic diagnostic) {
             super(problem.message());
             this.problem = problem;
             this.tokenIssue = tokenIssue;
+            this.diagnostic = diagnostic;
+        }
+
+        Failure response(int status, JsonNode body) {
+            var code = body == null ? null : body.path("error").path("code");
+            Integer graph = code != null && code.isIntegralNumber() && code.canConvertToInt()
+                    && code.asInt() >= 0 ? code.asInt() : null;
+            return new Failure(problem, tokenIssue, new Diagnostic(null, status, graph));
+        }
+
+        Failure unknownWrite() {
+            Code code = Code.PUBLISH_OUTCOME_UNKNOWN;
+            return new Failure(new Problem(code, code.message, false, null, null), null, diagnostic);
+        }
+
+        public Failure at(Stage stage) {
+            // Keep the most specific stage when a write performs a nested identity check.
+            if (diagnostic != null && diagnostic.stage() != null) return this;
+            return new Failure(problem, tokenIssue, new Diagnostic(stage,
+                    diagnostic == null ? null : diagnostic.httpStatus(),
+                    diagnostic == null ? null : diagnostic.apiErrorCode()));
         }
 
         static Failure token(TokenIssue issue) {
@@ -67,12 +94,12 @@ public final class ApiErrorMapper {
 
         Failure forTokenRequest() {
             if (tokenIssue != null) return this;
-            return new Failure(problem, TokenIssue.TOKEN_REFRESH_FAILED);
+            return new Failure(problem, TokenIssue.TOKEN_REFRESH_FAILED, diagnostic);
         }
 
         public Failure forWrite(String containerId) {
             return new Failure(new Problem(problem.code(), problem.message(), false,
-                    problem.retryAfterSeconds(), containerId), tokenIssue);
+                    problem.retryAfterSeconds(), containerId), tokenIssue, diagnostic);
         }
     }
 
@@ -102,6 +129,6 @@ public final class ApiErrorMapper {
             case RATE_LIMITED -> TokenIssue.RATE_LIMIT_EXCEEDED;
             default -> null;
         };
-        return new Failure(code, delay, issue);
+        return new Failure(code, delay, issue).response(status, body);
     }
 }

@@ -6,6 +6,17 @@ This page describes the requests made by [ThreadsApiClient](../../src/main/java/
 for MCP tools and managed tokens. Use the [Meta collection](https://www.postman.com/meta/threads/collection/dht3nzz/threads-api)
 to cross-check upstream changes before changing fixtures or fields.
 
+## Desktop publishing diagnostics (unreleased)
+
+The standard ZIP shares [diagnostics](../../experiments/desktop-preview/README.md#диагностика-ошибок)
+with the private preview. Both add `stage`, `httpStatus` and `apiErrorCode` to Desktop write failures at the
+API boundary. The last two fields are nullable. The mapper retains the HTTP
+status when mapping an error response and accepts only nonnegative 32-bit
+integer values from `error.code`. Transport failures and local validation
+may lack response metadata. Never expose upstream messages, trace IDs,
+headers, tokens or response bodies. Read tools and standalone writes
+continue to return the original error fields.
+
 ## Fixed operations
 
 All paths below are relative to `https://graph.threads.net/v1.0`. The client sends
@@ -16,7 +27,7 @@ validated numeric IDs and encoded query values. Tools never take a URL or token.
 |---|---|---|
 | `threads_get_profile` | GET `/me` | ID, username, name, biography and profile picture fields |
 | `threads_get_threads` | GET `/me/threads` | Post fields and pagination |
-| `threads_get_thread` | GET `/{threadId}` | Check returned ID against the requested ID |
+| `threads_get_thread` | GET `/{threadId}` | Request post fields plus `username` in one call. Verify the returned ID. Missing, blank or non-string usernames map to `null` |
 | `threads_get_insights` | GET `/me/threads_insights` or `/{threadId}/insights` | Map the metrics array to `metric`. Date bounds only for ACCOUNT |
 | `threads_get_replies` | GET `/{threadId}/replies` | Direct replies and pagination |
 | `threads_get_conversation` | GET `/{threadId}/conversation` | Flattened discussion and pagination |

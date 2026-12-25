@@ -33,6 +33,8 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 public final class ThreadsApiClient {
     public record Profile(String id, String username, String name, String biography, String profilePictureUrl) {}
     public record Post(String id, String text, String timestamp, String permalink, String mediaType, Boolean hasReplies) {}
+    public record PostDetails(String id, String text, String timestamp, String permalink, String mediaType,
+                              Boolean hasReplies, String username) {}
     public record Page<T>(List<T> items, String nextCursor) {}
 
     private static final String GRAPH = "https://graph.threads.net";
@@ -275,10 +277,13 @@ public final class ThreadsApiClient {
         return new ReplyTarget(id, username, text, root, parent);
     }
 
-    public Post thread(String id) {
-        var result = post(checked(path(validatedId(id)).queryParam("fields", POST_FIELDS).build().toUri()));
+    public PostDetails thread(String id) {
+        var node = checked(path(validatedId(id)).queryParam("fields", POST_FIELDS + ",username").build().toUri());
+        var result = post(node);
         if (!id.equals(result.id())) throw new Failure(UPSTREAM_ERROR);
-        return result;
+        String username = field(node, "username");
+        return new PostDetails(result.id(), result.text(), result.timestamp(), result.permalink(),
+                result.mediaType(), result.hasReplies(), username == null || username.isBlank() ? null : username);
     }
 
     public Page<Post> threads(Integer limit, String after) {
@@ -417,7 +422,13 @@ public final class ThreadsApiClient {
         form.set("media_type", "TEXT");
         form.set("text", text);
         if (replyTo != null) form.set("reply_to_id", validatedId(replyTo));
-        if (!config.expectedUserId().isEmpty()) profile();
+        if (!config.expectedUserId().isEmpty()) {
+            try {
+                profile();
+            } catch (Failure failure) {
+                throw failure.at(Stage.FETCH_PROFILE);
+            }
+        }
         return postForId("threads", form);
     }
 
@@ -442,7 +453,7 @@ public final class ThreadsApiClient {
         } catch (Failure failure) {
             // A transport failure or unusable success response cannot rule out a committed write.
             throw switch (failure.problem.code()) {
-                case UPSTREAM_TIMEOUT, UPSTREAM_ERROR -> new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                case UPSTREAM_TIMEOUT, UPSTREAM_ERROR -> failure.unknownWrite();
                 default -> failure;
             };
         }
@@ -469,10 +480,16 @@ public final class ThreadsApiClient {
         try {
             return spec.headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
                 int status = response.getStatusCode().value();
-                if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
-                    throw new Failure(PUBLISH_OUTCOME_UNKNOWN);
+                JsonNode body;
+                try {
+                    body = readResponse(response);
+                } catch (Failure failure) {
+                    // A Graph error inside an ambiguous POST response cannot establish non-delivery.
+                    if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
+                        throw failure.unknownWrite();
+                    }
+                    throw failure;
                 }
-                JsonNode body = readResponse(response);
                 // Paging URLs may echo the access token. Keep only the continuation signal.
                 if (body.path("paging") instanceof ObjectNode paging) {
                     paging.remove("previous");
@@ -482,7 +499,7 @@ public final class ThreadsApiClient {
                         paging.remove("next");
                     }
                 }
-                if (body.toString().contains(token)) throw new Failure(UPSTREAM_ERROR);
+                if (body.toString().contains(token)) throw new Failure(UPSTREAM_ERROR).response(status, null);
                 return body;
             });
         } catch (Failure e) {
@@ -506,7 +523,7 @@ public final class ThreadsApiClient {
         try {
             body = JSON.readTree(response.getBody());
         } catch (tools.jackson.core.JacksonException ex) {
-            if (status >= 200 && status < 300) throw ex;
+            if (status >= 200 && status < 300) throw new Failure(UPSTREAM_ERROR).response(status, null);
             throw map(status, null, response.getHeaders().getFirst("Retry-After"));
         }
         if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {

@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,6 +52,9 @@ class DesktopPublishingTest {
     private String mode = "normal";
     private TokenState token = token();
     private int reads;
+    private int statusReads;
+    private int pending;
+    private final CountDownLatch firstRead = new CountDownLatch(1);
     private static final String BOTH = OWNER + "threads.publish-enabled=true\nthreads.reply-enabled=true\n";
     private static final Set<String> SCOPES = Set.of("threads_basic", "threads_content_publish",
             "threads_manage_replies", "threads_read_replies");
@@ -82,6 +89,17 @@ class DesktopPublishingTest {
         mock.expect(manyTimes(), anything()).andRespond(request -> {
             String path = request.getURI().getPath().substring("/v1.0/".length());
             String json;
+            if (mode.equals("profile-before-create") && path.equals("me") && reads == 2) {
+                return withStatus(HttpStatus.FORBIDDEN).createResponse(request);
+            }
+            if (mode.equals("error:" + path)) {
+                if (request.getMethod().name().equals("POST")) posts.add(path);
+                return withStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body("{\"error\":{\"code\":2,\"message\":\"private-marker\"}}").createResponse(request);
+            }
+            if (mode.equals("bad-json") && path.equals("me")) {
+                return withSuccess("private-marker", MediaType.APPLICATION_JSON).createResponse(request);
+            }
             if (request.getMethod().name().equals("POST")) {
                 posts.add(path);
                 boolean create = path.equals("me/threads");
@@ -94,7 +112,9 @@ class DesktopPublishingTest {
             } else {
                 reads++;
                 switch (path) {
-                    case "me" -> json = "{\"id\":\"" + (mode.equals("owner") ? "43" : "42") + "\",\"username\":\"test\"}";
+                    case "me" -> json = mode.equals("renamed") && !posts.isEmpty()
+                            ? "{\"id\":\"42\",\"username\":\"changed\"}"
+                            : "{\"id\":\"" + (mode.equals("owner") ? "43" : "42") + "\",\"username\":\"test\"}";
                     case "73" -> {
                         assertEquals("fields=id,username,text,is_reply,root_post,replied_to", request.getURI().getQuery());
                         targetReads++;
@@ -103,6 +123,14 @@ class DesktopPublishingTest {
                         json = targetJson;
                     }
                     case "7001" -> {
+                        assertEquals("GET", request.getMethod().name());
+                        assertEquals("fields=status", request.getURI().getQuery());
+                        statusReads++;
+                        firstRead.countDown();
+                        if (statusReads <= pending) {
+                            json = "{\"status\":\"IN_PROGRESS\"}";
+                            break;
+                        }
                         if (mode.equals("late-change")) targetJson = COMMENT.replace("Original", "edited");
                         if (mode.equals("late-revoke")) Files.writeString(config, OWNER + "threads.publish-enabled=true\n");
                         if (mode.equals("rotate")) token = token();
@@ -135,6 +163,13 @@ class DesktopPublishingTest {
         assertEquals(PERMISSION_DENIED, failure.problem.code());
         assertEquals(0, targetReads);
         assertTrue(posts.isEmpty());
+    }
+
+    @Test void changedUsernameAfterContainerCreationStopsPublishing() throws Exception {
+        mode = "renamed";
+        var result = service(NOW).create(TEXT, (user, target, text) -> true);
+        assertEquals(PERMISSION_DENIED, result.code());
+        assertEquals(List.of("me/threads"), posts);
     }
 
     @Test void postsRequireVerifiedPublishScopeBeforeConfirmation() throws Exception {
@@ -265,6 +300,10 @@ class DesktopPublishingTest {
         assertEquals(PUBLISH_OUTCOME_UNKNOWN, result.code());
         assertFalse(result.retryable());
         assertNotNull(result.operationId());
+        if (scenario.startsWith("lost-")) {
+            assertNull(result.diagnostic().httpStatus());
+            assertNull(result.diagnostic().apiErrorCode());
+        }
         var repeat = service(Clock.offset(NOW, Duration.ofDays(30))).create(TEXT, (u, target, t) -> fail());
         assertEquals(result.operationId(), repeat.operationId());
         assertEquals(PUBLISH_OUTCOME_UNKNOWN, repeat.code());
@@ -288,6 +327,92 @@ class DesktopPublishingTest {
         }, result.code());
         assertFalse(result.retryable());
         assertEquals(List.of("me/threads"), posts);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void pendingThenReadyPollsOnlyTheSameContainer(boolean reply) throws Exception {
+        enableReplies(SCOPES);
+        pending = 2;
+        var result = reply ? service(NOW).reply("73", TEXT, (u, target, t) -> true) : post();
+        assertNull(result.code());
+        assertEquals("8001", result.postId());
+        assertEquals(3, statusReads);
+        assertEquals(List.of("me/threads", "me/threads_publish"), posts);
+        assertEquals(reply ? 3 : 0, targetReads);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ERROR", "EXPIRED", "late-change", "late-revoke"})
+    void pendingDoesNotBypassTerminalStatusOrReplyGuards(String scenario) throws Exception {
+        enableReplies(SCOPES);
+        pending = 1;
+        mode = scenario;
+        var result = service(NOW).reply("73", TEXT, (u, target, t) -> true);
+        assertEquals(switch (scenario) {
+            case "late-change" -> TARGET_CHANGED;
+            case "late-revoke" -> WRITE_DISABLED;
+            default -> CONTAINER_FAILED;
+        }, result.code());
+        assertEquals(2, statusReads);
+        assertEquals(List.of("me/threads"), posts);
+    }
+
+    @Test void interruptedWaitCancelsWithoutPublishing() throws Exception {
+        mode = "IN_PROGRESS";
+        var service = service(NOW);
+        var call = new FutureTask<>(() -> {
+            var result = service.create(TEXT, (user, target, body) -> true);
+            assertTrue(Thread.currentThread().isInterrupted());
+            return result;
+        });
+        var caller = Thread.startVirtualThread(call);
+        assertTrue(firstRead.await(3, TimeUnit.SECONDS));
+        caller.interrupt();
+        assertEquals(CANCELLED, call.get(3, TimeUnit.SECONDS).code());
+        assertEquals(List.of("me/threads"), posts);
+        assertFalse(Files.readString(file).contains("7001"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bad-json", "error:me"})
+    void profileDiagnosticStopsBeforeConfirmation(String scenario) throws Exception {
+        mode = scenario;
+        var failure = assertThrows(Failure.class, () -> service(NOW).create(TEXT, (u, t, b) -> fail()));
+        assertEquals(UPSTREAM_ERROR, failure.problem.code());
+        assertFalse(failure.problem.retryable());
+        assertEquals("FETCH_PROFILE", failure.diagnostic.stage().name());
+        assertEquals(mode.equals("bad-json") ? 200 : 503, failure.diagnostic.httpStatus());
+        assertEquals(mode.equals("bad-json") ? null : 2, failure.diagnostic.apiErrorCode());
+        assertTrue(posts.isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"me/threads,CREATE_CONTAINER,1", "7001,CHECK_CONTAINER_STATUS,1",
+            "me/threads_publish,PUBLISH_CONTAINER,2"})
+    void uncertaintyRetainsSafeDiagnosticWithoutRetry(String path, String stage, int requests) throws Exception {
+        mode = "error:" + path;
+        var result = post();
+        assertEquals(PUBLISH_OUTCOME_UNKNOWN, result.code());
+        assertFalse(result.retryable());
+        var json = tools.jackson.databind.json.JsonMapper.shared().valueToTree(result);
+        assertEquals(stage, json.path("stage").asString());
+        assertEquals(503, json.path("httpStatus").asInt());
+        assertEquals(2, json.path("apiErrorCode").asInt());
+        assertFalse(json.toString().contains("private-marker"));
+        assertEquals(requests, posts.size());
+        assertEquals(PUBLISH_OUTCOME_UNKNOWN, post().code());
+        assertEquals(requests, posts.size());
+    }
+
+    @Test void nestedOwnerCheckKeepsProfileStageBeforeCreate() throws Exception {
+        mode = "profile-before-create";
+        var result = post();
+        assertEquals(PERMISSION_DENIED, result.code());
+        assertEquals("FETCH_PROFILE", result.diagnostic().stage().name());
+        assertEquals(403, result.diagnostic().httpStatus());
+        assertNull(result.diagnostic().apiErrorCode());
+        assertTrue(posts.isEmpty());
     }
 
     @Test void ownerAndGenerationCheckedBeforeSending() throws Exception {

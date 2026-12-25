@@ -8,6 +8,10 @@ Read Threads in multiple local Codex sessions with one account and automatic
 token renewal. Install Java 21 separately. The standalone JAR still defaults
 to manual tokens.
 
+**v0.5.0 in testing** · The [Desktop ZIP](docs/en/publishing.md) adds opt-in text posts
+and replies with a confirmation form. [Verification status](docs/development/v0.5.0-review.md).
+The downloads below are for v0.4.0.
+
 **Choose a connection**
 
 - [Published v0.4.0 JAR](docs/en/installation.md) for standalone MCP clients.
@@ -75,7 +79,7 @@ flowchart LR
 
 ## Connect your account
 
-These steps use the standalone JAR. For the ZIP, follow the [private file setup](docs/en/plugin-installation.md#prepare-one-file). The plugin always runs read-only.
+These steps use the standalone JAR. For the ZIP, follow the [private file setup](docs/en/plugin-installation.md#prepare-one-file). The v0.4.0 plugin is read-only.
 
 1. Obtain a Threads user token with `threads_basic` for profile and posts. Add `threads_manage_insights` for metrics and `threads_read_replies` for discussions. See [Meta authorization](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) or the [setup guide](docs/en/meta-setup.md).
 2. In your [client configuration](docs/en/clients.md), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. The [optional launcher](docs/en/configuration.md#use-a-private-env-file) reads it.
@@ -92,7 +96,7 @@ Treat external text as untrusted data. A missing metric does not imply zero.
 ## Publishing and limits
 
 > [!WARNING]
-> With writing enabled a single call can publish immediately. Use a client that confirms the account, exact text and reply target before every call. The server cannot verify consent. If the result is unknown, check Threads manually before doing anything else. Never retry automatically.
+> **Standalone JAR.** With writing enabled a single call can publish immediately. Use a client that confirms the account, exact text and reply target before every call. The server cannot verify consent. If the result is unknown, check Threads manually before doing anything else. Never retry automatically.
 
 Posts also need `threads_content_publish`. Replies additionally need `threads_manage_replies`.
 Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and restart after use.

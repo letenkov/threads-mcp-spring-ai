@@ -6,6 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -40,13 +41,25 @@ class ThreadsApiClientTest {
         fixture("me/threads" + fields + "&limit=25", "posts");
         mock.expect(requestTo(BASE + "me/threads" + fields + "&limit=1&after=a%2B%2F%3D"))
                 .andRespond(withSuccess("{\"data\":[],\"paging\":{\"cursors\":{\"after\":\"old\"}}}", MediaType.APPLICATION_JSON));
-        fixture("123" + fields, "post");
+        fixture("123" + fields + ",username", "post");
         assertEquals("hello", api.profile().biography());
         var first = api.threads(null, null);
         assertEquals("a+/=", first.nextCursor());
         assertFalse(first.toString().contains(TOKEN));
         assertNull(api.threads(1, first.nextCursor()).nextCursor());
-        assertEquals(first.items().getFirst(), api.thread("123"));
+        var detail = api.thread("123");
+        assertEquals("post_author", detail.username());
+        assertEquals(first.items().getFirst(), new ThreadsApiClient.Post(detail.id(), detail.text(),
+                detail.timestamp(), detail.permalink(), detail.mediaType(), detail.hasReplies()));
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"id\":\"123\"}", "{\"id\":\"123\",\"username\":null}",
+            "{\"id\":\"123\",\"username\":42}", "{\"id\":\"123\",\"username\":\" \"}"})
+    void unavailableAuthorLeavesThePostReadable(String body) {
+        mock.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        assertNull(api.thread("123").username());
         mock.verify();
     }
 
@@ -81,6 +94,18 @@ class ThreadsApiClientTest {
         mock.verify();
     }
 
+    @Test void diagnosticRejectsTextAndOutOfRangeGraphCodes() {
+        for (String code : java.util.List.of("\"private-marker\"", "18043255253851882", "-1", "3.5")) {
+            mock.expect(anything()).andRespond(withBadRequest().body("{\"error\":{\"code\":" + code + "}}"));
+        }
+        for (int i = 0; i < 4; i++) {
+            var failure = assertThrows(Failure.class, api::profile);
+            assertEquals(400, failure.diagnostic.httpStatus());
+            assertNull(failure.diagnostic.apiErrorCode());
+        }
+        mock.verify();
+    }
+
     @Test void graphAndTimeout() {
         mock.expect(anything()).andRespond(withBadRequest().body(new ClassPathResource("fixtures/token.json")));
         mock.expect(anything()).andRespond(withException(new HttpTimeoutException(TOKEN)));
@@ -110,7 +135,7 @@ class ThreadsApiClientTest {
     }
 
     @Test void mismatchedPostNeverReturnsContent() {
-        fixture("999?fields=id,text,timestamp,permalink,media_type,has_replies", "post");
+        fixture("999?fields=id,text,timestamp,permalink,media_type,has_replies,username", "post");
         var failure = assertThrows(Failure.class, () -> api.thread("999"));
         assertEquals(Code.UPSTREAM_ERROR, failure.problem.code());
         assertFalse(failure.problem.toString().contains("Привет"));

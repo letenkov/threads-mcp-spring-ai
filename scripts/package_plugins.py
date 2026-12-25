@@ -16,6 +16,7 @@ from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
 JAR = "threads-mcp-spring-ai.jar"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/"
 POM = Path(__file__).resolve().parents[1] / "pom.xml"
+PUBLISH_SKILL = POM.parent / "plugin/skills/publish-to-threads/SKILL.md"
 MAX_SIZE = 100_000_000
 PRIVATE = re.compile(
     rb"asdk_app_[a-f0-9]{32}|tunnel_[a-f0-9]{32}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
@@ -77,6 +78,7 @@ def checked_jar(jar, version):
             path = item.filename.lower()
             data = source.read(item)
             if (item.comment or ".env" in path or Path(path).name in {"config.properties", "token.json", ".app.json"}
+                    or path.endswith(("/desktopfixture.class", "/managedfixture.class", "/previewconfiguration.class"))
                     or "fixtures/" in path or path.endswith((".key", ".pem", ".p12", ".jks"))
                     or (path.startswith("boot-inf/classes/") and not item.is_dir()
                         and not path.endswith(".class") and path not in {
@@ -85,6 +87,8 @@ def checked_jar(jar, version):
                 raise ValueError(f"{JAR} entry {index}: private or unexpected resource")
         if "BOOT-INF/classes/ru/letenkov/threadsmcp/token/DesktopImport.class" not in source.namelist():
             raise ValueError(f"{JAR}: missing desktop import")
+        if "BOOT-INF/classes/ru/letenkov/threadsmcp/service/DesktopPublishingConfiguration.class" not in source.namelist():
+            raise ValueError(f"{JAR}: missing desktop publishing configuration")
         versions = BytesHeaderParser().parsebytes(
             source.read("META-INF/MANIFEST.MF")).get_all("Implementation-Version")
         if versions != [version]:
@@ -99,6 +103,7 @@ def payload(binary, version):
             "--spring.profiles.active=default", "--spring.main.web-application-type=none",
             "--spring.ai.mcp.server.stdio=true", "--threads.write-enabled=false",
             "--threads.bootstrap.smoke-enabled=false", "--threads.api.access-token=",
+            "--threads.desktop-publishing=true", "--spring.ai.mcp.server.request-timeout=90s",
             "--threads.desktop-import=true", "--threads.token.management-enabled=true",
             "--threads.token.shared-enabled=true", "--threads.token.auto-refresh-enabled=true",
             "--threads.token.storage-type=file",
@@ -117,9 +122,10 @@ ask for credentials, run commands, read files, retry or switch connections.
 """
     return {
         "plugin.json": manifest("plugin", name=name, version=version,
-                                description="Threads MCP for macOS and Linux. Read profiles, posts, replies and insights. Requires Java 21 and private config.properties. Automatic token renewal enabled."),
+                                description="Threads MCP for macOS and Linux. Read by default. Confirm posts and replies. Java 21 and private config.properties."),
         "mcp.json": manifest("mcp", mcpServers={name: server}),
         "skills/check-threads-mcp/SKILL.md": skill.encode(),
+        "skills/publish-to-threads/SKILL.md": PUBLISH_SKILL.read_bytes(),
         "server/" + JAR: binary,
     }
 

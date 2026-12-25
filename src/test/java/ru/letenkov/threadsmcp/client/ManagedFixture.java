@@ -42,7 +42,6 @@ public class ManagedFixture {
 
     public static void main(String[] args) {
         var app = new SpringApplication(ThreadsMcpApplication.class, ManagedFixture.class);
-        if (System.getenv("FIXTURE_DESKTOP_POST") != null) app.addPrimarySources(java.util.List.of(DesktopFixture.class));
         HandoffProbe.installBarrier(app);
         app.run(ru.letenkov.threadsmcp.token.DesktopImport.arguments(args));
     }
@@ -86,6 +85,7 @@ public class ManagedFixture {
         builder.environment().clear();
         if (post) {
             builder.environment().put("FIXTURE_DESKTOP_POST", "true");
+            builder.command().add("--threads.desktop-publishing=true");
             builder.command().add("--spring.ai.mcp.server.request-timeout=90s");
         }
         for (String key : new String[]{"THREADS_PUBLISH_ENABLED", "THREADS_REPLY_ENABLED",
@@ -177,6 +177,11 @@ public class ManagedFixture {
                     }
                 }
                 recordEvent(events, event);
+                if (event.equals("GET /v1.0/74")) {
+                    return withStatus(HttpStatus.INTERNAL_SERVER_ERROR).body("""
+                            {"error":{"code":2,"message":"fixture-secret","fbtrace_id":"private-trace"}}
+                            """).createResponse(request);
+                }
                 body = switch (event) {
                     case "GET /v1.0/42" -> """
                             {"id":"42","username":"author","text":"Original post","is_reply":false}""";

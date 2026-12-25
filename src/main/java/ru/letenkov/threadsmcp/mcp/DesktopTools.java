@@ -7,12 +7,15 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema.ElicitFormRequest;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Diagnostic;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Problem;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient.ReplyTarget;
 import ru.letenkov.threadsmcp.service.DesktopPublishing;
 import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
@@ -21,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 
-/** Desktop publication remains disabled without the isolated test binding. */
+/** Desktop publication remains disabled without an explicit service binding. */
 public final class DesktopTools {
     private final Permissions permissions;
     private final Optional<DesktopPublishing> publishing;
@@ -33,7 +36,7 @@ public final class DesktopTools {
     }
 
     public record Post(DesktopTools tools) {
-        @McpTool(name = "threads_create_thread", description = "Desktop post preview contract. Publishing is disabled.",
+        @McpTool(name = "threads_create_thread", description = "Request one Threads post. Requires local permission and explicit form confirmation. Never retry automatically.",
                 annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = true))
         public CallToolResult create(McpSyncServerExchange exchange,
                 @McpToolParam(required = true, description = "Exact post text") String text) {
@@ -42,7 +45,7 @@ public final class DesktopTools {
     }
 
     public record Reply(DesktopTools tools) {
-        @McpTool(name = "threads_reply_to_thread", description = "Desktop reply preview contract. Publishing is disabled.",
+        @McpTool(name = "threads_reply_to_thread", description = "Request one Threads reply to the exact target ID. Requires local permission and explicit form confirmation. Never retry automatically.",
                 annotations = @McpTool.McpAnnotations(readOnlyHint = false, idempotentHint = false, openWorldHint = true))
         public CallToolResult reply(McpSyncServerExchange exchange,
                 @McpToolParam(required = true, description = "Numeric ID of the post or reply") String threadId,
@@ -51,13 +54,16 @@ public final class DesktopTools {
         }
     }
 
+    private record DesktopProblem(@JsonUnwrapped Problem problem, @JsonUnwrapped Diagnostic diagnostic) {}
+
     private CallToolResult execute(McpSyncServerExchange exchange, Operation operation, String threadId, String text) {
         try {
             requireForm(exchange, permissions, operation);
             var service = publishing.orElseThrow(() -> new Failure(WRITE_DISABLED));
             if (!waiting.compareAndSet(false, true)) throw new Failure(PUBLISH_BUSY);
             try {
-                DesktopPublishing.Confirmation form = (username, target, body) -> confirm(exchange, username, target, body);
+                DesktopPublishing.Confirmation form = (username, target, body) ->
+                        confirm(exchange, username, target, body, service.live());
                 var value = switch (operation) {
                     case POST -> service.create(text, form);
                     case REPLY -> service.reply(threadId, text, form);
@@ -67,7 +73,7 @@ public final class DesktopTools {
                 waiting.set(false);
             }
         } catch (Failure failure) {
-            return ToolResults.result(failure.problem, true);
+            return ToolResults.result(new DesktopProblem(failure.problem, failure.diagnostic), true);
         }
     }
 
@@ -82,15 +88,17 @@ public final class DesktopTools {
                 + "\n\nВаш ответ на ID " + target.id() + ":";
     }
 
-    private static boolean confirm(McpSyncServerExchange exchange, String username, ReplyTarget target, String text) {
+    private static boolean confirm(McpSyncServerExchange exchange, String username, ReplyTarget target, String text, boolean live) {
         String id = UUID.randomUUID().toString();
-        String message = "ТЕСТ · Имитация публикации. В Threads ничего не отправится.\n"
+        String warning = live ? "РЕАЛЬНАЯ ПУБЛИКАЦИЯ · После подтверждения текст будет отправлен в Threads."
+                : "ТЕСТ · Имитация публикации. В Threads ничего не отправится.";
+        String message = warning + "\n"
                 + "Аккаунт: @" + username + "\n" + context(target) + "\n" + text
                 + "\n\nКонец текста · Номер проверки: " + id;
         var request = ElicitFormRequest.builder(message, Map.of(
                 "type", "object", "required", List.of("confirm"), "additionalProperties", false,
                 "properties", Map.of("confirm", Map.of("type", "boolean",
-                        "title", "Подтвердить только эту имитацию")))).build();
+                        "title", live ? "Опубликовать этот текст в Threads сейчас" : "Подтвердить только эту имитацию")))).build();
         long start = System.nanoTime();
         try {
             var response = exchange.createElicitation(request);

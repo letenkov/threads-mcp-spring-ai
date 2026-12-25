@@ -4,24 +4,25 @@
 
 ### Added
 
-- Desktop now [checks token permissions](docs/development/threads-api.md#desktop-scope-verification-unreleased) at import, renewal and first use of a stored generation. If the check fails, reads can continue and Desktop publishing stays blocked.
-- Added opt-in Desktop tool discovery through `threads.publish-enabled` and `threads.reply-enabled` in the private configuration file. Both default to false. Replies require posts. The packaged plugin still blocks Desktop writes even when both tools are visible.
-- Added a private publication journal and an interactive `--reconcile-publication` command for unresolved local operations. The command cannot send posts.
+- The local Desktop ZIP supports text posts and replies. Enable posts with `threads.publish-enabled` and additionally set `threads.reply-enabled` for replies. Both default to false. HTTP remains read-only.
+- The [publish-to-threads skill](plugin/skills/publish-to-threads/SKILL.md) keeps drafts local and asks for approval in chat. The Desktop server requires a separate affirmative MCP form response within 90 seconds for each write.
+- Desktop checks token permissions at import, renewal and first use of a stored token generation. It rechecks the account before publishing. Failed permission checks block writes.
+- A local journal blocks duplicate submissions. Use `--reconcile-publication` to resolve uncertain outcomes without sending another request. Errors identify the failed step and include HTTP status and numeric Meta error codes when available.
+- [Single-post reads](docs/en/tools.md#threads_get_thread) now include the optional author field `username`. The post list is unchanged.
+
+### Fixed
+
+- Desktop waits up to 30 seconds for a container to become ready. After `IN_PROGRESS`, it checks status every two seconds without repeating either write.
 
 ### Documentation
 
-- Documented the [fixture-only publishing flow and recovery procedure](docs/development/v0.5.0-plan.md#контракт-p3).
-- Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md) and [v0.5.0 implementation plan](docs/development/v0.5.0-plan.md). The released plugin remains read-only.
+- Added [English](docs/en/publishing.md) and [Russian](docs/ru/publishing.md) publishing and recovery guides. Documented the [Desktop confirmation trust model](docs/development/adr/004-desktop-publishing.md).
 
 ### Tests
 
-- Verified all four Desktop grants during an isolated import with a live token. The local ZIP exposed six read tools before and after restart. No token renewal or publication was requested.
-- Added an isolated [Desktop acceptance plugin](experiments/desktop-acceptance/README.md) with synthetic data and a mock HTTP transport. The [manual Desktop checks](docs/development/v0.5.0-plan.md#ручные-проверки-в-chatgpt-desktop) returned the expected codes, including separate decisions in two chats.
-- Observed that Desktop listed only the manually configured server when it shared a name with the test plugin's MCP server. Check the registration source before calling a tool.
-- Verified [Desktop replies on fixtures](docs/development/v0.5.0-plan.md#результаты-p4) with exact target IDs, context checks before both requests and duplicate protection per target. The [P5 read-only check](docs/development/v0.5.0-plan.md#результаты-p5) confirmed the fields for one post and one direct reply. No live writes were attempted.
-- Exercised form confirmation, duplicate prevention across processes, token changes, interrupted writes and recovery with a simulated Threads API. See [P3 results](docs/development/v0.5.0-plan.md#результаты-p3).
-- Added an isolated [MCP confirmation probe](experiments/elicitation/README.md) for local Codex sessions. It uses fixed examples and cannot publish to Threads.
-- Tested unanswered forms, disconnected clients, persistent tool approval settings and conflicting MCP registrations in temporary profiles.
+- Two local v0.5.0 builds produced [identical JARs, ZIPs and checksums](docs/development/v0.5.0-review.md#local-v050-candidate).
+- The owner completed 11 checks on macOS with the standard snapshot, including a live post and a direct reply. The author field was verified separately after the change and after a private Plugin Creator update.
+- The updated build passed 419 Maven, 24 Python and 5 Node.js tests. The [verification report](docs/development/v0.5.0-review.md) covers offline confirmation tests, local marketplace upgrades and rollback, and remaining release checks.
 
 ## 0.4.0 — 2026-12-24
 

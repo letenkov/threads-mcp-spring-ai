@@ -397,9 +397,13 @@ class StdioTest {
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",51), true).get("code").asString());
             assertEquals("fixture", call("profile",Map.of(),false).get("username").asString());
-            assertEquals("a+/=", call("threads",Map.of(),false).get("nextCursor").asString());
+            var page = call("threads", Map.of(), false);
+            assertEquals("a+/=", page.get("nextCursor").asString());
+            assertFalse(page.at("/items/0").has("username"));
             var post = Map.of("threadId","123");
-            assertEquals("Привет", call("thread",post,false).get("text").asString());
+            var detail = call("thread", post, false);
+            assertEquals("Привет", detail.get("text").asString());
+            assertEquals("post_author", detail.get("username").asString());
             var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views")), false);
             assertEquals(1, account.get("items").size());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
