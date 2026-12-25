@@ -37,6 +37,8 @@
 
 ## Development · Разработка
 
+- [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md)
+
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
