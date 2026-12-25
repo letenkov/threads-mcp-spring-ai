@@ -23,6 +23,7 @@ The server requests confirmation in an MCP form before each publication.
 [![Release](https://img.shields.io/badge/release-v0.6.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
 
 Read posts, inspect discussions and check metrics for one Threads account from a local
 Model Context Protocol (MCP) client. Text publishing and replies are optional.

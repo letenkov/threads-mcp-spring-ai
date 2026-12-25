@@ -23,6 +23,7 @@
 [![Релиз](https://img.shields.io/badge/release-v0.6.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
 
 Читайте публикации, просматривайте обсуждения и проверяйте статистику одного аккаунта Threads
 через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
