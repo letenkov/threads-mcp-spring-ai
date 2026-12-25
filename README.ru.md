@@ -116,4 +116,4 @@ flowchart LR
 Перед отправкой диагностики уберите токены, личные данные и исходные ответы API.
 
 Независимая реализация на Java по мотивам [quinnjr/threads-mcp](https://github.com/quinnjr/threads-mcp).
-[Лицензия MIT](LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
+[Лицензия MIT](LICENSE) · Copyright (c) 2026 Eugene Letenkov.

@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Added author, homepage, repository and MIT license metadata to the Maven project and Desktop plugin. Standardized the author name as Eugene Letenkov.
 - Added human-readable MCP tool titles. Image simulation and live publishing now have distinct titles and open-world hints.
 
 ### Fixed

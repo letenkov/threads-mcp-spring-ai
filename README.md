@@ -116,4 +116,4 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 Remove tokens, personal data and raw API responses before sharing diagnostics.
 
 Independent Java implementation informed by [quinnjr/threads-mcp](https://github.com/quinnjr/threads-mcp).
-[MIT License](LICENSE) · Copyright (c) 2026 Evgeny Letenkov.
+[MIT License](LICENSE) · Copyright (c) 2026 Eugene Letenkov.

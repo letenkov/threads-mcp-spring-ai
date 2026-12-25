@@ -122,6 +122,12 @@ Native Windows storage, OS credential stores and OAuth account linking in Deskto
 
 Нативное хранилище Windows, системные хранилища секретов и подключение аккаунта через OAuth в Desktop пока без привязки к версии.
 
+## Website proposal · Предложение по сайту
+
+Consider GitHub Pages at `https://letenkov.github.io/threads-mcp-spring-ai/` for a bilingual project page with installation instructions, examples, release downloads, privacy and security links. Reuse the existing documentation. Decide on deployment separately and keep the repository as the homepage until the site is live.
+
+Рассмотреть GitHub Pages для двуязычной страницы проекта с установкой, примерами, ссылками на релизы, политику конфиденциальности и правила безопасности. Использовать существующую документацию. Публикацию согласовать отдельно. До запуска сайта домашней страницей остаётся репозиторий.
+
 ## Project scope · Границы проекта
 
 Keep one account per server process and preserve STDIO compatibility. Prefer existing Spring components.

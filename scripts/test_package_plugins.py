@@ -34,6 +34,12 @@ class PluginPackages(unittest.TestCase):
                 self.assertEqual(archive.read("server/" + JAR), jar.read_bytes())
                 plugin = json.loads(archive.read("plugin.json"))
                 self.assertEqual(plugin["name"], name)
+                repo = "https://github.com/letenkov/threads-mcp-spring-ai"
+                self.assertEqual(plugin["homepage"], repo)
+                self.assertEqual(plugin["repository"], repo)
+                self.assertEqual(plugin["author"], {"name": "Eugene Letenkov",
+                                                    "url": "https://github.com/letenkov"})
+                self.assertEqual(plugin["license"], "MIT")
                 self.assertIn("config.properties", plugin["description"])
                 skill = archive.read("skills/check-threads-mcp/SKILL.md").decode()
                 self.assertIn("name: check-threads-mcp\n", skill)
@@ -105,6 +111,13 @@ class PackageValidation(unittest.TestCase):
             for name in archive.namelist():
                 if name.endswith("/SKILL.md"):
                     self.assertNotRegex(archive.read(name).decode(), r"(?i)\bI[1-6]\b")
+
+    def test_missing_publisher_rejects_package(self):
+        pom = self.root / "pom.xml"
+        pom.write_text(f"<project><version>{project_version()}</version></project>")
+        with patch("package_plugins.POM", pom):
+            with self.assertRaisesRegex(ValueError, "missing developers/developer/name"):
+                package(self.jar, self.root)
 
     def test_stable_release_uses_direct_project_version(self):
         pom = self.root / "pom.xml"

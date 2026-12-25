@@ -38,6 +38,24 @@ def project_version(tag=None):
     return version
 
 
+def plugin_metadata():
+    project = ET.parse(POM)
+
+    def required(path):
+        value = project.findtext("/".join("{*}" + part for part in path.split("/")))
+        if not value or not value.strip():
+            raise ValueError(f"pom.xml: missing {path}")
+        return value.strip()
+
+    return {
+        "author": {"name": required("developers/developer/name"),
+                   "url": required("developers/developer/url")},
+        "homepage": required("url"),
+        "repository": required("scm/url"),
+        "license": required("licenses/license/name"),
+    }
+
+
 def bounded_read(path, limit=MAX_SIZE):
     with path.open("rb") as stream:
         data = stream.read(limit + 1)
@@ -122,6 +140,7 @@ ask for credentials, run commands, read files, retry or switch connections.
 """
     return {
         "plugin.json": manifest("plugin", name=name, version=version,
+                                **plugin_metadata(),
                                 description="Threads MCP for macOS and Linux. Read by default. Confirm posts and replies. Java 21 and private config.properties."),
         "mcp.json": manifest("mcp", mcpServers={name: server}),
         "skills/check-threads-mcp/SKILL.md": skill.encode(),
