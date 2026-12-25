@@ -152,7 +152,12 @@ class PackageValidation(unittest.TestCase):
     def test_recomputed_checksum_does_not_authorize_changes(self):
         with ZipFile(self.path) as archive:
             files = {name: archive.read(name) for name in archive.namelist()}
+        plugin = json.loads(files["plugin.json"])
         for name, value in [
+            ("plugin.json", json.dumps({k: v for k, v in plugin.items() if k != "author"}).encode()),
+            ("plugin.json", json.dumps(dict(plugin, license="unknown")).encode()),
+            ("plugin.json", json.dumps(dict(plugin, homepage="https://example.org")).encode()),
+            ("plugin.json", json.dumps(dict(plugin, repository="https://example.org")).encode()),
             ("plugin.json", b'{"$schema":"invalid"}'),
             ("mcp.json", b'{"token":"fixture-secret"}'),
             ("server/" + JAR, b"other"),

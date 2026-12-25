@@ -15,10 +15,31 @@ EOF_MARKER = object()
 EXIT_TIMEOUT = 5
 
 
+READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
+
+
+def check_catalog(listing, extras=(), *, live=False):
+    tools = listing.get("tools")
+    if not isinstance(tools, list) or listing.get("nextCursor") is not None:
+        raise AssertionError("Expected one complete tools/list response")
+    names = {tool["name"] for tool in tools}
+    if names != READ.union(extras) or len(names) != len(tools):
+        raise AssertionError(f"Unexpected catalog: {names}")
+    for tool in tools:
+        check_metadata(tool, live=live)
+        if tool["inputSchema"].get("additionalProperties") is not False:
+            raise AssertionError("Tool accepts unexpected arguments")
+        if "token" in json.dumps(tool["inputSchema"]).lower():
+            raise AssertionError("Unexpected credential parameter")
+    return tools
+
+
 def check_metadata(tool, *, live=False):
     """Check the wire contract shared by the standalone and Desktop catalogs."""
     name = tool["name"]
-    hints = tool["annotations"]
+    hints = tool.get("annotations")
+    if not isinstance(hints, dict):
+        raise AssertionError(f"Missing annotations for {name}")
     title = tool.get("title")
     if not isinstance(title, str) or not title.strip() or title == name or hints.get("title") != title:
         raise AssertionError(f"Invalid display title for {name}")
@@ -117,22 +138,11 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
         print("Initialize:", initialize["protocolVersion"], "server:", version)
         send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         listing = call(2, "tools/list", {})
-        names = {tool["name"] for tool in listing.get("tools", [])}
-        expected = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
-        write_names = {"threads_create_thread", "threads_reply_to_thread"}
-        if writes:
-            expected.update(write_names)
+        extras = {"threads_create_thread", "threads_reply_to_thread"} if writes else set()
         if ping:
-            expected.add("threads_bootstrap_ping")
-        if names != expected or len(names) != len(listing["tools"]) or listing.get("nextCursor"):
-            raise AssertionError(f"Unexpected catalog: {names}")
-        for tool in listing["tools"]:
-            check_metadata(tool)
-            if tool["inputSchema"].get("additionalProperties") is not False:
-                raise AssertionError("Tool accepts unexpected arguments")
-            if "token" in json.dumps(tool["inputSchema"]).lower():
-                raise AssertionError("Unexpected credential parameter")
-        print("tools/list:", sorted(names))
+            extras.add("threads_bootstrap_ping")
+        tools = check_catalog(listing, extras)
+        print("tools/list:", sorted(tool["name"] for tool in tools))
         if ping:
             result = call(3, "tools/call", {"name": "threads_bootstrap_ping", "arguments": {}})
             if result.get("isError") or "pong" not in json.dumps(result):

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Extended MCP catalog checks across STDIO, HTTP and Desktop image modes. Added regression tests for plugin metadata and required privacy and security documents.
+
 ### Changed
 
 - Added author, homepage, repository and MIT license metadata to the Maven project and Desktop plugin. Standardized the author name as Eugene Letenkov.

@@ -296,7 +296,28 @@ against the [Agent Plugins 1.0.0 schemas](../../scripts/schemas/1.0.0/) and pars
 the skill metadata. Each schema's `$id` identifies its source. These checks
 cannot detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
 
+### MCP catalog contract
+
+[ToolCatalog](../../src/test/java/ru/letenkov/threadsmcp/ToolCatalog.java) checks
+the actual text-only STDIO and HTTP listings, including managed sessions and
+reconnection. The [Python smoke client](../../scripts/smoke_stdio.py) shares
+its catalog check with the [Desktop ZIP test](../../examples/experiments/desktop-preview/check_preview.py).
+Both expect one complete page, exact names without duplicates, matching titles,
+closed argument schemas and four boolean hints per tool. Check the
+[expected values](security-compliance.md#s2--аннотации-инструментов-для-v061)
+before changing the catalog. Only the ZIP scenarios exercise image modes.
+
+The Python suite changes each hint in synthetic listings and checks that
+missing fields, inverted values, integers and strings fail. Package tests
+also alter publisher metadata and recompute the checksum to verify that
+the content check still rejects the archive.
+
 ### Release documentation gate
+
+The documentation check requires nonempty English and Russian privacy
+policies, SECURITY.md and LICENSE even without a tag. Both root READMEs
+must link to the corresponding policy, security instructions and license.
+The documentation index must link to both policies.
 
 Review the complete current documentation in both languages before tagging.
 Check defaults, permissions, tool names, CLI examples, recovery, platform

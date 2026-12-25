@@ -40,6 +40,7 @@ import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import static ru.letenkov.threadsmcp.ToolCatalog.assertCatalog;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HttpTransportTest {
@@ -185,7 +186,7 @@ class HttpTransportTest {
             var listing = message(a.get());
             var pong = message(b.get());
             assertEquals(11, listing.path("id").asInt());
-            assertEquals(6, listing.at("/result/tools").size());
+            assertCatalog(listing.path("result"));
             assertEquals(22, pong.path("id").asInt());
             assertTrue(pong.path("result").isEmpty());
 
@@ -195,7 +196,7 @@ class HttpTransportTest {
             assertEquals(404, sendWithHeaders(ping, owner, null, second, versions).statusCode());
             session = openSession(owner);
             assertNotEquals(first, session);
-            assertEquals(6, rpc(list, owner).at("/result/tools").size());
+            assertCatalog(rpc(list, owner).path("result"));
         }
     }
 
@@ -251,22 +252,12 @@ class HttpTransportTest {
             assertEquals(401, sendWithHeaders(list, null, null, session, List.of("invalid")).statusCode());
             assertEquals(400, sendWithHeaders(null, owner, null, session, List.of("invalid")).statusCode());
             assertEquals(200, sendWithHeaders(list, owner, null, session, List.of()).statusCode());
-            var tools = rpc(list, owner).at("/result/tools");
-            assertEquals(6, tools.size());
-            for (var tool : tools) {
-                assertTrue(tool.path("name").asString().startsWith("threads_get_"));
-                assertEquals("false", tool.at("/inputSchema/additionalProperties").toString());
-                assertEquals("true", tool.at("/annotations/readOnlyHint").toString());
-                assertEquals("false", tool.at("/annotations/destructiveHint").toString());
-                assertEquals("true", tool.at("/annotations/idempotentHint").toString());
-                assertEquals("true", tool.at("/annotations/openWorldHint").toString());
-                assertTrue(tool.path("title").asString().contains(" "));
-                assertEquals(tool.path("title"), tool.at("/annotations/title"));
-            }
+            assertCatalog(rpc(list, owner).path("result"));
             String call = """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
                     """;
-            for (var name : List.of("threads_create_thread", "threads_reply_to_thread")) {
+            for (var name : List.of("threads_create_thread", "threads_reply_to_thread",
+                    "threads_prepare_image", "threads_publish_image", "threads_check_image_connection")) {
                 var denied = rpc(call.formatted(name), owner);
                 assertTrue(denied.has("error") || denied.at("/result/isError").asBoolean());
             }
@@ -293,11 +284,9 @@ class HttpTransportTest {
             var keys = app.getBean(KeyPair.class);
             var owner = token(keys, "owner", "threads.read", RESOURCE, 300);
             session = openSession(owner);
-            var tools = rpc("""
+            assertCatalog(rpc("""
                     {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-                    """, owner).at("/result/tools");
-            assertEquals(6, tools.size());
-            for (var tool : tools) assertTrue(tool.path("name").asString().startsWith("threads_get_"));
+                    """, owner).path("result"));
             String call = """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
                     """;
@@ -308,7 +297,8 @@ class HttpTransportTest {
             assertEquals("before", managedUsername(read, owner));
             await().until(() -> managedUsername(read, owner).equals("after"));
             assertEquals(401, send(read, "fixture-secret-new", null).statusCode());
-            for (var name : List.of("threads_create_thread", "threads_reply_to_thread")) {
+            for (var name : List.of("threads_create_thread", "threads_reply_to_thread",
+                    "threads_prepare_image", "threads_publish_image", "threads_check_image_connection")) {
                 var denied = rpc(call.formatted(name), owner);
                 assertTrue(denied.has("error") || denied.at("/result/isError").asBoolean());
             }

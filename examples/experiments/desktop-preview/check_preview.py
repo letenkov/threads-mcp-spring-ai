@@ -11,9 +11,7 @@ from zipfile import ZipFile
 
 from package_preview import HERE, SKILL, JAR, NAME, OUTPUT, ROOT, VERSION
 from package_plugins import payload, validate
-from smoke_stdio import check_metadata
-
-READ = {'threads_get_' + item for item in ('profile', 'threads', 'thread', 'insights', 'replies', 'conversation')}
+from smoke_stdio import check_catalog
 
 
 def check(directory, server, flags, writes, version):
@@ -39,9 +37,7 @@ def check(directory, server, flags, writes, version):
             assert result(1)['serverInfo']['version'] == version
             send(method='notifications/initialized')
             send(id=2, method='tools/list', params={})
-            tools = result(2)['tools']
-            assert {t['name'] for t in tools} == READ.union(writes)
-            assert len(tools) == len(READ) + len(writes)
+            tools = check_catalog(result(2), writes)
             for number, name in enumerate(writes, 3):
                 args = {'text': 'offline'}
                 if name == 'threads_reply_to_thread':
@@ -149,13 +145,18 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             assert 'serverInfo' in receive()['result']
             send(method='notifications/initialized')
             send(id=2, method='tools/list', params={})
-            listing = receive()['result']['tools']
-            for tool in listing:
-                check_metadata(tool, live=live)
+            extras = set()
+            if 'threads.publish-enabled=true' in flags:
+                extras.add('threads_create_thread')
+            if 'threads.reply-enabled=true' in flags:
+                extras.add('threads_reply_to_thread')
+            if count >= 9:
+                extras.update((prepare, publish))
+            if live:
+                extras.add(diagnostic)
+            listing = check_catalog(receive()['result'], extras, live=live)
             tools = {t['name']: t['inputSchema'] for t in listing}
-            assert len(tools) == count and READ <= tools.keys(), list(tools)
-            assert all((name in tools) == (count >= 9) for name in (prepare, publish))
-            assert (diagnostic in tools) == live
+            assert len(tools) == count
             if count >= 9:
                 assert set(tools[prepare]['properties']) == {'path', 'text'}
                 assert tools[prepare]['required'] == ['path']

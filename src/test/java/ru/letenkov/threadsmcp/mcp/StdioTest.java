@@ -18,7 +18,6 @@ import org.junit.jupiter.api.condition.OS;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import static org.awaitility.Awaitility.await;
 import java.util.HashMap;
-import java.util.HashSet;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
@@ -26,6 +25,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import static ru.letenkov.threadsmcp.ToolCatalog.assertCatalog;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StdioTest {
@@ -87,12 +87,12 @@ class StdioTest {
         var child = ManagedFixture.startStdio(file, log, 42, true, count, options);
         try {
             initialize(child);
-            var tools = rpc("tools/list", Map.of()).get("tools");
-            var names = tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet());
-            assertEquals(count, tools.size());
-            assertEquals(count == 7, names.contains("threads_bootstrap_ping"));
-            assertEquals(count == 8, names.contains("threads_create_thread"));
-            assertEquals(count == 8, names.contains("threads_reply_to_thread"));
+            assertCatalog(rpc("tools/list", Map.of()), switch (count) {
+                case 6 -> new String[0];
+                case 7 -> new String[]{"threads_bootstrap_ping"};
+                case 8 -> new String[]{"threads_create_thread", "threads_reply_to_thread"};
+                default -> throw new AssertionError(count);
+            });
             if (!restart) {
                 assertEquals("before", call("profile", Map.of(), false).path("username").asString());
                 await().until(() -> call("profile", Map.of(), false).path("username").asString().equals("after"));
@@ -157,15 +157,14 @@ class StdioTest {
                 return;
             }
             initialize(child, forms);
-            var tools = rpc("tools/list", Map.of()).get("tools");
-            var expected = new HashSet<>(List.of("threads_get_profile", "threads_get_thread", "threads_get_threads",
-                    "threads_get_insights", "threads_get_replies", "threads_get_conversation"));
             String post = "threads_create_thread";
             String reply = "threads_reply_to_thread";
-            if (count >= 7) expected.add(post);
-            if (count == 8) expected.add(reply);
-            assertEquals(count, tools.size());
-            assertEquals(expected, tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
+            assertCatalog(rpc("tools/list", Map.of()), switch (count) {
+                case 6 -> new String[0];
+                case 7 -> new String[]{post};
+                case 8 -> new String[]{post, reply};
+                default -> throw new AssertionError(count);
+            });
             assertEquals("before", call("profile", Map.of(), false).path("username").asString());
             if (count < 7) absentTool(post, Map.of("text", "test"));
             if (count < 8) absentTool(reply, Map.of("text", "test", "threadId", "73"));
@@ -214,15 +213,7 @@ class StdioTest {
             var child = ManagedFixture.startStdio(file, log, 42, true, 6, SHARED);
             try {
                 initialize(child);
-                var tools = rpc("tools/list", Map.of()).get("tools");
-                assertEquals(6, tools.size());
-                assertEquals(Set.of("threads_get_profile", "threads_get_thread", "threads_get_threads",
-                                "threads_get_insights", "threads_get_replies", "threads_get_conversation"),
-                        tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
-                for (var tool : tools) {
-                    assertTrue(tool.at("/annotations/readOnlyHint").booleanValue());
-                    assertEquals(JSON.readTree("false"), tool.at("/inputSchema/additionalProperties"));
-                }
+                assertCatalog(rpc("tools/list", Map.of()));
                 assertEquals("before", call("profile", Map.of(), false).path("username").asString());
                 Files.writeString(file, "{}");
                 assertEquals("NOT_AUTHORIZED", call("profile", Map.of(), true).path("code").asString());
@@ -364,24 +355,13 @@ class StdioTest {
             child.onExit().orTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
                     .exceptionally(e -> child.destroyForcibly());
             initialize(child);
-            var tools = rpc("tools/list", Map.of()).get("tools");
-            var expected = new HashSet<>(Set.of("threads_get_profile","threads_get_thread","threads_get_threads",
-                    "threads_get_insights","threads_get_replies","threads_get_conversation"));
+            var listing = rpc("tools/list", Map.of());
             var writeNames = Set.of("threads_create_thread", "threads_reply_to_thread");
-            if (writes) expected.addAll(writeNames);
-            assertEquals(expected.size(), tools.size());
-            assertEquals(expected, tools.valueStream().map(t -> t.get("name").asString()).collect(Collectors.toSet()));
-            for (var tool : tools) {
+            if (writes) assertCatalog(listing, "threads_create_thread", "threads_reply_to_thread");
+            else assertCatalog(listing);
+            for (var tool : listing.get("tools")) {
                 String name = tool.get("name").asString();
-                boolean read = !writeNames.contains(name);
-                assertEquals(Boolean.toString(read), tool.at("/annotations/readOnlyHint").toString(), name);
-                assertEquals("false", tool.at("/annotations/destructiveHint").toString(), name);
-                assertEquals(Boolean.toString(read), tool.at("/annotations/idempotentHint").toString(), name);
-                assertEquals("true", tool.at("/annotations/openWorldHint").toString(), name);
-                assertTrue(tool.path("title").asString().contains(" "), name);
-                assertEquals(tool.path("title"), tool.at("/annotations/title"), name);
-                assertEquals(JSON.readTree("false"), tool.at("/inputSchema/additionalProperties"), name);
-                if (!read) {
+                if (writeNames.contains(name)) {
                     var fields = name.equals("threads_create_thread") ? Set.of("text") : Set.of("threadId","text");
                     assertEquals(fields, tool.at("/inputSchema/properties").propertyNames());
                     assertEquals(fields, tool.at("/inputSchema/required").valueStream()

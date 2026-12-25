@@ -22,8 +22,13 @@ def fixture():
         report: f"# Threads MCP Spring AI {tag} verification report",
         "docs/releases/v1.0.0.md": "Old release v1.0.0",
     }
+    docs.update({"LICENSE": "MIT License", "SECURITY.md": "# Security",
+                 "PRIVACY.md": "# Privacy", "PRIVACY.ru.md": "# Конфиденциальность"})
     for lang, readme in (("en", "README.md"), ("ru", "README.ru.md")):
         docs[readme] = f"**{tag}** badge/release-{tag}- {release} [Notes]({notes}) [Report]({report})"
+        policy = "PRIVACY.md" if lang == "en" else "PRIVACY.ru.md"
+        docs[readme] += f" [Privacy]({policy}) [Security](SECURITY.md) [MIT](LICENSE)"
+        docs["docs/README.md"] += f" [Privacy](../{policy})"
         for page in ("tools", "configuration", "publishing", "troubleshooting"):
             docs[f"docs/{lang}/{page}.md"] = f"# Tools\n{tag}\nRollback to v1.0.0"
         for page, file in (("installation", "threads-mcp-spring-ai.jar"),
@@ -38,8 +43,22 @@ class DocumentationTests(unittest.TestCase):
         docs = fixture()
         self.assertEqual(validate(set(docs), docs, "v1.2.3"), [])
 
+    def test_required_documents_even_without_a_release_tag(self):
+        for path in ("PRIVACY.md", "PRIVACY.ru.md", "SECURITY.md", "LICENSE"):
+            for value in (None, "  "):
+                with self.subTest(path=path, value=value):
+                    docs = fixture()
+                    if value is None:
+                        del docs[path]
+                    else:
+                        docs[path] = value
+                    self.assertTrue(any(e.startswith(path + ":") for e in validate(set(docs), docs)))
+
     def test_regressions_block_release(self):
         for path, old, new in [
+            ("README.md", "](PRIVACY.md)", "](PRIVACY.ru.md)"),
+            ("README.ru.md", "](PRIVACY.ru.md)", "](PRIVACY.md)"),
+            ("docs/README.md", "](../PRIVACY.ru.md)", "](../PRIVACY.md)"),
             ("README.md", "badge/release-v1.2.3", "badge/release-v1.2.2"),
             ("README.ru.md", "**v1.2.3**", "**v1.2.3 на проверке**"),
             ("docs/README.md", "## History", "Draft release notes"),
