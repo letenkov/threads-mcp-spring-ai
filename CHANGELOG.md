@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Corrected v0.5.0 download links, release status and Desktop instructions in English and Russian.
+- Added [release documentation checks](docs/development/testing.md#release-documentation-gate) to CI and the pre-tag release command.
+
+## 0.5.0 — 2026-12-25
+
 ### Added
 
 - The local Desktop ZIP supports text posts and replies. Enable posts with `threads.publish-enabled` and additionally set `threads.reply-enabled` for replies. Both default to false. HTTP remains read-only.

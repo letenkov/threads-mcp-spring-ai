@@ -1,15 +1,15 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.4.0 + v0.5.0 (unreleased)
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.5.0
 
 ## Desktop publishing
 
-These codes apply to the [v0.5.0 test ZIP](publishing.md). Check the plugin
+These codes apply to the [v0.5.0 ZIP](publishing.md). Check the plugin
 source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
 
 | Result | What to do |
 |---|---|
-| `WRITE_DISABLED` or missing tool | Check both [private flags](plugin-installation.md#testing-the-unreleased-desktop-zip), restart sessions and verify token permissions. Replies require posts. |
+| `WRITE_DISABLED` or missing tool | Check both [private flags](plugin-installation.md#desktop-publishing-permissions), restart sessions and verify token permissions. Replies require posts. |
 | `FORM_UNAVAILABLE` | Use a trusted interactive client with MCP form support. Stop if the client approves on its own. |
 | `DECLINED`, `CANCELLED`, `NOT_CONFIRMED`, `CONFIRMATION_TIMEOUT` | Stop. Do not retry. The form expires after 90 seconds. |
 | `TARGET_CHANGED`, `TARGET_UNAVAILABLE` | Read the discussion again and review the exact parent before a new decision. |
@@ -27,7 +27,7 @@ updates the journal locally. A wrong decision can allow a duplicate.
 For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
 Keep tokens and raw responses private.
 
-## Local plugin for v0.4.0
+## Local plugin for v0.5.0
 
 | Symptom | Check |
 |---|---|
@@ -71,7 +71,7 @@ For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) inc
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
-## Managed tokens in v0.4.0
+## Managed tokens in v0.5.0
 
 | Symptom | Action |
 |---|---|

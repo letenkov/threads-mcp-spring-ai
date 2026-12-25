@@ -1,6 +1,6 @@
 # Connect a local MCP client
 
-[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.4.0
+[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.5.0
 
 Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the following setups. The client starts a child process. Do not start a separate copy of the server.
 

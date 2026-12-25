@@ -2,10 +2,10 @@
 
 [Documentation](../README.md) · [Русский](../ru/publishing.md)
 
-## Desktop plugin · v0.5.0 in testing
+## Desktop plugin · v0.5.0
 
-The released v0.4.0 ZIP has six read tools. In the test ZIP, start with
-[private file setup](plugin-installation.md#testing-the-unreleased-desktop-zip).
+The v0.5.0 ZIP starts with six read tools by default. Begin with
+[private file setup](plugin-installation.md#desktop-publishing-permissions).
 Use a trusted local client that supports MCP forms. HTTP remains read-only.
 
 | Action | Settings in `~/.threads-mcp/config.properties` | Required token permissions |

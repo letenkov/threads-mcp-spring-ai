@@ -1,0 +1,125 @@
+import io
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+from check_release_docs import URL, validate
+from create_release import prepare
+
+
+def fixture():
+    version = "1.2.3"
+    tag = "v" + version
+    release = f"{URL}/releases/tag/{tag}"
+    notes = f"docs/releases/{tag}.md"
+    report = f"docs/development/{tag}-review.md"
+    docs = {
+        "pom.xml": f"<project><version>{version}</version></project>",
+        "CHANGELOG.md": f"## Unreleased\n\n## {version} — 2026-01-01",
+        "docs/README.md": f"(releases/{tag}.md) (development/{tag}-review.md)\n\n## History\n| {tag} |",
+        "docs/roadmap.md": f"Текущая версия — [{tag}](releases/{tag}.md)",
+        notes: f"# Threads MCP Spring AI {version}\n\n{release}\n[Guide](../en/tools.md#tools)",
+        report: f"# Threads MCP Spring AI {tag} verification report",
+        "docs/releases/v1.0.0.md": "Old release v1.0.0",
+    }
+    for lang, readme in (("en", "README.md"), ("ru", "README.ru.md")):
+        docs[readme] = f"**{tag}** badge/release-{tag}- {release} [Notes]({notes}) [Report]({report})"
+        for page in ("tools", "configuration", "publishing", "troubleshooting"):
+            docs[f"docs/{lang}/{page}.md"] = f"# Tools\n{tag}\nRollback to v1.0.0"
+        for page, file in (("installation", "threads-mcp-spring-ai.jar"),
+                           ("plugin-installation", f"threads-mcp-{version}.zip")):
+            url = f"{URL}/releases/download/{tag}/{file}"
+            docs[f"docs/{lang}/{page}.md"] = f"[File]({url}) [Checksum]({url}.sha256)"
+    return docs
+
+
+class DocumentationTests(unittest.TestCase):
+    def test_release_and_historical_references(self):
+        docs = fixture()
+        self.assertEqual(validate(set(docs), docs, "v1.2.3"), [])
+
+    def test_regressions_block_release(self):
+        for path, old, new in [
+            ("README.md", "badge/release-v1.2.3", "badge/release-v1.2.2"),
+            ("README.ru.md", "**v1.2.3**", "**v1.2.3 на проверке**"),
+            ("docs/README.md", "## History", "Draft release notes"),
+            ("docs/development/v1.2.3-review.md", "1.2.3", "1.2.2"),
+            ("docs/releases/v1.2.3.md", "1.2.3\n", "1.2.3\n**Draft**\n"),
+            ("docs/roadmap.md", "v1.2.3", "v1.2.2"),
+            ("CHANGELOG.md", "1.2.3", "1.2.2"),
+            ("docs/releases/v1.2.3.md", "Guide", "Draft · Unreleased"),
+            ("docs/releases/v1.2.3.md", "#tools", "#wrong"),
+            ("docs/en/installation.md", ".jar.sha256", ".jar"),
+            ("docs/ru/plugin-installation.md", "download/v1.2.3", "download/v1.2.2"),
+            ("docs/ru/tools.md", "Rollback", "**В следующей версии.**"),
+            ("docs/en/tools.md", "Rollback", "**Unreleased.**"),
+            ("docs/en/publishing.md", "Rollback", "v1.2.3 in testing"),
+            ("docs/en/plugin-installation.md", "File", "threads-mcp-1.0.0.zip"),
+        ]:
+            with self.subTest(path=path, old=old):
+                docs = fixture()
+                self.assertIn(old, docs[path])
+                docs[path] = docs[path].replace(old, new)
+                self.assertTrue(any(path in e for e in validate(set(docs), docs, "v1.2.3")))
+
+    def test_missing_translation_and_broken_link(self):
+        docs = fixture()
+        docs["docs/en/extra.md"] = "[Missing](missing.md)"
+        errors = validate(set(docs), docs)
+        self.assertTrue(any("missing translation" in e for e in errors))
+        self.assertTrue(any("broken local link" in e for e in errors))
+
+    def test_wrong_tag_and_snapshot(self):
+        docs = fixture()
+        self.assertTrue(validate(set(docs), docs, "v1.2.4"))
+        docs["pom.xml"] = "<project><version>1.3.0-SNAPSHOT</version></project>"
+        self.assertFalse(validate(set(docs), docs))
+        self.assertTrue(validate(set(docs), docs, "v1.2.3"))
+        self.assertTrue(validate(set(docs), docs, "v1.3.0-SNAPSHOT"))
+
+
+class ReleaseCommandTests(unittest.TestCase):
+    def setUp(self):
+        self.docs = fixture()
+        self.sha = "a" * 40
+        self.runs = {"workflow_runs": [{"head_sha": self.sha, "conclusion": "success"}]}
+        self.main = {"object": {"sha": self.sha}}
+        self.api = self.enter_patch("create_release.api")
+        self.enter_patch("create_release.git").side_effect = lambda cmd, *args: self.sha if cmd == "rev-parse" else ""
+        self.enter_patch("create_release.snapshot").return_value = set(self.docs), self.docs
+        self.run = self.enter_patch("create_release.subprocess.run")
+
+    def enter_patch(self, name):
+        mock = patch(name)
+        self.addCleanup(mock.stop)
+        return mock.start()
+
+    def test_refuse_before_publication(self):
+        for responses in [
+            [{"workflow_runs": []}],
+            [{"workflow_runs": [{"head_sha": self.sha, "conclusion": "failure"}]}],
+            [self.runs, [{"ref": "refs/tags/v1.2.3"}]],
+            [self.runs, [], {"object": {"sha": "changed"}}],
+        ]:
+            self.api.side_effect = responses
+            with self.assertRaises(SystemExit):
+                prepare("v1.2.3", "Test", True)
+        self.run.assert_not_called()
+
+    def test_stale_docs_stop_before_network(self):
+        self.docs["README.ru.md"] += "\nv1.2.3 в тестировании"
+        with self.assertRaises(SystemExit):
+            prepare("v1.2.3", "Test", True)
+        self.api.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_preview_and_pinned_target(self):
+        with redirect_stdout(io.StringIO()):
+            self.api.side_effect = [self.runs, [], self.main] * 2
+            prepare("v1.2.3", "Test")
+            self.run.assert_not_called()
+            prepare("v1.2.3", "Test", True)
+        self.run.assert_called_once()
+        cmd = self.run.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--target") + 1], self.sha)
+        self.assertIn(f"{URL}/blob/v1.2.3/docs/en/tools.md#tools", self.run.call_args.kwargs["input"])

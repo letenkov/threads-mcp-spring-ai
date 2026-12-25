@@ -4,7 +4,7 @@
 
 [Русский](../ru/shared-stdio.md) · [Configuration](configuration.md) · [T9 checks](../research/codex-desktop-shared-stdio.md)
 
-**v0.4.0.** The standalone JAR uses an exclusive v1 store by default
+**v0.5.0.** The standalone JAR uses an exclusive v1 store by default
 when token management is enabled. Shared mode requires v2. The plugin
 enables it automatically. Linux installation is unverified.
 
@@ -48,7 +48,7 @@ THREADS_TOKEN_REFRESH_CHECK_INTERVAL=PT6H
 ```
 
 **Threads MCP.** On first installation, fill in [config.properties](plugin-installation.md#2-first-launch-of-the-private-zip).
-After import only `threads.user-id` remains. The plugin uses
+Import removes the token and preserves `threads.user-id` and any publishing flags. The plugin uses
 `~/.threads-mcp/token.json` and may start renewal during discovery.
 The earlier T9 build has a [separate procedure](../research/codex-desktop-shared-stdio.md#desktop-acceptance).
 

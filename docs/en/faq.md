@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.4.0
+[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.5.0
 
 ## Can I try it without ChatGPT, an LLM or a Meta account?
 
@@ -16,11 +16,11 @@ Java 21 and a local STDIO client are enough to use the [release JAR](installatio
 
 ## Why does listing tools work while reads fail?
 
-Discovery describes the local catalog. It does not check the user token, app permissions or network. Follow [troubleshooting](troubleshooting.md).
+The tool list describes the local catalog. Starting Desktop can trigger owner and permission checks, but the list alone cannot confirm that a read will succeed. Follow [troubleshooting](troubleshooting.md).
 
 ## Does the server renew my token automatically?
 
-Manual mode is the default. To enable [automatic renewal](configuration.md#managed-tokens),
+The Desktop plugin enables shared token renewal automatically. The standalone JAR defaults to manual mode. To enable [automatic renewal](configuration.md#managed-tokens),
 configure private file storage and both token management flags. Checks run only
 while the server is running. An expired or revoked token requires reauthorization.
 

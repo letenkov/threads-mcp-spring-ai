@@ -1,0 +1,146 @@
+"""Offline release checks for tracked Markdown, including links in historical files."""
+import argparse
+import posixpath
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "letenkov/threads-mcp-spring-ai"
+URL = f"https://github.com/{REPO}"
+VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
+PENDING = re.compile(
+    r"\b(unreleased|in testing|pending before release|draft release notes|test ZIP|"
+    r"на проверке|в тестировании|в разработке|в следующей версии|тестов\w* ZIP|"
+    r"черновик описания релиза)\b|^\s*(?:[#* ]+)?(?:draft|черновик)\**\s*(?:[·—:]|$)", re.I)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+
+def snapshot(commit=None):
+    """Read working files for local feedback or immutable Git blobs for publication."""
+    names = (git("ls-tree", "-r", "--name-only", "-z", commit) if commit
+             else git("ls-files", "-z"))
+    files = set(names.split("\0")) - {""}
+    docs = {}
+    for path in sorted(files):
+        if path.lower().endswith(".md") or path == "pom.xml":
+            docs[path] = (git("show", f"{commit}:{path}") if commit
+                          else (ROOT / path).read_text(encoding="utf-8"))
+    return files, docs
+
+
+def links(files, docs):
+    anchors = {}
+    directories = {str(parent) for f in files for parent in Path(f).parents}
+    for path, text in docs.items():
+        headings = re.findall(r"^#+ (.*)$", text, re.M)
+        anchors[path] = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+        anchors[path].update(re.findall(r'<a\s+(?:id|name)="([^"]+)"', text))
+    for path, text in docs.items():
+        for match in re.finditer(r"\]\(([^) ]+)\)", text):
+            link = match[1]
+            if "://" in link or link.startswith("mailto:"):
+                continue
+            url, _, anchor = unquote(link).partition("#")
+            dest = posixpath.normpath(posixpath.join(posixpath.dirname(path), url)) if url else path
+            if (dest not in files and dest not in directories) or (
+                    anchor and dest.endswith(".md") and anchor not in anchors.get(dest, set())):
+                line = text.count("\n", 0, match.start()) + 1
+                yield f"{path}:{line}: broken local link {link}"
+
+
+def validate(files, docs, tag=None):
+    errors = list(links(files, docs))
+
+    def require(path, *values):
+        for value in values:
+            if value not in docs.get(path, ""):
+                errors.append(f"{path}: expected {value}")
+
+    pom = ET.fromstring(docs["pom.xml"]).findtext("{*}version", "")
+    releases = re.findall(rf"^## ({VERSION}) — \d{{4}}-\d{{2}}-\d{{2}}$", docs.get("CHANGELOG.md", ""), re.M)
+    if not releases:
+        return errors + ["CHANGELOG.md: missing dated release"]
+    # Development snapshots still point users at the last stable downloads.
+    version = releases[0] if pom.endswith("-SNAPSHOT") else pom
+    current = "v" + version
+    if not re.fullmatch(VERSION + r"(?:-SNAPSHOT)?", pom) or (tag is not None and (tag != current or pom != version)):
+        errors.append(f"pom.xml: invalid stable release {tag} for {pom}")
+    if releases[0] != version:
+        errors.append(f"CHANGELOG.md: first dated release must be {version}")
+    notes = f"docs/releases/{current}.md"
+    report = f"docs/development/{current}-review.md"
+    release_url = f"{URL}/releases/tag/{current}"
+    require(notes, f"# Threads MCP Spring AI {version}\n", release_url)
+    if not docs.get(report, "").startswith(f"# Threads MCP Spring AI {current} "):
+        errors.append(f"{report}: missing current verification heading")
+    for lang in ("en", "ru"):
+        for page in ("publishing", "tools", "configuration", "troubleshooting"):
+            require(f"docs/{lang}/{page}.md", current)
+    require("docs/README.md", f"(releases/{current}.md)", f"| {current} |", f"(development/{current}-review.md)")
+    require("docs/roadmap.md", f"Текущая версия — [{current}](releases/{current}.md)")
+    for readme in ("README.md", "README.ru.md"):
+        require(readme, f"**{current}**", f"badge/release-{current}-", release_url, f"({notes})", f"({report})")
+    for lang in ("en", "ru"):
+        for page, asset in (("installation", "threads-mcp-spring-ai.jar"),
+                            ("plugin-installation", f"threads-mcp-{version}.zip")):
+            url = f"{URL}/releases/download/{current}/{asset}"
+            require(f"docs/{lang}/{page}.md", url + ")", url + ".sha256)")
+    for lang, other in (("en", "ru"), ("ru", "en")):
+        for path in docs:
+            if path.startswith(f"docs/{lang}/"):
+                peer = path.replace(f"docs/{lang}/", f"docs/{other}/", 1)
+                if peer not in docs:
+                    errors.append(f"{path}: missing translation {peer}")
+
+    active = {"README.md", "README.ru.md", "SECURITY.md", "docs/README.md", notes,
+              "docs/development/architecture.md", "docs/development/testing.md",
+              "docs/development/building.md", "docs/development/threads-api.md"}
+    for path, text in docs.items():
+        if path not in active and not path.startswith(("docs/en/", "docs/ru/")) and path not in ("docs/roadmap.md", report):
+            continue
+        if path == "docs/README.md":
+            text = text.split("\n## Releases and history", 1)[0]
+        if path == report:
+            text = "\n## ".join(text.split("\n## ", 2)[:2])
+        if path == "docs/roadmap.md":
+            text = text.split("## Backlog", 1)[0]
+        for number, line in enumerate(text.splitlines(), 1):
+            if PENDING.search(line) or re.search(
+                    rf"(?:тестирование|upcoming) {re.escape(current)}\b|{re.escape(current)} (?:draft|черновик)\b",
+                    line, re.I):
+                errors.append(f"{path}:{number}: unfinished release status")
+            # Scope version checks to current references, preserving rollback and history.
+            refs = re.findall(rf"(?:releases/(?:tag|download)/v|archive/refs/tags/v|"
+                              rf"badge/release-v|threads-mcp-| · v|^\*\*v)({VERSION})", line)
+            if path in ("README.md", "README.ru.md") or (
+                    path == "docs/README.md" and line.startswith("[v")):
+                refs.extend(re.findall(rf"\bv({VERSION})", line))
+            if any(ref != version for ref in refs):
+                errors.append(f"{path}:{number}: stale version, expected {current}")
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", help="Require a stable tag matching pom.xml")
+    parser.add_argument("--ref", help="Check a Git commit instead of the working tree")
+    args = parser.parse_args()
+    commit = git("rev-parse", "--verify", "--end-of-options", args.ref + "^{commit}").strip() if args.ref else None
+    files, docs = snapshot(commit)
+    errors = validate(files, docs, args.tag)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    print(f"Release documentation OK ({len(docs)-1} Markdown files, {commit or 'working tree'})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

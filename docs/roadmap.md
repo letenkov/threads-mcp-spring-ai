@@ -2,13 +2,28 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.4.0](releases/v0.4.0.md)**
+**Current release · Текущая версия — [v0.5.0](releases/v0.5.0.md)**
 
 Future versions are proposals for review. Dates and scope are open. Each implementation needs separate approval.
 
 Будущие версии предложены для обсуждения. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.5.0](releases/v0.5.0.md) · Confirmed Desktop Publishing
+
+The local Desktop plugin supports opt-in text posts and replies. Each write
+requires a confirmation form. HTTP remains read-only. The owner completed
+11 manual checks on macOS and verified the author field after a private
+plugin update.
+
+В локальном плагине Desktop можно включить публикацию текстовых постов и ответов.
+Каждая отправка требует подтверждения в форме. HTTP доступен только для чтения.
+Владелец прошёл 11 ручных проверок на macOS и проверил поле автора после
+обновления приватного плагина.
+
+[Publishing](en/publishing.md) · [Публикация](ru/publishing.md) ·
+[Verification report · Отчёт о проверках](development/v0.5.0-review.md)
 
 ### [v0.4.0](releases/v0.4.0.md) · Local Threads MCP plugin
 
@@ -57,21 +72,6 @@ The client must confirm the account, exact text and target before each write.
 
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
-
-## v0.5.0 · In testing · На проверке
-
-The local Desktop plugin supports opt-in text posts and replies. Each write
-requires a confirmation form. HTTP remains read-only. The owner completed
-11 manual checks on macOS and verified the author field after a private
-plugin update. Final packages still need verification.
-
-В локальном плагине Desktop можно включить публикацию текстовых постов и ответов.
-Каждая отправка требует подтверждения в форме. HTTP доступен только для чтения.
-Владелец прошёл 11 ручных проверок на macOS и проверил поле автора после
-обновления приватного плагина. Проверка итоговых сборок ещё впереди.
-
-[Publishing](en/publishing.md) · [Публикация](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.5.0-review.md)
 
 ## Backlog · Идеи для исследования
 

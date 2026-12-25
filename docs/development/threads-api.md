@@ -6,7 +6,7 @@ This page describes the requests made by [ThreadsApiClient](../../src/main/java/
 for MCP tools and managed tokens. Use the [Meta collection](https://www.postman.com/meta/threads/collection/dht3nzz/threads-api)
 to cross-check upstream changes before changing fixtures or fields.
 
-## Desktop publishing diagnostics (unreleased)
+## Desktop publishing diagnostics
 
 The standard ZIP shares [diagnostics](../../experiments/desktop-preview/README.md#диагностика-ошибок)
 with the private preview. Both add `stage`, `httpStatus` and `apiErrorCode` to Desktop write failures at the
@@ -37,7 +37,7 @@ validated numeric IDs and encoded query values. Tools never take a URL or token.
 Both writes continue with GET `/{containerId}?fields=status`. Only a ready container
 advances to POST `/me/threads_publish` with `creation_id`. With an expected user ID,
 the profile call checks the ID itself. Other data reads and container creation first
-check the profile. The status lookup and publish step do not independently repeat that check.
+check the profile. The Desktop service also rechecks the account and any reply target before publishing.
 
 ## Response rules
 
@@ -47,7 +47,9 @@ check the profile. The status lookup and publish step do not independently repea
 - A failed POST can have an unknown outcome, including a transport timeout or an unusable success response. The publishing service disables retries for mapped failures and preserves a known container ID. Never infer success from the container ID.
 - Use [synthetic fixtures](../../src/test/resources/fixtures) in tests. Never copy a live response, real access token or paging link into fixtures.
 
-## Desktop reply target in P4 · fixtures only
+<a id="desktop-reply-target-in-p4--fixtures-only"></a>
+
+## Desktop reply target
 
 The [post detail request](https://www.postman.com/meta/threads/request/34203612-416ad6d2-214e-415a-bfe4-98c959fe25ad)
 uses a numeric media ID. Meta's [reply examples](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api?entity=request-34203612-74fb48b1-ad1a-480e-b200-4dcdb8126a2f)
@@ -55,7 +57,7 @@ show an author, a reply flag, the root post and the immediate parent.
 The [reply creation request](https://www.postman.com/meta/threads/request/34203612-7abb4419-a216-4e06-8027-f9f4fcf8bee9)
 addresses the selected reply itself.
 
-P4 tests a private projection on `GET /{threadId}` with
+Desktop uses a private projection on `GET /{threadId}` with
 `id,username,text,is_reply,root_post,replied_to`. The P5 read-only check
 confirmed this projection for one post and one direct reply. The post had
 `is_reply=false` and no relationship objects. The reply had both expected IDs. Keep the public read
@@ -64,7 +66,7 @@ For a comment require both relationship IDs. Reject missing or contradictory
 context. The form quotes the target text separately from the outgoing text.
 Read the target again after confirmation and before the publish request.
 
-### Desktop scope verification (unreleased)
+### Desktop scope verification
 
 Only Desktop import mode uses Meta's [Threads token debugging request](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api?entity=request-34203612-e9a7f46e-e48c-4987-a203-22fb25a4b604).
 After the independent owner check, the client sends the same token as a Bearer
