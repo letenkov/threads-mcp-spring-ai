@@ -340,3 +340,15 @@ actionlint, прошли четыре теста классификации из
 Последний анализ от 25 декабря относится к [исходникам 0.6.0](https://github.com/letenkov/threads-mcp-spring-ai/commit/2edc8ba76fe0f00fbf997afbf45fb3d5b4dde071).
 Сервис указывает частичное покрытие Java. Эта оценка не подтверждает проверку
 собранного ZIP или изменений v0.6.1. Значение бейджа может измениться.
+
+## Проверка после публикации v0.6.1
+
+26 декабря 2026 года для [коммита релиза](https://github.com/letenkov/threads-mcp-spring-ai/commit/2396b43fa5f84e779cc4fa25a7782e2573aa937f)
+[публичный API M8ven](https://m8ven.ai/api/mcp/score?url=https%3A%2F%2Fgithub.com%2Fletenkov%2Fthreads-mcp-spring-ai&commit=2396b43fa5f84e779cc4fa25a7782e2573aa937f)
+вернул `trust_grade=B`, `verdict=yellow`. Время анализа — 25 декабря в 23:32 UTC.
+Поля `matches_requested_commit`, `commit_read` и `current` равны `true`.
+Публичный ответ не позволяет установить, снял ли M8ven замечание об аннотациях.
+
+В [отчёте GitHub Actions](testing.md#m8ven-release-report) сравниваем оценку с этой
+фиксированной точкой. Если сервис ещё не прочитал коммит, откройте ссылку из
+отчёта позже. Запрос без ключа не запускает анализ. Результат не влияет на выпуск.
