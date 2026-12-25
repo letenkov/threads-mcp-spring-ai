@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Run the Java tests once across three parallel CI jobs while retaining two clean builds and byte comparisons for all four release assets.
+- Skip Java for documentation-only changes, avoid duplicate branch and pull request runs, and update the GitHub Actions used for checkout, Java and artifact transfer.
 - Added author, homepage, repository and MIT license metadata to the Maven project and Desktop plugin. Standardized the author name as Eugene Letenkov.
 - Added human-readable MCP tool titles. Image simulation and live publishing now have distinct titles and open-world hints.
 
