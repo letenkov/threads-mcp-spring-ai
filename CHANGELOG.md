@@ -13,6 +13,7 @@
 
 ### Documentation
 
+- Reviewed server-side write controls, client consent, token renewal and recovery after uncertain publication outcomes in the [security report](docs/development/security-compliance.md).
 - Documented client access, Meta transfers, local retention and deletion in the [English](PRIVACY.md) and [Russian](PRIVACY.ru.md) privacy policies.
 - Recorded the [MCP tool inventory and privacy gaps](docs/development/security-compliance.md) for the [v0.6.1 plan](docs/development/v0.6.1-plan.md).
 
