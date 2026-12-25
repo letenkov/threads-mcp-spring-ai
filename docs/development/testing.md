@@ -288,10 +288,27 @@ configuration and order expectations so unexpected requests fail the test.
 See the [v0.6.0 verification report](v0.6.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
-Pushes and pull requests run the read-only verification job. It checks tracked
-environment filenames, runs the Python and Node.js suites, builds twice with
-Java 21 in separate directories and runs the STDIO smoke test. Both builds
-must produce identical JARs, ZIPs and SHA-256 files. CI checks the manifests
+CI runs on pull requests, pushes to `main`, tags, manual dispatch and
+published stable releases. Pushes to other branches use the pull request
+run. A new revision cancels the previous run for that PR. To test a branch
+without a PR after the workflow is on main, use **Run workflow**.
+
+Every run checks release documentation, tracked environment filenames and
+the Python and Node.js suites. For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
+compares both trees, including deleted paths and both sides of renames.
+Only Markdown under `docs/` and the listed root documents can skip Java.
+Plugin skills, mixed changes, empty diffs and missing bases require full CI.
+Tags, manual dispatch and stable releases always use full CI.
+
+Three Java 21 jobs run concurrently. Two run `StdioTest` and
+`StdioHandoffTest` in isolation. The packaging job runs `clean verify`
+with just those classes excluded. Keep the matrix and exclusions in sync.
+The second clean build uses `-DskipTests clean package` in a separate
+directory. Both builds must produce identical JARs, ZIPs and SHA-256 files.
+The packaging job also tests the packaged JAR over STDIO. Publishing
+requires successful packaging and both isolated suites.
+
+CI checks the manifests
 against the [Agent Plugins 1.0.0 schemas](../../scripts/schemas/1.0.0/) and parses
 the skill metadata. Each schema's `$id` identifies its source. These checks
 cannot detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
