@@ -1,6 +1,6 @@
 # Первый вызов без AI-клиента
 
-[Документация](../README.md) · [English](../en/getting-started.md) · v0.6.0
+[Документация](../README.md) · [English](../en/getting-started.md) · v0.6.1
 
 [Главная](../../README.ru.md) · [Установка](installation.md)
 

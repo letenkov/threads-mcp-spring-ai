@@ -4,11 +4,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.6.0 · Release notes · Описание релиза](releases/v0.6.0.md) ·
+[v0.6.1 · Release notes · Описание релиза](releases/v0.6.1.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.6.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.6.1-review.md)
 
 ## Start here · Начало работы
 
@@ -62,6 +62,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |
 | v0.6.0 | [Desktop Image Publishing](releases/v0.6.0.md) | [Verification report](development/v0.6.0-review.md) |
 | v0.5.0 | [Confirmed Desktop Publishing](releases/v0.5.0.md) | [Verification report](development/v0.5.0-review.md) |
 | v0.4.0 | [Local Threads MCP plugin](releases/v0.4.0.md) | [Verification report](development/v0.4.0-review.md) |

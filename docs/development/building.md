@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) · [Install the release JAR](../en/installation.md)
 
-The current source builds `0.6.0`. The latest stable download is
-[v0.6.0](../releases/v0.6.0.md). Maven supplies the JAR manifest, MCP server
+The current source builds `0.6.1`. The latest stable download is
+[v0.6.1](../releases/v0.6.1.md). Maven supplies the JAR manifest, MCP server
 version and plugin package version. Run `python3 -B scripts/check_release_docs.py`
 without a release tag during development. A snapshot cannot pass the tagged release check.
 
@@ -47,4 +47,4 @@ on macOS or Linux with `shasum` installed. Use the same JDK, Maven and dependenc
 ```
 
 The POM fixes archive timestamps. Use the Git commit to identify the source
-revision. See [v0.6.0 verification results](v0.6.0-review.md) for the tested environment.
+revision. See [v0.6.1 verification results](v0.6.1-review.md) for the tested environment.

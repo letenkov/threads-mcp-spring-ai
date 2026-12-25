@@ -1,10 +1,10 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.6.0
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.6.1
 
 [Settings and commands](streamable-http.md)
 
-Use an isolated test environment for v0.6.0. Before production, resolve
+Use an isolated test environment for v0.6.1. Before production, resolve
 the [remaining review findings in Russian](../development/v0.2.0-review.md). Local STDIO needs no proxy.
 If an authorized request returns 400, check that the proxy forwards a single
 `MCP-Protocol-Version` header with the negotiated version.

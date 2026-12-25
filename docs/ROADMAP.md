@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.6.0](releases/v0.6.0.md)**
+**Current release · Текущая версия — [v0.6.1](releases/v0.6.1.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.6.1](releases/v0.6.1.md) · Security & Compliance
+
+Tool titles distinguish image simulation from live publishing. The plugin identifies its publisher and license. The privacy guides explain where account data and images go.
+
+По названиям инструментов можно отличить имитацию от реальной публикации изображений. В плагине указаны издатель и лицензия. В политике конфиденциальности описано, куда передаются данные аккаунта и изображения.
+
+[Implementation plan · План](development/v0.6.1-plan.md) · [Verification report · Отчёт о проверках](development/v0.6.1-review.md)
 
 ### [v0.6.0](releases/v0.6.0.md) · Desktop Image Publishing
 
@@ -84,10 +92,6 @@ The client must confirm the account, exact text and target before each write.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
 
 ## Release priorities · Приоритеты релизов
-
-[**v0.6.1 · Security & Compliance**](development/v0.6.1-plan.md) comes before video work. The [local verification report](development/v0.6.1-review.md) covers tool annotations, privacy and publisher metadata.
-
-Перед видео запланирован отдельный выпуск v0.6.1. [Отчёт о локальных проверках](development/v0.6.1-review.md) охватывает аннотации, конфиденциальность и сведения об издателе.
 
 [Media research · Исследование публикации медиа](research/chatgpt-desktop-media-publishing.md) ·
 [Local file access · Проект ADR 005](development/adr/005-desktop-media-access.md) ·

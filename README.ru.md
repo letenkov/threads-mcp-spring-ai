@@ -2,7 +2,7 @@
 
 [English](README.md) · Русский
 
-**v0.6.0** · [Локальный плагин Threads MCP](docs/ru/plugin-installation.md)
+**v0.6.1** · [Безопасность и конфиденциальность](docs/development/v0.6.1-review.md) · [Локальный плагин Threads MCP](docs/ru/plugin-installation.md)
 
 Экспериментальная функция · [Изображения в Desktop](docs/ru/images.md)
 
@@ -15,12 +15,12 @@
 
 **Выберите подключение**
 
-- [Опубликованный JAR v0.6.0](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
-- [Локальный плагин для v0.6.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Шесть инструментов чтения в локальных сеансах Codex без туннеля. [18 примеров запросов](docs/ru/examples.md).
+- [JAR v0.6.1](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
+- [Локальный плагин для v0.6.1](docs/ru/plugin-installation.md#2-первый-запуск-zip). Шесть инструментов чтения в локальных сеансах Codex без туннеля. [18 примеров запросов](docs/ru/examples.md).
 - [ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md) для отдельного подключения по HTTP.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Релиз](https://img.shields.io/badge/release-v0.6.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)
+[![Релиз](https://img.shields.io/badge/release-v0.6.1-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.1)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
@@ -29,9 +29,9 @@
 через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
-**[Скачать v0.6.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.6.0.md) ·
-[Отчёт о проверках](docs/development/v0.6.0-review.md)
+**[Скачать v0.6.1](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.1)** ·
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.6.1.md) ·
+[Отчёт о проверках](docs/development/v0.6.1-review.md)
 
 ## Быстрый старт без аккаунта Threads
 
@@ -71,12 +71,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Клиент | Поддержка и [результаты проверок](docs/development/v0.6.0-review.md#client-checks) |
+| Клиент | Поддержка и [результаты проверок](docs/development/v0.6.1-review.md#client-checks) |
 |---|---|
 | MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
 | Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
-| ChatGPT Desktop · локальный Codex | [ZIP плагина](docs/development/v0.6.0-review.md#client-checks) проверен на macOS с готовым хранилищем. Установка на Linux не проверена. Нативная Windows не поддерживается для ZIP |
+| ChatGPT Desktop · локальный Codex | [ZIP плагина](docs/development/v0.6.1-review.md#client-checks) проверен на фикстурах. Предыдущую версию проверили на macOS с готовым хранилищем. Установка на Linux не проверена. Нативная Windows не поддерживается для ZIP |
 | ChatGPT | Чтение через [OpenAI Tunnel](docs/ru/openai-tunnel.md). Вход через публичный OAuth ещё не проверен |
 
 ## Как подключить аккаунт
