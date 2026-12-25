@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.4.0 server](../releases/v0.4.0.md) uses Spring AI WebMVC with
+The [v0.5.0 server](../releases/v0.5.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -80,7 +80,7 @@ The standalone path has no automatic polling, retries or durable deduplication.
 See [operator recovery](../en/publishing.md).
 Operational logs use stderr. Reserve stdout for MCP JSON-RPC.
 
-The unreleased Desktop ZIP and the [private preview](../../experiments/desktop-preview/README.md)
+The Desktop ZIP and the [private preview](../../experiments/desktop-preview/README.md)
 use the same publishing service and local journal. The launcher passes
 `--threads.desktop-import=true` and `--threads.desktop-publishing=true` for
 shared STDIO while keeping standalone writes disabled. The private file gates
@@ -99,7 +99,7 @@ Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
 
-## Token lifecycle in v0.4.0
+## Token lifecycle in v0.5.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -138,11 +138,13 @@ previous JVM exits. A successful read can come from either role. Closing a chat
 may leave its JVM running. The [maintenance operations](testing.md#token-store-maintenance)
 remain internal and require exclusive access to both locks.
 
-### Threads MCP desktop plugin for v0.4.0
+<a id="threads-mcp-desktop-plugin-for-v040"></a>
 
-The [release](../releases/v0.4.0.md) includes a local `threads-mcp` plugin.
-The client starts the bundled JAR with Java 21 over STDIO. The plugin pins
-read-only mode and disables the bootstrap ping. The HTTP profile remains
+### Threads MCP desktop plugin for v0.5.0
+
+The [release](../releases/v0.5.0.md) includes a local `threads-mcp` plugin.
+The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes six read tools by default.
+The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch
 without the pre-provisioned store used by T9.
 
@@ -158,7 +160,7 @@ and the files private (0600). Storage is unencrypted. The importer requires
 an absent store and absent lock files. Exclusive creation of the maintenance
 lock selects one importer. After owner verification the importer takes the
 writer lock, publishes generation 1 without replacing an existing file,
-reads it back, then atomically replaces unchanged settings with the owner ID.
+reads it back, then atomically replaces unchanged settings with the owner ID and any configured publishing flags.
 A crash can leave partial files. Fail closed and inspect the state before
 recovery. Never use a second bootstrap token to overwrite existing state.
 

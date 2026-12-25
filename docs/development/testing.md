@@ -17,7 +17,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-For v0.4.0 on macOS, expect 277 Java tests, 23 Python tests and three smoke passes.
+Check the [release report](v0.5.0-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
@@ -115,7 +115,7 @@ These tests exercise the internal provider directly. For Spring integration, see
 ### Desktop token permissions
 
 Use synthetic tokens and Spring's mock HTTP transport for the
-[Desktop grant checks](threads-api.md#desktop-scope-verification-unreleased).
+[Desktop grant checks](threads-api.md#desktop-scope-verification).
 
 ```bash
 ./mvnw -B --no-transfer-progress -Dtest=TokenRequestTest,DesktopImportTest,SharedRenewalTest,DesktopPublishingTest,DesktopPostTest test
@@ -187,7 +187,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.4.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.5.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -267,7 +267,7 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.4.0 verification report](v0.4.0-review.md) for the JAR, ZIP,
+See the [v0.5.0 verification report](v0.5.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 Pushes and pull requests run the read-only verification job. It checks tracked
@@ -277,6 +277,46 @@ must produce identical JARs, ZIPs and SHA-256 files. CI checks the manifests
 against the [Agent Plugins 1.0.0 schemas](../../scripts/schemas/1.0.0/) and parses
 the skill metadata. Each schema's `$id` identifies its source. These checks
 cannot detect every secret. See [reproducible packaging](building.md#verify-reproducible-packaging).
+
+### Release documentation gate
+
+Review the complete current documentation in both languages before tagging.
+Check defaults, permissions, tool names, CLI examples, recovery, platform
+support and test results against the actual candidate. Keep older release
+records intact. Put the candidate version, dated changelog entry, final
+release notes and known verification limits in the release PR. Do not claim
+that uploads or live tests have succeeded before they run.
+
+Run these commands from the repository root with the intended tag.
+
+```bash
+python3 -B scripts/check_release_docs.py --tag vX.Y.Z
+python3 -B -m unittest discover -s scripts -p 'test_*.py'
+```
+
+The offline check scans tracked Markdown
+for local inline links and anchors. It checks release markers and download
+paths on current pages against the POM. Development snapshots use the latest
+dated changelog version for downloads and cannot be tagged as stable.
+Review newly added files after staging. This check cannot judge prose, verify
+remote URLs or replace the manual review. CI checks the event commit on
+push, pull requests and stable releases before building or uploading assets.
+
+After merge, use a clean checkout of the reviewed main commit. With GitHub CLI
+authenticated, preview the exact release body and commit before approval.
+
+```bash
+python3 -B scripts/create_release.py vX.Y.Z --title "Short release title"
+```
+
+The release command reads committed files,
+requires successful push CI for the exact main SHA and rejects existing tags.
+Only after owner approval repeat that command with `--publish`. Stop on any
+failure. If the commit changes, repeat review and approval. The command pins
+the target SHA and uses the committed notes with repository links resolved.
+The GitHub release event occurs after publication. CI can block asset uploads
+but cannot prevent tags created outside this procedure. Never move a published
+tag to fix documentation. Correct main and update the public notes if needed.
 
 ### Release assets
 
@@ -301,6 +341,12 @@ what was actually verified and any untested platforms without exposing user data
 
 ## Private desktop package
 
+For the released ZIP, run
+`python3 -B experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.5.0.zip`
+after packaging. The check uses synthetic credentials and verifies 6, 7 and
+8 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
+
+
 Run `./mvnw -Dtest=DesktopImportTest,SharedRenewalTest,RenewalStoreTest test`
 for isolated import, storage and renewal checks. Use synthetic values only.
 The test transport checks the fixed Meta owner endpoint and authorization
@@ -319,7 +365,7 @@ python3 scripts/package_plugins.py --verify target/desktop-import/threads-mcp-*.
 
 Keep one ZIP in the directory. For a stable release, pass `--tag "$GITHUB_REF_NAME"`
 to both packaging and verification. The tag must match the project version
-in `pom.xml`. Verification compares the four entries with the local templates
+in `pom.xml`. Verification compares the five entries with the local templates
 and JAR, then checks the digest and filename in the adjacent `.zip.sha256`.
 Use an independently built JAR from the same source revision. The private
 resource checks cover known paths and patterns, and do not audit third-party

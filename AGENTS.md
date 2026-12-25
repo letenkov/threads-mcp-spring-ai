@@ -45,3 +45,22 @@ User goal: use Spring AI solely as MCP server integration; no LLM in the server.
 - Add tests for changed behavior; make no unsupported success claims.
 - Update docs and CHANGELOG.md; report scope deviations.
 - No GitHub publication/release or real Meta action without owner approval.
+
+## Release documentation gate
+- Before requesting a release or creating a tag, review **all current documentation**
+  against the code, final artifacts and recorded checks. Include both READMEs,
+  badges, EN/RU guides and examples, downloads, security, architecture, build
+  and test instructions, index, roadmap, changelog, versioned notes and report.
+  Separate tested behavior from limitations. Preserve historical releases,
+  research, rollback references and published tags.
+- Update the documentation in the release PR. Run
+  `python3 -B scripts/check_release_docs.py --tag vX.Y.Z` and the Python suite.
+  Broken links, stale versions or draft status block release. Fix them at source.
+  A passing link check alone cannot establish that the text is accurate.
+- After merge, check the exact main commit and its successful push CI. Follow
+  the [release procedure](docs/development/testing.md#release-documentation-gate).
+  Use `scripts/create_release.py` for preflight and publication. Never bypass it
+  with a direct tag push, GitHub UI or standalone release command. Stop on failure
+  or a changed commit. Only publish with explicit owner approval.
+- Verify the published tag, release notes, both downloads and both checksums.
+  Do not report the release complete until all four files have been verified.

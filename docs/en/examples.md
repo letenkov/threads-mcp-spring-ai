@@ -2,7 +2,7 @@
 
 [Русский](../ru/examples.md) · [Installation](plugin-installation.md) · [Tool reference](tools.md)
 
-These prompts use the six read tools. The v0.4.0 ZIP is read-only. For the test ZIP, see [drafting and publishing](publishing.md).
+These prompts use the six read tools. For the v0.5.0 ZIP, see [drafting and publishing](publishing.md).
 If more than one connection matches, stop and select the intended one first.
 
 Open a new **This computer** chat and copy one complete block.

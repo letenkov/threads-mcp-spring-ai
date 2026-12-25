@@ -1,12 +1,12 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.4.0 + v0.5.0 (unreleased)
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.5.0
 
 ## Choose one source
 
 | How you start the server | Where settings come from |
 |---|---|
-| Desktop ZIP | [Private configuration file](plugin-installation.md). The [test build](plugin-installation.md#testing-the-unreleased-desktop-zip) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
+| Desktop ZIP | [Private configuration file](plugin-installation.md). The [Desktop plugin](plugin-installation.md#desktop-publishing-permissions) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
 | Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
 | Python launcher | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
 | Quick start or smoke script | Credentials deliberately disabled. Use a normal [client configuration](clients.md) for live reads |
@@ -28,7 +28,7 @@ Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.4.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.4.0.zip).
+This optional macOS/Linux setup needs the [v0.5.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.5.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -54,7 +54,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.4.0 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.5.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 

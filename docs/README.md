@@ -2,10 +2,9 @@
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md)
 
-[v0.4.0 · Release notes · Описание релиза](releases/v0.4.0.md) ·
+[v0.5.0 · Release notes · Описание релиза](releases/v0.5.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
-**v0.5.0 · In testing · На проверке** · [Draft release notes · Черновик описания релиза](releases/v0.5.0.md) ·
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
 [Verification report · Отчёт о проверках](development/v0.5.0-review.md)
 
@@ -19,6 +18,7 @@
 | [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |
 | [Configure the server](en/configuration.md) | [Настроить сервер](ru/configuration.md) |
 | [JAR and the Threads MCP plugin on Windows, macOS and Linux](en/plugin-installation.md) | [JAR и плагин Threads MCP на Windows, macOS и Linux](ru/plugin-installation.md) |
+| [Share a token across local STDIO sessions](en/shared-stdio.md) | [Использовать общий токен в локальных сеансах STDIO](ru/shared-stdio.md) |
 | [Test Streamable HTTP](en/streamable-http.md) | [Проверить Streamable HTTP](ru/streamable-http.md) |
 | [Test ChatGPT through OpenAI Tunnel](en/openai-tunnel.md) | [Проверить ChatGPT через OpenAI Tunnel](ru/openai-tunnel.md) |
 | [Use Inspector with your account](en/mcp-inspector.md) | [Проверить аккаунт через Inspector](ru/mcp-inspector.md) |
@@ -41,11 +41,10 @@
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
 - [Управление токеном · ADR 002](development/adr/002-threads-token-lifecycle.md) · [План и журнал v0.3.0](development/v0.3.0-plan.md)
 - [Передача роли Writer между процессами STDIO · проект ADR 003](development/adr/003-token-writer-handoff.md) · [Исследование M7.0.3](research/chatgpt-desktop-multiprocess.md)
-- [План реализации ADR 003 и критерии приёмки](development/adr-003-implementation-plan.md)
+- [План реализации ADR 003 и критерии приёмки](development/adr-003-implementation-plan.md) · [Проверка пакета Shared STDIO · T9](research/codex-desktop-shared-stdio.md)
 - [Ввод секретов в ChatGPT Desktop · проверка настроек локального плагина](research/chatgpt-desktop-plugin-credentials.md)
 - [План и журнал v0.4.0](development/v0.4.0-plan.md)
-- [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и приёмка P5](development/v0.5.0-plan.md) · [Готовность v0.5.0 к выпуску](development/v0.5.0-review.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
-- Shared STDIO · [English guide](en/shared-stdio.md) · [Инструкция](ru/shared-stdio.md) · [T9 verification](research/codex-desktop-shared-stdio.md)
+- [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и приёмка P5](development/v0.5.0-plan.md) · [Проверки v0.5.0](development/v0.5.0-review.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
 - [Roadmap · План развития](roadmap.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)
 
 ## Releases and history · Версии и история
@@ -54,6 +53,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.5.0 | [Confirmed Desktop Publishing](releases/v0.5.0.md) | [Verification report](development/v0.5.0-review.md) |
 | v0.4.0 | [Local Threads MCP plugin](releases/v0.4.0.md) | [Verification report](development/v0.4.0-review.md) |
 | v0.3.0 | [Threads token management](releases/v0.3.0.md) | [Verification report](development/v0.3.0-review.md) |
 | v0.2.0 | [Streamable HTTP](releases/v0.2.0.md) | [Verification report](development/v0.2.0-review.md) |

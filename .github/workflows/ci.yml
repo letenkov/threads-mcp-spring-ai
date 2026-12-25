@@ -18,6 +18,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Check release documentation at the event commit
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          args=(--ref "$GITHUB_SHA")
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            args+=(--tag "$RELEASE_TAG")
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python3 -B scripts/check_release_docs.py "${args[@]}"
       - name: Reject tracked private settings
         run: |
           test "$(git ls-files -- '.env' '.env.*')" = ".env.example"
