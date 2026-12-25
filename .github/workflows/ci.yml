@@ -159,3 +159,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release_assets.py
+
+  m8ven:
+    name: M8ven release report
+    needs: publish
+    if: github.event_name == 'release' && github.repository == 'letenkov/threads-mcp-spring-ai' && needs.publish.result == 'success'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Report the public rating for this release commit
+        run: python3 -B scripts/m8ven_report.py >> "$GITHUB_STEP_SUMMARY"

@@ -400,6 +400,22 @@ The job never deletes or replaces an asset. For a local simulation, run
 `python3 -m unittest discover -s scripts -p 'test_release_assets.py'`.
 This uses fixtures and requires neither GitHub credentials nor a test release.
 
+### M8ven release report
+
+After the four assets pass verification, a separate read-only job in the
+upstream repository writes an advisory [M8ven report](../../scripts/m8ven_report.py)
+to the GitHub Actions run summary. It sends the public repository URL and
+full release SHA to the [score endpoint](https://m8ven.ai/docs/mcp-api)
+once without credentials. Pull requests, branch pushes and tag pushes
+only exercise the report through local fixtures.
+
+The report compares the current trust grade with the fixed v0.6.1 baseline
+(B, commit `2396b43`). Compare summaries across releases for other changes.
+An anonymous lookup cannot queue a scan. If the index lags, follow the commit
+link in the summary later. A stale or unavailable reading produces no grade.
+Neither service failures nor grade changes block publication. Java coverage
+is partial and the public result does not include publisher findings.
+
 Live checks are separate. With explicit operator approval, [inspect the profile](../en/mcp-inspector.md)
 and compare the selected account and post with Threads. Never publish Threads posts as part of CI.
 A manual write requires separate approval for the exact text and target. Record
