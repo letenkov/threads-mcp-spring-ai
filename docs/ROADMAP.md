@@ -85,9 +85,9 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-[**v0.6.1 · Security & Compliance**](development/v0.6.1-plan.md) comes before video work. Review tool annotations, privacy and publisher metadata.
+[**v0.6.1 · Security & Compliance**](development/v0.6.1-plan.md) comes before video work. The [local verification report](development/v0.6.1-review.md) covers tool annotations, privacy and publisher metadata.
 
-Перед видео запланирован отдельный выпуск v0.6.1. [Первичный анализ](development/security-compliance.md) охватывает аннотации, конфиденциальность и сведения об издателе.
+Перед видео запланирован отдельный выпуск v0.6.1. [Отчёт о локальных проверках](development/v0.6.1-review.md) охватывает аннотации, конфиденциальность и сведения об издателе.
 
 [Media research · Исследование публикации медиа](research/chatgpt-desktop-media-publishing.md) ·
 [Local file access · Проект ADR 005](development/adr/005-desktop-media-access.md) ·

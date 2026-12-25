@@ -328,3 +328,16 @@ and still require write permission. Never retry a write automatically.
 The Desktop image tool distinguishes **Simulate a Threads image post** from
 **Publish an image on Threads**. Both consume a single-use draft.
 Check the preview mode and confirmation form before continuing.
+
+Use the tool name for integrations. A client may show the title, the name or
+both. The four hints describe expected effects. They do not grant permission
+or confirm that the user approved a call. A new text post adds content, so
+`destructiveHint=false` can still mean a real public post.
+
+To check the active mode without calling a tool, inspect `tools/list`.
+The default catalog contains six reads. With images enabled, ten tools can
+mean simulation with replies or live mode without replies. Look for
+`threads_check_image_connection`, which is available only in live mode.
+Before submitting an [image](images.md), verify the preview's `mode`, path,
+account, Page and caption. Stop if anything is missing or unexpected.
+See [what the client receives](../../PRIVACY.md).
