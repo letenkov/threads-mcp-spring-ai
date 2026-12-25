@@ -2,6 +2,8 @@
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md)
 
+[Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
+
 [v0.6.0 · Release notes · Описание релиза](releases/v0.6.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 

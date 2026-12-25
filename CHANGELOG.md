@@ -12,6 +12,7 @@
 
 ### Documentation
 
+- Documented client access, Meta transfers, local retention and deletion in the [English](PRIVACY.md) and [Russian](PRIVACY.ru.md) privacy policies.
 - Recorded the [MCP tool inventory and privacy gaps](docs/development/security-compliance.md) for the [v0.6.1 plan](docs/development/v0.6.1-plan.md).
 
 ## 0.6.0 — 2026-12-25
