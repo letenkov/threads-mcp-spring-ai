@@ -6,6 +6,24 @@ Run commands at the repository root with Java 21 and Python 3. Use a shell witho
 real Threads credentials. Automated checks require no Meta account. Maven may download
 the wrapper distribution and dependencies.
 
+## Local image recovery
+
+Use a monotonic test clock to finish a 65-second operation with a confirmed
+post after 29 seconds. Expire each later stage separately and check the
+journal and request counts. A DELETE timeout must preserve DELETING and
+report UNKNOWN. Check the timing object in the packaged STDIO simulation.
+
+Simulate a single pre-dispatch TLS failure on the Page, photo and post image
+reads during cleanup or recheck. Verify completion, shared retry exhaustion,
+permission revocation and deadline expiry. Assert that no POST or DELETE has
+a second connection attempt and that other failure codes stop immediately.
+
+Use a synthetic journal. Exercise the four TLS failure phases during cleanup
+and require a single deletion attempt with no replay. Check owner cancellation,
+wrong IDs, concurrent updates, lock contention, storage failure, preservation
+of IDs and the 24-hour boundary. A missing post ID cannot be reconciled.
+The command requires an interactive console and never initiates a Meta request.
+
 ## Local verification
 
 The [HTTP integration test](../en/streamable-http.md) needs an ephemeral port on
@@ -17,7 +35,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-Check the [release report](v0.5.0-review.md) for historical test counts. Expect three smoke passes.
+Check the [release report](v0.6.0-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
@@ -49,7 +67,7 @@ same file must exit with a storage access error before replying to `initialize`.
 The first JVM must still serve the profile. After EOF releases the lock, a
 different account must fail the stored account check and the original account
 must reopen the file. The fixture checks for exactly one renewal when enabled
-and none when disabled. This test preserves the [v1 baseline](adr-003-implementation-plan.md)
+and none when disabled. This test preserves the [v1 baseline](adr/003-token-writer-handoff-plan.md)
 without contacting Meta or starting Desktop.
 
 ### Token store formats
@@ -187,7 +205,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.5.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.6.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -267,7 +285,7 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.5.0 verification report](v0.5.0-review.md) for the JAR, ZIP,
+See the [v0.6.0 verification report](v0.6.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 Pushes and pull requests run the read-only verification job. It checks tracked
@@ -341,8 +359,8 @@ what was actually verified and any untested platforms without exposing user data
 
 ## Private desktop package
 
-For the released ZIP, run
-`python3 -B experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.5.0.zip`
+For the current local build, run
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.0.zip`
 after packaging. The check uses synthetic credentials and verifies 6, 7 and
 8 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -377,3 +395,61 @@ See [first launch](../en/plugin-installation.md) before enabling the plugin.
 Use a separate OS account when testing a fresh install. Native Windows
 storage is unsupported. Do not mix builds while the initial generation
 has an `importedAt` field and unknown expiry.
+
+## Offline image snapshots
+
+Run `./mvnw -B --no-transfer-progress -Dtest=LocalImageTest test` with Java 21
+on macOS or Linux. The tests create private temporary directories, synthetic
+images, links and a FIFO using the system mkfifo utility. They need no account
+or media folder. Record the filesystem type and the Java directory stream
+support with the [snapshot test results](v0.6.0-plan.md). Running on OverlayFS does not
+establish behavior on ext4 or network mounts.
+
+For macOS, run `./mvnw -B --no-transfer-progress -Dtest=LocalImageTest,DarwinImageTest test`
+on APFS. The five Darwin tests exercise descriptor-relative reads while
+moving temporary folders, replacing files, inserting links and changing permissions.
+A skipped Darwin test on Linux does not count as a macOS result.
+
+## Desktop image tools
+
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+
+## Offline image publication checks
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageRehearsalTest,ImageComparisonTest test`
+after populating the Maven cache. The transport tests use sentinels to check
+request bodies, credential separation, object ownership, status polling and
+cleanup after failures. The comparison tests generate actual PNG and JPEG
+images in memory. They also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
+at eight JPEG quality settings from 60 to 100. Negative cases cover local color
+shifts, alternating brightness, an isolated bright mark, excessive color error
+and a partial edge tile. Synthetic progressive JPEGs exercise complete and
+truncated scans, malformed selectors, metadata size and duplication, changed text
+and rejection of progressive files as local input. A small bitmap font makes the text substitution independent
+of the installed fonts. The packaged STDIO test above checks both caption modes
+and validates the simulation summary, including the second download.
+[Manual test report](image-simulation-review.md)
+
+The test fixture `src/test/resources/fixtures/urgb.icc` contains only the 456-byte
+uRGB profile marked CC0 in the Facebook photo experiment. Tests insert it into
+a generated JPEG and check the local rejection, remote match, altered pixels,
+wrong dimensions, unknown profile, changed segment numbering, truncation,
+duplicate segments and trailing data. ImageRehearsalTest checks that a rejected
+source never reaches container creation and keeps its reason after cleanup.
+
+## Image simulation recovery
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImageRehearsalTest test`.
+The crash tests start child JVMs with synthetic data and stop each child immediately before or after a fixture mutation. A second JVM tries the same submission with a different Page. Tests also inject a failed atomic replacement, malformed and oversized files, changed permissions, and a clock at the 24-hour boundary. No disk is filled. The ZIP check above rotates a synthetic credential during the form and inspects the journal after process exit. See [manual recovery](../en/images.md#interrupted-simulations).
+
+## Live image adapter checks
+
+LiveImageExchangeTest uses in-memory streams and dummy credentials to exercise
+HTTP framing, audience isolation, guard revocation and response limits.
+The ZIP check uses synthetic live settings and denies each consent in turn.
+It must never accept all three choices in live mode or create a live journal.
+The live-only identity tool rejects extra arguments. ZIP tests decline its form
+and check registration with and without replies. Fixture tests verify GET order,
+early termination, numeric Graph errors, redaction and missing HTTP status.
+A live post requires separate owner approval. Verify the Page, source, post,
+cleanup and recheck, then check availability again after 24–48 hours.

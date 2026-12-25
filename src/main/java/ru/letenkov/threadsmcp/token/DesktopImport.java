@@ -111,6 +111,10 @@ public final class DesktopImport {
             reply = Boolean.TRUE.equals(input.reply);
         }
 
+        public synchronized ImageSettings images(TokenLifecycleProperties lifecycle) {
+            return allows(Operation.POST) ? ImageSettings.read(dir, owner, lifecycle) : null;
+        }
+
         public synchronized boolean registered(Operation operation) {
             return switch (operation) {
                 case POST -> publish;

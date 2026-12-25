@@ -1,10 +1,12 @@
 # Publish text and replies
 
+[Desktop images](images.md) require separate settings. Image simulation leaves text publishing live.
+
 [Documentation](../README.md) · [Русский](../ru/publishing.md)
 
-## Desktop plugin · v0.5.0
+## Desktop plugin · v0.6.0
 
-The v0.5.0 ZIP starts with six read tools by default. Begin with
+The v0.6.0 ZIP starts with six read tools by default. Begin with
 [private file setup](plugin-installation.md#desktop-publishing-permissions).
 Use a trusted local client that supports MCP forms. HTTP remains read-only.
 

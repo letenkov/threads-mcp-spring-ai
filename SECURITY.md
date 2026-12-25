@@ -1,5 +1,7 @@
 # Security policy
 
+Before enabling images, review [Desktop image permissions and recovery](docs/en/images.md). A preview shares the image with Desktop. Live publishing creates a temporary Facebook copy that may remain accessible if cleanup fails. Never include a CDN URL or the local journal in a public issue.
+
 ## Reporting a potential vulnerability
 
 Keep technical details private. Do not put an exploit, token, personal information,
@@ -22,7 +24,7 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-Release v0.5.0 defaults to local STDIO for one account. For the optional
+Release v0.6.0 defaults to local STDIO for one account. For the optional
 [HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
 or proxy issues privately. Revoke affected OAuth credentials at their issuer.
 Security-sensitive changes include token handling, logging, unintended writes, target validation
@@ -48,7 +50,7 @@ and [publishing safeguards](docs/en/publishing.md).
 аккаунт. Замените токен в [приватной конфигурации](docs/ru/configuration.md),
 запустите сервер с выключенной записью и сверьте профиль.
 
-## Managed tokens in v0.5.0
+## Managed tokens in v0.6.0
 
 Use one private local directory (0700) outside Git and build outputs for each
 account. Use absolute paths without symlinks. The token and lock files require
@@ -59,7 +61,7 @@ exchange and renewal requests contain credentials in query parameters.
 If the app secret leaks, replace it in the app settings. After revoking a token,
 [initialize a new store](docs/en/configuration.md#recovery-and-rollback).
 
-## Защита токена в v0.5.0
+## Защита токена в v0.6.0
 
 Для каждого аккаунта используйте отдельный локальный каталог (0700) вне Git и
 каталогов сборки. Нужен абсолютный путь без символических ссылок. Файл токена

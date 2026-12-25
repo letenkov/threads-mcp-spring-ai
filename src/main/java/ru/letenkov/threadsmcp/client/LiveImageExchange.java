@@ -1,0 +1,209 @@
+package ru.letenkov.threadsmcp.client;
+
+import java.io.IOException;
+import static ru.letenkov.threadsmcp.client.ImageDiagnostic.*;
+import static ru.letenkov.threadsmcp.client.ImageDiagnostic.Reason.*;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
+import org.apache.hc.core5.http.*;
+import org.apache.hc.core5.http.config.Http1Config;
+import org.apache.hc.core5.http.impl.io.DefaultBHttpClientConnection;
+import org.apache.hc.core5.http.impl.io.HttpRequestExecutor;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+import org.apache.hc.core5.http.message.BasicClassicHttpRequest;
+import org.apache.hc.core5.http.protocol.HttpCoreContext;
+
+/** Single direct TLS connection per request. No proxy, redirects, cookies or automatic replay. */
+final class LiveImageExchange implements ImageExchange {
+    private final String page, threads;
+    private final Runnable guard;
+    private final ImageBudget budget;
+
+    LiveImageExchange(String page, String threads, Runnable guard) {
+        this(page, threads, guard, new ImageBudget(System::nanoTime));
+    }
+
+    LiveImageExchange(String page, String threads, Runnable guard, ImageBudget budget) {
+        this.budget = budget;
+        this.page = Objects.requireNonNull(page);
+        this.threads = Objects.requireNonNull(threads);
+        this.guard = guard;
+    }
+
+    private static void require(boolean valid) {
+        if (!valid) throw new IllegalStateException("Image transport unavailable");
+    }
+
+    private Reason timeout(Reason local) {
+        return budget.left() <= 0 ? BUDGET_TIMEOUT : local;
+    }
+
+    @Override public void pause() {
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw stop(INTERRUPTED);
+        }
+    }
+
+    @Override public List<String> resolve(String host) {
+        var lookup = new FutureTask<>(() -> Arrays.stream(InetAddress.getAllByName(host))
+                .filter(Inet4Address.class::isInstance).map(InetAddress::getHostAddress).toList());
+        budget.remaining();
+        Thread.startVirtualThread(lookup);
+        try {
+            var addresses = lookup.get(Math.min(budget.remaining(), TimeUnit.SECONDS.toNanos(4)), TimeUnit.NANOSECONDS);
+            if (addresses.isEmpty()) throw stop(DNS_FAILED);
+            if (addresses.size() > 16 || !addresses.stream().allMatch(ImageCdn::allowed)) throw stop(ADDRESS_REJECTED);
+            return addresses;
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            throw stop(INTERRUPTED);
+        } catch (ExecutionException failure) {
+            throw stop(DNS_FAILED);
+        } catch (TimeoutException failure) {
+            throw stop(timeout(DNS_TIMEOUT));
+        } finally {
+            lookup.cancel(true);
+        }
+    }
+
+    BasicClassicHttpRequest prepare(Request request) {
+        URI uri = request.uri();
+        String host = uri.getHost();
+        require("https".equals(uri.getScheme()) && host != null && host.equals(uri.getRawAuthority())
+                && uri.getRawFragment() == null && uri.normalize().equals(uri));
+        Key expected = switch (request.step()) {
+            case PAGE, UPLOAD, PHOTO, DELETE -> Key.PAGE;
+            case PROFILE, CREATE, STATUS, PUBLISH, POST -> Key.THREADS;
+            case SOURCE, MEDIA -> Key.NONE;
+        };
+        String method = switch (request.step()) {
+            case UPLOAD, CREATE, PUBLISH -> "POST";
+            case DELETE -> "DELETE";
+            default -> "GET";
+        };
+        require(expected == request.key() && method.equals(request.method())
+                && method.equals("POST") == (request.body() != null));
+        if (expected == Key.NONE) {
+            ImageCdn.link(uri.toString(), request.step() == Step.MEDIA);
+            require(ImageCdn.allowed(request.address()));
+        } else {
+            require(request.address() == null && (expected == Key.PAGE
+                    ? host.equals("graph.facebook.com") && uri.getRawPath().startsWith("/v27.0/")
+                    : host.equals("graph.threads.net") && uri.getRawPath().startsWith("/v1.0/")));
+        }
+        var message = new BasicClassicHttpRequest(method, uri);
+        message.setHeader("Host", host);
+        message.setHeader("Connection", "close");
+        message.setHeader("Accept-Encoding", "identity");
+        if (expected != Key.NONE)
+            message.setHeader("Authorization", "Bearer " + (expected == Key.PAGE ? page : threads));
+        if (request.body() != null) {
+            message.setHeader("Content-Type", request.contentType());
+            message.setHeader("Content-Length", Integer.toString(request.body().length));
+            message.setEntity(new ByteArrayEntity(request.body(), ContentType.APPLICATION_OCTET_STREAM));
+        }
+        return message;
+    }
+
+    @Override public Response exchange(Request request) {
+        var message = prepare(request);
+        String host = request.uri().getHost();
+        String pin = request.address() == null ? resolve(host).getFirst() : request.address();
+        var timedOut = new java.util.concurrent.atomic.AtomicBoolean();
+        Reason tlsFailure = TLS_BEFORE_SEND;
+        Reason timeoutPhase = CONNECT_TIMEOUT;
+        try (var raw = new Socket(Proxy.NO_PROXY)) {
+            long limit = Math.min(budget.remaining(), TimeUnit.SECONDS.toNanos(10));
+            Thread timeout = Thread.startVirtualThread(() -> {
+                try {
+                    TimeUnit.NANOSECONDS.sleep(limit);
+                    timedOut.set(true);
+                    raw.close();
+                } catch (InterruptedException | IOException ignored) {}
+            });
+            try {
+                raw.connect(new InetSocketAddress(InetAddress.getByName(pin), 443), 4000);
+                timeoutPhase = TLS_TIMEOUT;
+                String peer = raw.getInetAddress().getHostAddress();
+                if (!pin.equals(peer)) throw stop(ADDRESS_REJECTED);
+                var factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+                try (var tls = (SSLSocket) factory.createSocket(raw, host, 443, true);
+                     var connection = new DefaultBHttpClientConnection(Http1Config.custom()
+                             .setMaxHeaderCount(64).setMaxLineLength(16384).build())) {
+                    tls.setSoTimeout(6000);
+                    var parameters = tls.getSSLParameters();
+                    parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                    tls.setSSLParameters(parameters);
+                    tls.startHandshake();
+                    connection.bind(tls);
+                    tlsFailure = TLS_EXCHANGE_FAILED;
+                    timeoutPhase = EXCHANGE_TIMEOUT;
+                    var result = send(message, connection, peer, request.key() == Key.NONE);
+                    tlsFailure = TLS_CLOSE_FAILED;
+                    return result;
+                }
+            } finally {
+                timeout.interrupt();
+            }
+        } catch (Stop known) {
+            if (timedOut.get() && (known.diagnostic.reason() == INVALID_RESPONSE
+                    || known.diagnostic.reason() == TLS_RESPONSE_FAILED || known.diagnostic.reason() == RESPONSE_TIMEOUT))
+                throw new Stop(timeout(SOCKET_TIMEOUT), known.diagnostic.httpStatus(), null);
+            throw known;
+        } catch (ApiErrorMapper.Failure known) {
+            throw known;
+        } catch (SocketTimeoutException timeout) {
+            throw stop(timeout(timeoutPhase));
+        } catch (javax.net.ssl.SSLException invalid) {
+            throw stop(timedOut.get() ? timeout(SOCKET_TIMEOUT) : tlsFailure);
+        } catch (ConnectException | NoRouteToHostException failed) {
+            throw stop(CONNECTION_FAILED);
+        } catch (IOException | HttpException | RuntimeException error) {
+            throw stop(timedOut.get() ? timeout(SOCKET_TIMEOUT) : NETWORK_ERROR);
+        }
+    }
+
+    Response send(BasicClassicHttpRequest message, DefaultBHttpClientConnection connection,
+                  String peer, boolean cdn) throws IOException, HttpException {
+        guard.run();
+        budget.remaining();
+        try (var response = new HttpRequestExecutor().execute(message, connection, HttpCoreContext.create())) {
+            return read(response, peer, cdn);
+        }
+    }
+
+    static Response read(ClassicHttpResponse response, String peer, boolean cdn) throws IOException {
+        int status = response.getCode();
+        if (status != 200 && (cdn || status < 400 || status > 599)) throw graph(status, null);
+        try {
+            return body(response, peer, cdn);
+        } catch (SocketTimeoutException timeout) {
+            throw new Stop(RESPONSE_TIMEOUT, status, null);
+        } catch (javax.net.ssl.SSLException interrupted) {
+            throw new Stop(TLS_RESPONSE_FAILED, status, null);
+        } catch (IOException | RuntimeException invalid) {
+            if (status != 200) throw graph(status, null);
+            throw new Stop(INVALID_RESPONSE, status, null);
+        }
+    }
+
+    private static Response body(ClassicHttpResponse response, String peer, boolean cdn) throws IOException {
+        require(response.countHeaders("Content-Type") == 1
+                && !response.containsHeader("Content-Encoding") && response.getEntity() != null);
+        String type = response.getFirstHeader("Content-Type").getValue().split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        if (!cdn && type.equals("text/javascript")) type = "application/json";
+        require(cdn ? Set.of("image/png", "image/jpeg").contains(type) : type.equals("application/json"));
+        int limit = cdn ? 8_000_000 : 65536;
+        require(response.getEntity().getContentLength() <= limit);
+        byte[] bytes = response.getEntity().getContent().readNBytes(limit + 1);
+        require(bytes.length <= limit);
+        return new Response(response.getCode(), type, bytes, peer);
+    }
+}

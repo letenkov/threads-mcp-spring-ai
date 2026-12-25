@@ -1,5 +1,6 @@
 package ru.letenkov.threadsmcp.service;
 
+import ru.letenkov.threadsmcp.token.ImageJournal;
 import java.nio.file.Path;
 import java.time.Clock;
 
@@ -8,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
+import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.PublishJournal;
 
@@ -15,6 +17,13 @@ import ru.letenkov.threadsmcp.token.PublishJournal;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "threads", name = {"desktop-publishing", "desktop-import"}, havingValue = "true")
 class DesktopPublishingConfiguration {
+    @Bean
+    DesktopImages desktopImages(DesktopImport.Permissions permissions,
+                                TokenLifecycleProperties lifecycle, ThreadsApiClient client) {
+        var directory = Path.of(System.getProperty("user.home"), ".threads-mcp");
+        return new DesktopImages(() -> permissions.images(lifecycle), new ImageJournal(directory, Clock.systemUTC()), client);
+    }
+
     @Bean
     DesktopPublishing desktopPublishing(ThreadsApiClient client, DesktopImport.Permissions permissions,
                                          ApplicationArguments args) {

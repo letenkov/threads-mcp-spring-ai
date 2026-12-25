@@ -1,0 +1,4 @@
+<configuration>
+    <!-- Invalid tool arguments can include local file paths. -->
+    <root level="OFF"/>
+</configuration>

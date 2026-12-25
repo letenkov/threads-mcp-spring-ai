@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.5.0 server](../releases/v0.5.0.md) uses Spring AI WebMVC with
+The [v0.6.0 server](../releases/v0.6.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -25,6 +25,39 @@ flowchart TD
     Policy --> API
     API -->|HTTPS| Meta["graph.threads.net"]
 ```
+
+The [experimental v0.6.0 image workflow](adr/006-desktop-image-publishing.md)
+and [acceptance plan](v0.6.0-plan.md) cover the optional Desktop integration.
+
+The [Desktop preview](../en/images.md) connects the local snapshot reader to
+two optional Desktop tools through DesktopImages. They share the text form guard
+and PublishingService caption validation. Live mode also registers a read-only
+identity check. It shares the permission guard and identity requests with
+publication and does not enter the draft or journal workflow.
+After approval, PublishingService passes the single-use PNG to
+[ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
+The default image path constructs a local fixture. Explicit live mode pins the verified
+Threads token and the Page credential to the preview and uses LiveImageExchange.
+[ImageRehearsal](../../src/main/java/ru/letenkov/threadsmcp/client/ImageRehearsal.java)
+orders the checks and operations. [ImageApi](../../src/main/java/ru/letenkov/threadsmcp/client/ImageApi.java)
+keeps the upstream IDs and signed URLs internal. The service rechecks local settings and
+token state at entry, after forms and before each exchange. The macOS APFS
+reader uses JNA to access Darwin file descriptors. The Linux reader requires
+a Java SecureDirectoryStream. Both reject unavailable access methods.
+
+[ImageJournal](../../src/main/java/ru/letenkov/threadsmcp/token/ImageJournal.java)
+locks a separate file per mode across processes after consent. It writes a
+reservation, then records each intent and result using atomic replacement and
+file and directory sync. The SHA-256 checksum detects accidental corruption.
+It cannot authenticate the file against its owner or detect a restored older copy.
+The duplicate key covers the action, Threads account, length-prefixed UTF-8
+caption and normalized PNG. Only a reservation without upload intent, a confirmed
+pre-publication discard or a completed record at least 24 hours old can be
+pruned automatically. Recovery reads existing state without resuming requests.
+The [owner console](../en/images.md#reconcile-a-published-image) checks the
+reviewed entry again under the lock before storing RECONCILED. This local
+attestation starts a fresh 24-hour window. It never resumes the transport.
+[Simulation inspection](../en/images.md#interrupted-simulations) remains separate.
 
 ## Startup and registration
 
@@ -80,7 +113,7 @@ The standalone path has no automatic polling, retries or durable deduplication.
 See [operator recovery](../en/publishing.md).
 Operational logs use stderr. Reserve stdout for MCP JSON-RPC.
 
-The Desktop ZIP and the [private preview](../../experiments/desktop-preview/README.md)
+The Desktop ZIP and the [private preview](../../examples/experiments/desktop-preview/README.md)
 use the same publishing service and local journal. The launcher passes
 `--threads.desktop-import=true` and `--threads.desktop-publishing=true` for
 shared STDIO while keeping standalone writes disabled. The private file gates
@@ -99,7 +132,7 @@ Keep HTTP in the adapter. If adding a bean, register it in ToolConfiguration.
 Update [tool examples](../en/tools.md), their [Russian counterparts](../ru/tools.md),
 the [protocol tests](testing.md) and expected catalogs together.
 
-## Token lifecycle in v0.5.0
+## Token lifecycle in v0.6.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -140,9 +173,9 @@ remain internal and require exclusive access to both locks.
 
 <a id="threads-mcp-desktop-plugin-for-v040"></a>
 
-### Threads MCP desktop plugin for v0.5.0
+### Threads MCP desktop plugin for v0.6.0
 
-The [release](../releases/v0.5.0.md) includes a local `threads-mcp` plugin.
+The [release](../releases/v0.6.0.md) includes a local `threads-mcp` plugin.
 The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes six read tools by default.
 The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch

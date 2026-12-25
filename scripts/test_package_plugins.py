@@ -100,6 +100,12 @@ class PackageValidation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing desktop publishing"):
             package(self.jar, self.root)
 
+    def test_packaged_skills_omit_internal_image_milestones(self):
+        with ZipFile(self.path) as archive:
+            for name in archive.namelist():
+                if name.endswith("/SKILL.md"):
+                    self.assertNotRegex(archive.read(name).decode(), r"(?i)\bI[1-6]\b")
+
     def test_stable_release_uses_direct_project_version(self):
         pom = self.root / "pom.xml"
         pom.write_text("<project><parent><version>9.9.9</version></parent>"

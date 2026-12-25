@@ -112,13 +112,24 @@ def validate(files, docs, tag=None):
         if path == "docs/roadmap.md":
             text = text.split("## Backlog", 1)[0]
         for number, line in enumerate(text.splitlines(), 1):
+            if (path.startswith(("docs/en/", "docs/ru/")) or path in
+                    ("README.md", "README.ru.md", "docs/README.md", "docs/roadmap.md")) and re.search(
+                    r"\bI[1-6]\b", line, re.I):
+                errors.append(f"{path}:{number}: use the feature name instead of the image milestone")
             if PENDING.search(line) or re.search(
                     rf"(?:тестирование|upcoming) {re.escape(current)}\b|{re.escape(current)} (?:draft|черновик)\b",
                     line, re.I):
                 errors.append(f"{path}:{number}: unfinished release status")
+            # Local build commands use the Maven version. Published assets use the dated release.
+            if path in ("docs/development/building.md", "docs/development/testing.md",
+                        "docs/en/images.md", "docs/ru/images.md"):
+                local_zip = rf"(?<![^\s`])target/desktop-import/threads-mcp-({VERSION}(?:-SNAPSHOT)?)\.zip\b"
+                if any(v != pom for v in re.findall(local_zip, line)):
+                    errors.append(f"{path}:{number}: local ZIP must match {pom}")
+                line = re.sub(local_zip, "", line)
             # Scope version checks to current references, preserving rollback and history.
             refs = re.findall(rf"(?:releases/(?:tag|download)/v|archive/refs/tags/v|"
-                              rf"badge/release-v|threads-mcp-| · v|^\*\*v)({VERSION})", line)
+                              rf"badge/release-v|threads-mcp-| · v|^\*\*v)({VERSION}(?:-SNAPSHOT)?)", line)
             if path in ("README.md", "README.ru.md") or (
                     path == "docs/README.md" and line.startswith("[v")):
                 refs.extend(re.findall(rf"\bv({VERSION})", line))

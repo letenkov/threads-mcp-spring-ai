@@ -2,7 +2,9 @@
 
 English · [Русский](README.ru.md)
 
-**v0.5.0** · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+**v0.6.0** · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+
+Experimental · [Desktop images](docs/en/images.md)
 
 Read Threads in multiple local Codex sessions with one account and automatic
 token renewal. Install Java 21 separately. The standalone JAR still defaults
@@ -13,12 +15,12 @@ The server requests confirmation in an MCP form before each publication.
 
 **Choose a connection**
 
-- [Published v0.5.0 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.5.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Six read tools in local Codex sessions, no tunnel. [18 example prompts](docs/en/examples.md).
+- [Published v0.6.0 JAR](docs/en/installation.md) for standalone MCP clients.
+- [Local plugin for v0.6.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Six read tools in local Codex sessions, no tunnel. [18 example prompts](docs/en/examples.md).
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.5.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.5.0)
+[![Release](https://img.shields.io/badge/release-v0.6.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -26,9 +28,9 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.5.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.5.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.5.0.md) ·
-[Verification report](docs/development/v0.5.0-review.md)
+**[Download v0.6.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.6.0.md) ·
+[Verification report](docs/development/v0.6.0-review.md)
 
 ## Quick start without a Threads account
 
@@ -68,12 +70,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | Support and [verification scope](docs/development/v0.5.0-review.md#client-checks) |
+| Client | Support and [verification scope](docs/development/v0.6.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.5.0-review.md#client-checks) tested on macOS with an existing store. Linux installation unverified. No native Windows ZIP support |
+| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.6.0-review.md#client-checks) tested on macOS with an existing store. Linux installation unverified. No native Windows ZIP support |
 | ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). Public OAuth sign-in remains unverified |
 
 ## Connect your account
@@ -102,7 +104,7 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 [Publishing and recovery](docs/en/publishing.md).
 
 - One account per process. Only STDIO supports publishing. No database or built-in LLM.
-- Text only, up to 500 counting units. Emoji can use multiple units. No media uploads or scheduling.
+- Text and captions allow up to 500 counting units. Emoji can use multiple units. [Single images](docs/en/images.md) require the Desktop plugin. No video or scheduling.
 - Pages contain up to 50 items, with 25 requested by default. Token renewal is manual by default.
 
 ## Help and development

@@ -2,13 +2,23 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.5.0](releases/v0.5.0.md)**
+**Current release · Текущая версия — [v0.6.0](releases/v0.6.0.md)**
 
-Future versions are proposals for review. Dates and scope are open. Each implementation needs separate approval.
+The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
-Будущие версии предложены для обсуждения. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
+Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.6.0](releases/v0.6.0.md) · Desktop Image Publishing
+
+[Preview one PNG or JPEG](en/images.md) and simulate publication offline.
+Experimental live mode uses a temporary Facebook Page photo.
+
+[Предпросмотр PNG и JPEG](ru/images.md) и автономная имитация публикации.
+В сетевом режиме используется временная копия на странице Facebook.
+
+[Verification report · Отчёт о проверках](development/v0.6.0-review.md)
 
 ### [v0.5.0](releases/v0.5.0.md) · Confirmed Desktop Publishing
 
@@ -73,19 +83,36 @@ The client must confirm the account, exact text and target before each write.
 Один локальный аккаунт Threads, шесть инструментов чтения и два опциональных инструмента для постов и ответов.
 Перед каждой записью клиент должен запросить подтверждение аккаунта, точного текста и адресата.
 
-## Backlog · Идеи для исследования
+## Release priorities · Приоритеты релизов
 
-Version numbers indicate a possible sequence. Each item depends on the checks below.
+[Media research · Исследование публикации медиа](research/chatgpt-desktop-media-publishing.md) ·
+[Local file access · Проект ADR 005](development/adr/005-desktop-media-access.md) ·
+[Image publishing · Проект ADR 006](development/adr/006-desktop-image-publishing.md) ·
+[Implementation plan · План v0.6.0](development/v0.6.0-plan.md)
 
-Номера версий показывают возможную последовательность. Для каждой идеи сначала проверим условия реализации.
+Video delivery is the next research priority. Object storage remains reserved for Enterprise and Cloud.
+Version numbers after v0.7.0 are provisional.
+
+Следующий этап — исследование передачи видео. Объектные хранилища оставляем для Enterprise и Cloud.
+Номера версий после v0.7.0 предварительные.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.6.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
-| v0.7.0 | **Images and video.** Confirm Meta supports the required formats and permissions. Test publication with explicit approval and safe handling of processing failures. | **Изображения и видео.** Уточнить форматы и разрешения Meta. Проверить публикацию с явным подтверждением и обработку сбоев при подготовке медиа. |
+| v0.7.0 | **Video.** Find a way to deliver a compatible MP4 without S3 or a tunnel. Verify processing, confirmed publication and playback. Both Facebook draft tests returned `ERROR` with reason `UNKNOWN`. | **Видео.** Найти способ передать совместимый MP4 без S3 и туннеля. Проверить обработку, публикацию с подтверждением и воспроизведение. Оба теста с черновиками Facebook завершились ошибкой `UNKNOWN`. |
 | v0.8.0 | **Search and mentions.** Check API availability and permissions. Verify pagination, empty results and denied access. | **Поиск и упоминания.** Уточнить доступность API и права. Проверить постраничную выдачу, пустые результаты и отказ в доступе. |
 | v0.9.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
+| v0.10.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
+
+The standalone image experiment passed the immediate check after deletion.
+The delayed check and plugin integration are pending. Before release, verify
+that cancellation prevents upload, an uncertain result never triggers another
+post and a cleanup failure is reported separately from publication.
+
+В отдельном эксперименте изображение осталось доступным сразу после удаления
+копии. Отложенная проверка и интеграция в плагин ещё впереди. До релиза проверим,
+что при отказе файл не отправляется, неизвестный исход не приводит к повторной
+публикации, а о сбое удаления копии пользователь узнаёт отдельно.
 
 Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
 

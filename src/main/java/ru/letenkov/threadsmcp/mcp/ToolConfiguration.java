@@ -15,6 +15,7 @@ import org.springframework.ai.mcp.customizer.McpSyncServerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ru.letenkov.threadsmcp.service.DesktopPublishing;
+import ru.letenkov.threadsmcp.service.DesktopImages;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 
@@ -25,12 +26,17 @@ class ToolConfiguration {
                                             InsightsTools insights, Optional<WriteTools> writes,
                                             Optional<BootstrapTools> diagnostic,
                                             Optional<DesktopImport.Permissions> desktop,
-                                            Optional<DesktopPublishing> publishing) {
+                                            Optional<DesktopPublishing> publishing, Optional<DesktopImages> images) {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
         desktop.ifPresent(permissions -> {
             if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
             var tools = new DesktopTools(permissions, publishing);
             if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
+            images.filter(DesktopImages::registered).ifPresent(service -> {
+                var imageTools = new ImageTools(permissions, service, tools.waiting);
+                beans.add(imageTools);
+                if (service.live()) beans.add(new ImageTools.Connection(imageTools));
+            });
             if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
         });
         writes.ifPresent(beans::add);

@@ -1,6 +1,6 @@
 # ADR 003 · Автоматическая передача роли Writer между процессами STDIO
 
-24 декабря 2026 года · [Архитектура](../architecture.md) · [ADR 002](002-threads-token-lifecycle.md) · [Исследование M7.0.3](../../research/chatgpt-desktop-multiprocess.md)
+24 декабря 2026 года · [План реализации и журнал](003-token-writer-handoff-plan.md) · [Архитектура](../architecture.md) · [ADR 002](002-threads-token-lifecycle.md) · [Исследование M7.0.3](../../research/chatgpt-desktop-multiprocess.md)
 
 **Статус — проект на согласование.** Владелец выбрал вариант B. После завершения
 процесса, который отвечает за продление токена, эту роль автоматически принимает

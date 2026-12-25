@@ -1,0 +1,4 @@
+<configuration>
+    <!-- Invalid tool arguments can include temporary download URLs. -->
+    <root level="OFF"/>
+</configuration>

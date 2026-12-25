@@ -12,7 +12,7 @@
 
     <groupId>ru.letenkov</groupId>
     <artifactId>threads-mcp-spring-ai</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
     <name>Threads MCP Spring AI</name>
     <description>STDIO and Streamable HTTP MCP server for Meta Threads API</description>
 
@@ -35,6 +35,16 @@
         </dependencies>
     </dependencyManagement>
     <dependencies>
+        <dependency>
+            <groupId>org.apache.httpcomponents.core5</groupId>
+            <artifactId>httpcore5</artifactId>
+        </dependency>
+        <!-- Darwin descriptor-relative image reads. Loaded only on macOS. -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.17.0</version>
+        </dependency>
         <!-- WebMVC also supports the default STDIO transport. -->
         <dependency>
             <groupId>org.springframework.ai</groupId>

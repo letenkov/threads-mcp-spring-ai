@@ -4,7 +4,7 @@
 
 [Русский](../ru/shared-stdio.md) · [Configuration](configuration.md) · [T9 checks](../research/codex-desktop-shared-stdio.md)
 
-**v0.5.0.** The standalone JAR uses an exclusive v1 store by default
+**v0.6.0.** The standalone JAR uses an exclusive v1 store by default
 when token management is enabled. Shared mode requires v2. The plugin
 enables it automatically. Linux installation is unverified.
 

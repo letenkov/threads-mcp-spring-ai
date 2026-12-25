@@ -1,9 +1,59 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-25
 
-- Rewrote ten prompts in everyday language and added eight more [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts for finding unanswered comments, drafting, confirming publication and verifying results without retrying.
+### Added
+
+- Image results include stage durations, the last attempted request, its remaining budget at start and TLS retry use. Diagnostics distinguish deadline, DNS, connect, handshake, exchange, response and socket timeouts.
+- Added local owner reconciliation for unfinished image posts with a known post ID. The console records manual verification and protects against duplicates for another 24 hours.
+- Added `threads_check_image_connection` for live Desktop setups. With confirmation it checks both identities without reading an image, uploading, publishing or deleting anything.
+- Added opt-in Desktop image publishing through a temporary Facebook Page photo. Verify the source and Threads image, remove the owned temporary copy after verification and check the post again. Live operations have a separate journal. Simulation remains the default. [Live acceptance](docs/development/v0.6.0-review.md) is in progress.
+- Added optional [Desktop image previews](docs/en/images.md) and offline confirmation rehearsals. Previews and simulations never upload or publish. Existing text operations remain live.
+- Simulate the full [image workflow](docs/en/images.md) offline, including Page ownership, CDN validation, container status, publication, cleanup and a second image check.
+
+### Fixed
+
+- Image publishing can reconnect once when TLS fails before sending a GET. After a confirmed post ID, verification, cleanup and recheck have separate time limits. Upload, creation, publication and deletion remain single-attempt operations.
+- Image transport diagnostics distinguish TLS setup, HTTP exchange, response body and connection close failures without exposing network exception messages.
+- Fixed post-publication verification for progressive JPEGs like the nine-scan image returned by Threads. Local uploads still require baseline JPEG or supported PNG.
+- Reduced false pixel mismatches on sharp edges after JPEG recompression. Extra checks limit local color and brightness changes. PNG comparison remains exact.
+- Fixed comparison of CDN JPEGs containing the verified uRGB profile from the Facebook experiment. Local files still reject ICC profiles. Source failures now distinguish image metadata, CDN validation, decoding, dimensions and pixel differences.
+- Image publication now distinguishes Threads profile failures from Facebook Page failures and reports a safe reason, HTTP status and numeric API error code when available.
 - Corrected v0.5.0 download links, release status and Desktop instructions in English and Russian.
+
+### Security
+
+- Protect offline image simulations with a separate private journal. Block duplicate submissions across Desktop processes, record intent before every simulated change and allow [local inspection](docs/en/images.md#interrupted-simulations) after a crash. Changing either credential invalidates pending previews.
+- Replaced path-based reads in the offline macOS image prototype with descriptor-relative reads on APFS. The JAR includes JNA 5.17.0. Tested on Apple Silicon.
+
+### Documentation
+
+- Use feature names in the image guides, plugin skill, tool descriptions and confirmation forms.
+- Rewrote ten prompts in everyday language and added eight more [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts for finding unanswered comments, drafting, confirming publication and verifying results without retrying.
+- Moved the [ADR 003 implementation plan](docs/development/adr/003-token-writer-handoff-plan.md) alongside the decision and updated the journal links.
+- Proposed the [Desktop image publishing architecture](docs/development/adr/006-desktop-image-publishing.md) and [v0.6.0 acceptance plan](docs/development/v0.6.0-plan.md).
+- Split the [Desktop media roadmap](docs/roadmap.md) into image publishing for v0.6.0 and video research and publishing for v0.7.0.
+- Updated the [roadmap](docs/roadmap.md) to prioritize media publishing, search and mentions, and analytics before server deployment.
+- Reserved automatic media uploads to object storage for future Enterprise and Cloud editions. Documented why direct Desktop uploads are blocked by the Threads API URL requirement.
+- Added [threads-file-test3](examples/experiments/file-consent/README.md) to test one-time confirmation before reading a local PNG.
+- Documented [file selection outside the fixed Desktop folder](docs/research/chatgpt-desktop-file-selection.md) and proposed a two-folder experiment.
+- Documented [media publishing requirements and open questions](docs/research/chatgpt-desktop-media-publishing.md) and [Desktop file input checks](docs/research/chatgpt-desktop-file-inputs.md).
+- Updated the Desktop experiment guides and packaging scripts for their new location under `examples/experiments/`.
+
+### Tests
+
+- Verified a captioned JPEG on macOS before and immediately after automatic cleanup. The 24–48 hour follow-up remains open.
+
+- Added [offline image snapshot tests and preparation](docs/development/v0.6.0-plan.md) for a limited PNG and JPEG subset.
+- Added the isolated [image preview experiment](examples/experiments/image-preview/README.md) with two bundled PNGs, single-use drafts and simulated confirmations. Desktop acceptance completed. Expand the tool result to see the image.
+- Tested one real image post in the standalone [Facebook Page photo experiment](examples/experiments/facebook-photo/README.md). Threads returned a matching image immediately after Facebook acknowledged deletion of the temporary source. The 24–48 hour read-only check is pending.
+- Added a 15-second portrait MP4 with AAC, MP4 edit list detection, a one-time test for existing drafts and read-only container diagnostics.
+- Both [video experiments](examples/experiments/facebook-video/README.md) returned Threads container status `ERROR` with reason `UNKNOWN`. The portrait test reused the same Facebook draft after verifying the CDN bytes. Both Facebook copies contained MP4 edit lists. The cause remains unconfirmed.
+- Switched the sample image and video to purple and mint. Read-only checks still recognize previously published test cards.
+- Added an isolated [Desktop attachment probe](examples/experiments/file-input/README.md) for testing file metadata without downloading or publishing media.
+- Added a separate [local PNG probe](examples/experiments/file-path/README.md) to check one known test file by path.
+- Proposed [one-file access in Desktop](docs/development/adr/005-desktop-media-access.md) for a local PNG experiment. No production permissions changed.
+- Added [threads-file-test4](examples/experiments/file-folders/README.md) to test two configurable private PNG folders with per-file confirmation.
 - Added [release documentation checks](docs/development/testing.md#release-documentation-gate) to CI and the pre-tag release command.
 
 ## 0.5.0 — 2026-12-25

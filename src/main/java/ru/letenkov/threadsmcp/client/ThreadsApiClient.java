@@ -1,5 +1,6 @@
 package ru.letenkov.threadsmcp.client;
 
+import ru.letenkov.threadsmcp.token.ImageJournal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
@@ -31,6 +32,57 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.*;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 
 public final class ThreadsApiClient {
+    public ImageRehearsal.Result publishImage(ImageJournal journal, ru.letenkov.threadsmcp.token.ImageSettings settings,
+            byte[] png, int width, int height, String caption, Runnable check, java.util.function.Predicate<byte[]> matches) {
+        Runnable guard = imageGuard(settings, check);
+        var budget = new ImageBudget(System::nanoTime);
+        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard, budget);
+        return new ImageRehearsal(wire, settings.page(), settings.account(), guard, budget)
+                .run(journal, png, width, height, caption, matches);
+    }
+
+    private Runnable imageGuard(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable check) {
+        var pinned = forDesktopWrite(check);
+        Runnable guard = () -> {
+            if (!settings.live() || !settings.account().equals(config.expectedUserId())
+                    || !pinned.tokens.current().accessToken().equals(settings.threadsToken()))
+                throw new Failure(PERMISSION_DENIED);
+        };
+        guard.run();
+        return guard;
+    }
+
+    public record ImageConnection(String code, ImageRehearsal.Stage stage, boolean threadsVerified,
+                                  boolean pageVerified, ImageDiagnostic diagnostic) {}
+
+    public ImageConnection checkImageConnection(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable check) {
+        Runnable guard = imageGuard(settings, check);
+        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard);
+        return checkIdentities(new ImageApi(wire, settings.page(), settings.account(), guard));
+    }
+
+    static ImageConnection checkIdentities(ImageApi api) {
+        var stage = ImageRehearsal.Stage.THREADS_PROFILE;
+        try {
+            api.profile();
+            stage = ImageRehearsal.Stage.FACEBOOK_PAGE;
+            api.page();
+            return new ImageConnection("IDENTITIES_VERIFIED", ImageRehearsal.Stage.COMPLETE, true, true, null);
+        } catch (RuntimeException stopped) {
+            return new ImageConnection("IDENTITY_CHECK_FAILED", stage, stage == ImageRehearsal.Stage.FACEBOOK_PAGE,
+                    false, ImageDiagnostic.from(stopped));
+        }
+    }
+
+    public static ImageRehearsal.Result simulateImage(ImageJournal journal, String page, String account, byte[] png,
+            int width, int height, String caption, Runnable check, java.util.function.Predicate<byte[]> matches) {
+        var wire = new SimulatedMeta(page, account, caption, png, width, height);
+        var simulated = new ImageRehearsal(wire, page, account, check, System::nanoTime)
+                .run(journal, png, width, height, caption, matches);
+        return new ImageRehearsal.Result(simulated.operationId(), simulated.stage(), simulated.publication(),
+                simulated.cleanup(), simulated.verified(), simulated.rechecked(), simulated.statusReads(), null, simulated.diagnostic(), simulated.timing());
+    }
+
     public record Profile(String id, String username, String name, String biography, String profilePictureUrl) {}
     public record Post(String id, String text, String timestamp, String permalink, String mediaType, Boolean hasReplies) {}
     public record PostDetails(String id, String text, String timestamp, String permalink, String mediaType,

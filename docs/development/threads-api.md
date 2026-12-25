@@ -8,7 +8,7 @@ to cross-check upstream changes before changing fixtures or fields.
 
 ## Desktop publishing diagnostics
 
-The standard ZIP shares [diagnostics](../../experiments/desktop-preview/README.md#диагностика-ошибок)
+The standard ZIP shares [diagnostics](../../examples/experiments/desktop-preview/README.md#диагностика-ошибок)
 with the private preview. Both add `stage`, `httpStatus` and `apiErrorCode` to Desktop write failures at the
 API boundary. The last two fields are nullable. The mapper retains the HTTP
 status when mapping an error response and accepts only nonnegative 32-bit
@@ -104,3 +104,98 @@ to the server. No token-management tools are registered.
 The first two requests omit the Authorization header. Never log their URLs or
 response bodies. Meta error 190 maps to `NOT_AUTHORIZED`. A rejected current
 credential requires [reauthorization](../en/configuration.md#recovery-and-rollback).
+
+## Local image simulation
+
+The development ZIP defaults to in-memory simulation with synthetic grants.
+Explicit [live mode](../en/images.md#live-image-publishing) uses the same steps.
+The network adapter checks the Threads write grant and both account IDs.
+The live-only `threads_check_image_connection` uses only the Threads and Facebook
+GET /me calls in this order, with a separate read confirmation and no retries.
+The first failed identity stops the sequence. Diagnostics contain an enumerated
+reason and optional numeric HTTP and Graph codes. Upstream messages and bodies
+stay private. Facebook enforces Page permissions. Local tests do not establish live eligibility.
+
+| Destination | Request | Required evidence |
+|---|---|---|
+| Facebook Graph v27.0 | GET `/me?fields=id` | Configured Page ID and, in simulation, a synthetic Page grant |
+| Facebook | POST `/{page}/photos` | Multipart `source` with a generic filename, `published=false`, `temporary=true`. No local path or caption. Require a numeric photo ID |
+| Facebook | GET `/{photo}?fields=id,from,images` | Same photo, `from.id` equal to Page, source with matching dimensions |
+| Facebook CDN | GET source | Anonymous, verified route, matching decoded image |
+| Threads v1.0 | GET `/me?fields=id,username` | Configured ID and consistent username before writes and checks |
+| Threads | POST `/me/threads` | Encoded IMAGE form with `image_url` and optional exact `text` |
+| Threads | GET `/{container}?fields=id,status` | Same ID, at most four reads within the 30-second publication budget. Only FINISHED permits publication |
+| Threads | POST `/me/threads_publish` | Only `creation_id` from this operation. Numeric post ID required |
+| Threads | GET `/{post}?fields=id,username,media_type,media_url,text` | Same ID, author, IMAGE and exact caption. Compare anonymous CDN download before and after cleanup |
+| Facebook | DELETE `/{photo}` | Recheck Page and object ownership. Require boolean success. No retry |
+
+The Page fixture requires CREATE_CONTENT and the three scopes listed in
+[Meta Page Photos](https://developers.facebook.com/docs/graph-api/reference/page/photos/).
+[Photo fields](https://developers.facebook.com/docs/graph-api/reference/photo/)
+describe `from` and `images`. The adapter uses the v27.0 path from the previous experiment. Verify actual
+permissions, ownership fields, deletion and platform policy on that version before live use.
+Threads fixtures require threads_basic and threads_content_publish.
+See Meta's [image request](https://www.postman.com/meta/threads/request/34203612-c5844b32-22e8-4c0c-9564-2694cede8304),
+[container status](https://www.postman.com/meta/threads/request/34203612-72c20362-5b0c-4f14-b9cd-4315ff91cd85)
+and [Threads collection](https://www.postman.com/meta/threads/documentation/dht3nzz/threads-api).
+
+CDN requests allow HTTPS subdomains of fbcdn.net and, for Threads only,
+cdninstagram.com. Reject explicit ports, fragments, credentials, redirects,
+mixed private or reserved DNS answers and peer mismatches. Select only IPv4 answers and pin one public address.
+The live adapter connects directly to that address and checks the peer and
+TLS hostname. HttpCore handles a single HTTP/1.1 exchange without replay.
+Response limits are 64 KiB for Graph and 8,000,000 bytes for images.
+The workflow and transport share a monotonic clock. The initial 30 seconds
+include identity checks, staging, container polling and publishing. Only a
+confirmed post ID enables new limits for VERIFY (15 seconds), CLEANUP (20)
+and RECHECK (15). A pre-publication discard uses the initial deadline.
+All network operations stop at the current deadline or 80 seconds overall,
+whichever comes first. DNS and connect limits remain four seconds each,
+read timeout six seconds and socket lifetime ten seconds.
+
+The timeout reason can be `BUDGET_TIMEOUT`, `DNS_TIMEOUT`, `CONNECT_TIMEOUT`,
+`TLS_TIMEOUT`, `EXCHANGE_TIMEOUT`, `RESPONSE_TIMEOUT` or `SOCKET_TIMEOUT`.
+Live results carry `timing` at the top level and simulations under
+`simulation.timing`. Durations use whole milliseconds. Stage totals include
+guards and journal work. The last transport attempt excludes separate CDN
+resolution. Timing data contains no URLs, credentials or response bodies.
+
+Image publication allows one additional TLS setup across all bodyless GETs
+when the first attempt stops with `TLS_BEFORE_SEND` without an HTTP status.
+The one-second pause must fit the current budget. Permissions, interruption,
+the journal and deadline are checked before and after the pause. The request
+is unchanged, including any pinned CDN address. Graph DNS and TLS checks still
+apply. No other error, POST, DELETE or standalone identity check qualifies.
+No HTTP request is replayed.
+
+For CDN responses only, the JPEG parser accepts one APP2 segment
+before the frame if its entire 470-byte payload matches the recorded SHA-256
+fingerprint. This includes the ICC label, part numbers and the specific 456-byte
+uRGB profile. A profile name alone is insufficient. After validating the entire
+stream, the comparison strips this segment from an in-memory copy before
+ImageIO decodes it. No arbitrary color conversion is attempted. Local files
+continue to reject APP2. Unknown or repeated profiles stop comparison.
+
+For CDN comparison only, the decoder also accepts eight-bit progressive
+JPEG with component IDs 1, 2 and 3. It checks up to 16 scans and requires
+every coefficient to reach full precision. A progressive image may carry
+one pre-frame APP13 segment with the Photoshop 3.0 and 8BIM signatures,
+18 to 4096 payload bytes, mutually exclusive with APP2. The decoder strips
+this block in memory without interpreting its contents. Local inputs still
+reject progressive JPEG and APP13.
+
+The comparison requires equal dimensions after orientation and exact PNG
+pixels. JPEG comparison limits absolute RGB error to 96 per channel sample
+and a mean of 5 over the image. An 8×8 tile with mean error above 16 and
+at most 20 must pass two additional checks for chroma loss at sharp edges.
+
+- Within each 2×2 group, sum signed differences separately for R, G and B.
+  The sum of the absolute values of these totals over the tile must average
+  at most 16 per original channel sample.
+- Absolute luma error (0.299 R + 0.587 G + 0.114 B applied to signed differences)
+  must stay at or below 44 per pixel and average at most 10 over the tile.
+
+Partial tiles use their actual pixel counts. Tiles above 20 always fail.
+These experimental limits can miss subtle changes or reject legitimate
+recompression. The live path uses the same checks. Local JPEG tests do not
+establish how a specific CDN image was encoded.

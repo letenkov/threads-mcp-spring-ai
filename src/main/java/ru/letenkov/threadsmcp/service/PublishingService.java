@@ -1,11 +1,15 @@
 package ru.letenkov.threadsmcp.service;
 
+import ru.letenkov.threadsmcp.token.ImageJournal;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ImageRehearsal;
+import ru.letenkov.threadsmcp.client.ImageDiagnostic;
+import ru.letenkov.threadsmcp.client.ImageDiagnostic.Reason;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
@@ -62,6 +66,32 @@ public class PublishingService {
             case "ERROR", "EXPIRED" -> throw new Failure(CONTAINER_FAILED);
             default -> throw new Failure(UPSTREAM_ERROR);
         }
+    }
+
+    static ImageRehearsal.Result submitImage(ThreadsApiClient client, ru.letenkov.threadsmcp.token.ImageSettings settings,
+            ImageJournal journal, DesktopImages.Details details, byte[] png, Runnable permission) {
+        if (settings.live()) return client.publishImage(journal, settings, png, details.width(), details.height(),
+                details.text(), permission, bytes -> matchesRemote(png, bytes));
+        return ThreadsApiClient.simulateImage(journal, details.page(), details.account(), png,
+                details.width(), details.height(), details.text(), permission, bytes -> matchesRemote(png, bytes));
+    }
+
+    private static boolean matchesRemote(byte[] png, byte[] received) {
+        return switch (ImageSnapshot.compare(png, received)) {
+            case MATCH -> true;
+            case PIXELS_MISMATCH -> false;
+            case INVALID_IMAGE -> throw ImageDiagnostic.rejectedImage(Reason.IMAGE_DECODE_FAILED);
+            case UNSUPPORTED_PROFILE -> throw ImageDiagnostic.rejectedImage(Reason.UNSUPPORTED_PROFILE);
+            case DIMENSIONS_MISMATCH -> throw ImageDiagnostic.rejectedImage(Reason.DIMENSIONS_MISMATCH);
+        };
+    }
+
+    static void validateCaption(String text) {
+        if (text == null) return;
+        validateText(text);
+        if (text.codePoints().anyMatch(c -> c != '\n' && Character.isISOControl(c)
+                || c == 0x2028 || c == 0x2029 || Character.getType(c) == Character.FORMAT && c != 0x200D))
+            throw new Failure(INVALID_ARGUMENT);
     }
 
     static void validateText(String text) {

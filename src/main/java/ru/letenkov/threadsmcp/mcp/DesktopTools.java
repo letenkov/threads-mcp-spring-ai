@@ -28,7 +28,7 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
 public final class DesktopTools {
     private final Permissions permissions;
     private final Optional<DesktopPublishing> publishing;
-    private final AtomicBoolean waiting = new AtomicBoolean();
+    final AtomicBoolean waiting = new AtomicBoolean();
 
     DesktopTools(Permissions permissions, Optional<DesktopPublishing> publishing) {
         this.permissions = permissions;
@@ -99,6 +99,10 @@ public final class DesktopTools {
                 "type", "object", "required", List.of("confirm"), "additionalProperties", false,
                 "properties", Map.of("confirm", Map.of("type", "boolean",
                         "title", live ? "Опубликовать этот текст в Threads сейчас" : "Подтвердить только эту имитацию")))).build();
+        return ask(exchange, request, Map.of("confirm", true));
+    }
+
+    static boolean ask(McpSyncServerExchange exchange, ElicitFormRequest request, Map<String, Boolean> expected) {
         long start = System.nanoTime();
         try {
             var response = exchange.createElicitation(request);
@@ -107,7 +111,7 @@ public final class DesktopTools {
             return switch (response.action()) {
                 case DECLINE -> throw new Failure(DECLINED);
                 case CANCEL -> throw new Failure(CANCELLED);
-                case ACCEPT -> Map.of("confirm", true).equals(response.content());
+                case ACCEPT -> expected.equals(response.content());
             };
         } catch (Failure failure) {
             throw failure;
@@ -121,7 +125,7 @@ public final class DesktopTools {
         if (elapsed >= Duration.ofSeconds(90).toNanos()) throw new Failure(CONFIRMATION_TIMEOUT);
     }
 
-    private static void requireForm(McpSyncServerExchange exchange, Permissions permissions, Operation operation) {
+    static void requireForm(McpSyncServerExchange exchange, Permissions permissions, Operation operation) {
         if (!permissions.allows(operation)) throw new Failure(WRITE_DISABLED);
         var capabilities = exchange == null ? null : exchange.getClientCapabilities();
         if (capabilities == null || capabilities.elicitation() == null

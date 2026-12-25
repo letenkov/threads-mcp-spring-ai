@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: threads-file-test3
+  main:
+    web-application-type: none
+    banner-mode: 'off'
+    log-startup-info: false
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: threads-file-test3
+        version: '@project.version@'
+        type: SYNC
+        stdio: true
+        request-timeout: 90s
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false

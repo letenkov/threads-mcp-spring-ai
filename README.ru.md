@@ -2,7 +2,9 @@
 
 [English](README.md) · Русский
 
-**v0.5.0** · [Локальный плагин Threads MCP](docs/ru/plugin-installation.md)
+**v0.6.0** · [Локальный плагин Threads MCP](docs/ru/plugin-installation.md)
+
+Экспериментальная функция · [Изображения в Desktop](docs/ru/images.md)
 
 Читайте Threads в нескольких локальных сеансах Codex с одним аккаунтом
 и автоматическим продлением токена. Установите Java 21 отдельно.
@@ -13,12 +15,12 @@
 
 **Выберите подключение**
 
-- [Опубликованный JAR v0.5.0](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
-- [Локальный плагин для v0.5.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Шесть инструментов чтения в локальных сеансах Codex без туннеля. [18 примеров запросов](docs/ru/examples.md).
+- [Опубликованный JAR v0.6.0](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
+- [Локальный плагин для v0.6.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Шесть инструментов чтения в локальных сеансах Codex без туннеля. [18 примеров запросов](docs/ru/examples.md).
 - [ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md) для отдельного подключения по HTTP.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Релиз](https://img.shields.io/badge/release-v0.5.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.5.0)
+[![Релиз](https://img.shields.io/badge/release-v0.6.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/ru/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -26,9 +28,9 @@
 через локальный клиент Model Context Protocol (MCP). По желанию можно включить публикацию
 текстовых постов и ответов. Для проверки через MCP Inspector не нужны ChatGPT, Codex и ключи LLM.
 
-**[Скачать v0.5.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.5.0)** ·
-[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.5.0.md) ·
-[Отчёт о проверках](docs/development/v0.5.0-review.md)
+**[Скачать v0.6.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.0)** ·
+[Быстрый старт](docs/ru/getting-started.md) · [Документация](docs/README.md) · [Описание релиза](docs/releases/v0.6.0.md) ·
+[Отчёт о проверках](docs/development/v0.6.0-review.md)
 
 ## Быстрый старт без аккаунта Threads
 
@@ -68,12 +70,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Клиент | Поддержка и [результаты проверок](docs/development/v0.5.0-review.md#client-checks) |
+| Клиент | Поддержка и [результаты проверок](docs/development/v0.6.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | Проверены список инструментов и вызов без токена через CLI. [Инструкция для браузера](docs/ru/mcp-inspector.md) |
 | Codex CLI | Проверено обнаружение инструментов. [Запуск JAR](examples/codex.example.toml) или [загрузчик для macOS/Linux](examples/codex-posix.example.toml). Подтверждение записи в интерфейсе не проверялось |
 | Другие локальные клиенты STDIO | [Пример для клиентов с mcpServers](examples/mcp-client.example.json). Совместимость зависит от клиента |
-| ChatGPT Desktop · локальный Codex | [ZIP плагина](docs/development/v0.5.0-review.md#client-checks) проверен на macOS с готовым хранилищем. Установка на Linux не проверена. Нативная Windows не поддерживается для ZIP |
+| ChatGPT Desktop · локальный Codex | [ZIP плагина](docs/development/v0.6.0-review.md#client-checks) проверен на macOS с готовым хранилищем. Установка на Linux не проверена. Нативная Windows не поддерживается для ZIP |
 | ChatGPT | Чтение через [OpenAI Tunnel](docs/ru/openai-tunnel.md). Вход через публичный OAuth ещё не проверен |
 
 ## Как подключить аккаунт
@@ -102,7 +104,7 @@ flowchart LR
 После работы верните `false` и снова перезапустите. [Порядок публикации и ошибки](docs/ru/publishing.md).
 
 - Один аккаунт на процесс. Публикация доступна только по STDIO. Базы данных и встроенной LLM нет.
-- Только текст до 500 единиц. Эмодзи могут занимать несколько единиц. Загрузка медиа и отложенные публикации не поддерживаются.
+- Текст и подпись ограничены 500 единицами. Эмодзи могут занимать несколько единиц. [Одно изображение](docs/ru/images.md) можно отправить через плагин Desktop. Видео и отложенные публикации не поддерживаются.
 - На странице до 50 элементов, по умолчанию запрашивается 25. По умолчанию токен обновляется вручную.
 
 ## Помощь и разработка

@@ -53,6 +53,8 @@ class DocumentationTests(unittest.TestCase):
             ("docs/ru/plugin-installation.md", "download/v1.2.3", "download/v1.2.2"),
             ("docs/ru/tools.md", "Rollback", "**В следующей версии.**"),
             ("docs/en/tools.md", "Rollback", "**Unreleased.**"),
+            ("docs/en/tools.md", "Rollback", "Image preview I3"),
+            ("docs/ru/tools.md", "Rollback", "См. этап I6"),
             ("docs/en/publishing.md", "Rollback", "v1.2.3 in testing"),
             ("docs/en/plugin-installation.md", "File", "threads-mcp-1.0.0.zip"),
         ]:
@@ -68,6 +70,21 @@ class DocumentationTests(unittest.TestCase):
         errors = validate(set(docs), docs)
         self.assertTrue(any("missing translation" in e for e in errors))
         self.assertTrue(any("broken local link" in e for e in errors))
+
+    def test_local_zip_follows_pom_and_downloads_stay_stable(self):
+        docs = fixture()
+        docs["pom.xml"] = "<project><version>1.3.0-SNAPSHOT</version></project>"
+        path = "docs/development/testing.md"
+        command = "check --standard target/desktop-import/threads-mcp-{}.zip --images"
+        docs[path] = command.format("1.3.0-SNAPSHOT")
+        self.assertEqual(validate(set(docs), docs), [])
+        for stale in ("1.2.3", "1.3.0", "1.4.0-SNAPSHOT"):
+            docs[path] = command.format(stale)
+            self.assertTrue(any("local ZIP" in e for e in validate(set(docs), docs)))
+        docs[path] = command.format("1.3.0-SNAPSHOT")
+        for version in ("1.3.0-SNAPSHOT", "1.2.3-SNAPSHOT"):
+            docs["README.md"] = fixture()["README.md"] + f" {URL}/releases/download/v1.2.3/threads-mcp-{version}.zip"
+            self.assertTrue(any("README.md" in e for e in validate(set(docs), docs)))
 
     def test_wrong_tag_and_snapshot(self):
         docs = fixture()

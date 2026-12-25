@@ -1,6 +1,6 @@
 # T9 · Shared STDIO package verification
 
-24 December 2026 · [Plan](../development/adr-003-implementation-plan.md) · [English](../en/shared-stdio.md) · [Русский](../ru/shared-stdio.md)
+24 December 2026 · [Plan](../development/adr/003-token-writer-handoff-plan.md) · [English](../en/shared-stdio.md) · [Русский](../ru/shared-stdio.md)
 
 **Local package checks and two-session Codex acceptance passed on macOS.**
 The synthetic checks used an isolated store. The owner separately authorized
@@ -15,7 +15,7 @@ v0.3.0 server predates shared mode.
 
 | Artifact | SHA-256 |
 |---|---|
-| Development JAR verified in [T8](../development/adr-003-implementation-plan.md#журнал-t8--24-декабря-2026-года) | `7356ce900565aed19fca2e9f965eb2acd00302c5183bbfc35cfd23a21ed4c503` |
+| Development JAR verified in [T8](../development/adr/003-token-writer-handoff-plan.md#журнал-t8--24-декабря-2026-года) | `7356ce900565aed19fca2e9f965eb2acd00302c5183bbfc35cfd23a21ed4c503` |
 | `threads-stdio-shared-0.3.0.zip` (35,609,058 bytes) | `233b0fe00cb5006f91dfc72e52ad33bb7f8182460c35e158df433922a0c296c6` |
 
 From the repository root on macOS, check the two digests before use.

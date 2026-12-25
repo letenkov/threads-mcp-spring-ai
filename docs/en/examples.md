@@ -2,6 +2,8 @@
 
 [Русский](../ru/examples.md) · [Installation](plugin-installation.md) · [Tool reference](tools.md)
 
+For the [Desktop image preview](images.md), try “Show me how [absolute path] would look with the caption ‘My first photo 🌿’. Preview only.”
+
 Open a **This computer** chat and copy a prompt below. Select the local
 `threads-mcp` plugin for account access. Replace anything in square brackets
 with your own details.
