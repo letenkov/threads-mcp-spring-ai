@@ -12,7 +12,7 @@
 
 | English | Русский |
 |---|---|
-| [10 example prompts for ChatGPT Desktop](en/examples.md) | [10 примеров запросов для ChatGPT Desktop](ru/examples.md) |
+| [18 example prompts for ChatGPT Desktop](en/examples.md) | [18 примеров запросов для ChatGPT Desktop](ru/examples.md) |
 | [Install Java and verify the JAR](en/installation.md) | [Установить Java и проверить JAR](ru/installation.md) |
 | [Try the server without an AI client](en/getting-started.md) | [Проверить сервер без AI-клиента](ru/getting-started.md) |
 | [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |

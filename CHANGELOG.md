@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rewrote ten prompts in everyday language and added eight more [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts for finding unanswered comments, drafting, confirming publication and verifying results without retrying.
 - Corrected v0.5.0 download links, release status and Desktop instructions in English and Russian.
 - Added [release documentation checks](docs/development/testing.md#release-documentation-gate) to CI and the pre-tag release command.
 

@@ -14,7 +14,7 @@ The server requests confirmation in an MCP form before each publication.
 **Choose a connection**
 
 - [Published v0.5.0 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.5.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Six read tools in local Codex sessions, no tunnel. [10 example prompts](docs/en/examples.md).
+- [Local plugin for v0.5.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Six read tools in local Codex sessions, no tunnel. [18 example prompts](docs/en/examples.md).
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)

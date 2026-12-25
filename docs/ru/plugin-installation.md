@@ -1,6 +1,6 @@
 # Установка Threads MCP на Windows, macOS и Linux
 
-[English](../en/plugin-installation.md) · [Документация](../README.md) · [10 примеров запросов для ChatGPT Desktop](examples.md)
+[English](../en/plugin-installation.md) · [Документация](../README.md) · [18 примеров запросов для ChatGPT Desktop](examples.md)
 
 **Нужна Java 21 LTS.** Установите [JRE 21 для вашей ОС](installation.md#установите-java).
 Уже установленная JDK 21 тоже подходит. Java в ZIP не входит.
