@@ -256,6 +256,12 @@ class HttpTransportTest {
             for (var tool : tools) {
                 assertTrue(tool.path("name").asString().startsWith("threads_get_"));
                 assertEquals("false", tool.at("/inputSchema/additionalProperties").toString());
+                assertEquals("true", tool.at("/annotations/readOnlyHint").toString());
+                assertEquals("false", tool.at("/annotations/destructiveHint").toString());
+                assertEquals("true", tool.at("/annotations/idempotentHint").toString());
+                assertEquals("true", tool.at("/annotations/openWorldHint").toString());
+                assertTrue(tool.path("title").asString().contains(" "));
+                assertEquals(tool.path("title"), tool.at("/annotations/title"));
             }
             String call = """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}

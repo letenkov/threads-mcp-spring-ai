@@ -11,7 +11,9 @@ import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 public record InsightsTools(ThreadsApiClient client) {
 
     @McpTool(name = "threads_get_insights", description = "Read ACCOUNT or POST insights. Missing counts remain absent.",
-            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true))
+            annotations = @McpTool.McpAnnotations(title = "Get Threads insights",
+                    readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = true))
     public CallToolResult insights(
             @McpToolParam(required = true, description = "ACCOUNT or POST") String target,
             @McpToolParam(required = false, description = "Required only for POST") String threadId,

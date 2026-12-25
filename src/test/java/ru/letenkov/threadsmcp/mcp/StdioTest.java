@@ -374,8 +374,12 @@ class StdioTest {
             for (var tool : tools) {
                 String name = tool.get("name").asString();
                 boolean read = !writeNames.contains(name);
-                assertEquals(read, tool.at("/annotations/readOnlyHint").booleanValue());
-                assertEquals(read, tool.at("/annotations/idempotentHint").booleanValue());
+                assertEquals(Boolean.toString(read), tool.at("/annotations/readOnlyHint").toString(), name);
+                assertEquals("false", tool.at("/annotations/destructiveHint").toString(), name);
+                assertEquals(Boolean.toString(read), tool.at("/annotations/idempotentHint").toString(), name);
+                assertEquals("true", tool.at("/annotations/openWorldHint").toString(), name);
+                assertTrue(tool.path("title").asString().contains(" "), name);
+                assertEquals(tool.path("title"), tool.at("/annotations/title"), name);
                 assertEquals(JSON.readTree("false"), tool.at("/inputSchema/additionalProperties"), name);
                 if (!read) {
                     var fields = name.equals("threads_create_thread") ? Set.of("text") : Set.of("threadId","text");

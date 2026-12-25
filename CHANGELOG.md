@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Added human-readable MCP tool titles. Image simulation and live publishing now have distinct titles and open-world hints.
+
+### Fixed
+
+- Marked creation of text posts and replies as additive operations. They still require write access and remain non-idempotent. Desktop confirmation is unchanged.
+
 ### Documentation
 
 - Recorded the [MCP tool inventory and privacy gaps](docs/development/security-compliance.md) for the [v0.6.1 plan](docs/development/v0.6.1-plan.md).

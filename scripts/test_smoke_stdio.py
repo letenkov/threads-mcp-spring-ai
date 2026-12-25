@@ -14,7 +14,9 @@ import smoke_stdio
 SERVER = """
 import json, sys, time
 tools = [{"name": "threads_get_" + suffix,
-          "annotations": {"readOnlyHint": True, "idempotentHint": True},
+          "title": "Get " + suffix,
+          "annotations": {"title": "Get " + suffix, "readOnlyHint": True, "destructiveHint": False,
+                          "idempotentHint": True, "openWorldHint": True},
           "inputSchema": {"additionalProperties": False}}
          for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")]
 results = {1: {"protocolVersion": "2025-11-25", "serverInfo": {"version": "1.0.0"}}, 2: {"tools": tools},
@@ -31,6 +33,26 @@ if sys.argv[1] == "tail":
 if sys.argv[1] == "error":
     sys.exit(7)
 """
+
+
+class MetadataTest(unittest.TestCase):
+    def test_bad_hints_and_titles(self):
+        title = "Publish a Threads post"
+        hints = dict(title=title, readOnlyHint=False, destructiveHint=False,
+                     idempotentHint=False, openWorldHint=True)
+        tool = dict(name="threads_create_thread", title=title, annotations=hints)
+        smoke_stdio.check_metadata(tool)
+        for key in ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"):
+            for bad in (None, not hints[key], int(hints[key]), str(hints[key]).lower()):
+                with self.subTest(key=key, bad=bad), self.assertRaisesRegex(AssertionError, key):
+                    changed = dict(hints)
+                    if bad is None:
+                        del changed[key]
+                    else:
+                        changed[key] = bad
+                    smoke_stdio.check_metadata(dict(tool, annotations=changed))
+        with self.assertRaisesRegex(AssertionError, "title"):
+            smoke_stdio.check_metadata(dict(tool, title=tool["name"]))
 
 
 class SmokeShutdownTest(unittest.TestCase):

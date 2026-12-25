@@ -319,3 +319,12 @@ Required `threadId` of the exact parent and `text`. Check the returned `postId` 
   "containerId": "7001"
 }
 ```
+
+## Tool titles and permissions
+
+The [v0.6.1 changes](../development/security-compliance.md) give each tool a display title.
+Keep using the same tool names and arguments. Posting and replying add new content
+and still require write permission. Never retry a write automatically.
+The Desktop image tool distinguishes **Simulate a Threads image post** from
+**Publish an image on Threads**. Both consume a single-use draft.
+Check the preview mode and confirmation form before continuing.

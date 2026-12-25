@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 from package_preview import HERE, SKILL, JAR, NAME, OUTPUT, ROOT, VERSION
 from package_plugins import payload, validate
+from smoke_stdio import check_metadata
 
 READ = {'threads_get_' + item for item in ('profile', 'threads', 'thread', 'insights', 'replies', 'conversation')}
 
@@ -148,7 +149,10 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             assert 'serverInfo' in receive()['result']
             send(method='notifications/initialized')
             send(id=2, method='tools/list', params={})
-            tools = {t['name']: t['inputSchema'] for t in receive()['result']['tools']}
+            listing = receive()['result']['tools']
+            for tool in listing:
+                check_metadata(tool, live=live)
+            tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count and READ <= tools.keys(), list(tools)
             assert all((name in tools) == (count >= 9) for name in (prepare, publish))
             assert (diagnostic in tools) == live
