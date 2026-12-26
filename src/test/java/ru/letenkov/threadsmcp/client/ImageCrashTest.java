@@ -61,8 +61,8 @@ class ImageCrashTest {
                 return response;
             }
         };
-        var flow = new ImageRehearsal(wire, "73", "42", () -> {}, System::nanoTime);
-        if (!flow.run(journal, PNG, 4, 2, TEXT, b -> true).complete()) {
+        var flow = new ImagePublication(wire, "73", "42", () -> {}, System::nanoTime);
+        if (!flow.execute(journal, PNG, 4, 2, TEXT, b -> true).complete()) {
             throw new AssertionError();
         }
     }
@@ -91,8 +91,8 @@ class ImageCrashTest {
                 return fail();
             }
         };
-        var flow = new ImageRehearsal(wire, "74", "42", () -> {}, System::nanoTime);
-        return assertThrows(ApiErrorMapper.Failure.class, () -> flow.run(journal, PNG, 4, 2, TEXT, b -> true))
+        var flow = new ImagePublication(wire, "74", "42", () -> {}, System::nanoTime);
+        return assertThrows(ApiErrorMapper.Failure.class, () -> flow.execute(journal, PNG, 4, 2, TEXT, b -> true))
                 .problem
                 .code();
     }

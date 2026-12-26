@@ -17,6 +17,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import tools.jackson.databind.json.JsonMapper;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ImagePublication.Outcome;
 import ru.letenkov.threadsmcp.service.DesktopImages;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 
@@ -131,8 +132,7 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
                                 ? "PUBLISHED"
                                 : result.postId() != null
                                         ? "PUBLISHED_INCOMPLETE"
-                                        : result.publication()
-                                                        == ru.letenkov.threadsmcp.client.ImageRehearsal.Outcome.UNKNOWN
+                                        : result.publication() == Outcome.UNKNOWN
                                                 ? "PUBLISH_OUTCOME_UNKNOWN"
                                                 : "IMAGE_STOPPED");
                 if (!result.complete()) {

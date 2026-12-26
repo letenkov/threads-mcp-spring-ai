@@ -39,7 +39,7 @@ After approval, PublishingService passes the single-use PNG to
 [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
 The default image path constructs a local fixture. Explicit live mode pins the verified
 Threads token and the Page credential to the preview and uses LiveImageExchange.
-[ImageRehearsal](../../src/main/java/ru/letenkov/threadsmcp/client/ImageRehearsal.java)
+[`ImagePublication.execute()`](../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublication.java)
 orders the checks and operations. [ImageApi](../../src/main/java/ru/letenkov/threadsmcp/client/ImageApi.java)
 keeps the upstream IDs and signed URLs internal. The service rechecks local settings and
 token state at entry, after forms and before each exchange. The macOS APFS

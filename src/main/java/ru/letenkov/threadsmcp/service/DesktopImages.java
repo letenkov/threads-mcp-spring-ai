@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
-import ru.letenkov.threadsmcp.client.ImageRehearsal;
+import ru.letenkov.threadsmcp.client.ImagePublication;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.token.ImageJournal;
 import ru.letenkov.threadsmcp.token.ImageSettings;
@@ -108,7 +108,7 @@ public final class DesktopImages implements AutoCloseable {
         }
     }
 
-    public synchronized ImageRehearsal.Result submit(String session, String id, Consumer<Details> consent) {
+    public synchronized ImagePublication.Result submit(String session, String id, Consumer<Details> consent) {
         var owner = context(session);
         try {
             UUID key = UUID.fromString(id);

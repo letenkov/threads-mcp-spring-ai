@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Renamed the internal image workflow to `ImagePublication.execute()` to reflect its use in both simulation and live mode.
 - Formatted Java sources and tests, expanded wildcard imports, added braces and split grouped declarations. No runtime or protocol changes.
 
 ## 0.8.1 — 2026-12-26

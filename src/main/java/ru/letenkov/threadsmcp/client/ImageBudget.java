@@ -42,7 +42,7 @@ final class ImageBudget {
     }
 
     // Only the three forward transitions after a confirmed publication allocate time.
-    void enter(ImageRehearsal.Stage stage, long now) {
+    void enter(ImagePublication.Stage stage, long now) {
         int seconds =
                 switch (stage) {
                     case VERIFY, RECHECK -> 15;

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ImageDiagnostic;
 import ru.letenkov.threadsmcp.client.ImageDiagnostic.Reason;
-import ru.letenkov.threadsmcp.client.ImageRehearsal;
+import ru.letenkov.threadsmcp.client.ImagePublication;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.token.ImageJournal;
 
@@ -80,7 +80,7 @@ public class PublishingService {
         }
     }
 
-    static ImageRehearsal.Result submitImage(
+    static ImagePublication.Result submitImage(
             ThreadsApiClient client,
             ru.letenkov.threadsmcp.token.ImageSettings settings,
             ImageJournal journal,

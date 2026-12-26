@@ -44,7 +44,7 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.TokenIssue;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.map;
 
 public final class ThreadsApiClient {
-    public ImageRehearsal.Result publishImage(
+    public ImagePublication.Result publishImage(
             ImageJournal journal,
             ru.letenkov.threadsmcp.token.ImageSettings settings,
             byte[] png,
@@ -56,8 +56,8 @@ public final class ThreadsApiClient {
         Runnable guard = imageGuard(settings, check);
         var budget = new ImageBudget(System::nanoTime);
         var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard, budget);
-        return new ImageRehearsal(wire, settings.page(), settings.account(), guard, budget)
-                .run(journal, png, width, height, caption, matches);
+        return new ImagePublication(wire, settings.page(), settings.account(), guard, budget)
+                .execute(journal, png, width, height, caption, matches);
     }
 
     private Runnable imageGuard(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable check) {
@@ -75,7 +75,7 @@ public final class ThreadsApiClient {
 
     public record ImageConnection(
             String code,
-            ImageRehearsal.Stage stage,
+            ImagePublication.Stage stage,
             boolean threadsVerified,
             boolean pageVerified,
             ImageDiagnostic diagnostic) {}
@@ -88,23 +88,23 @@ public final class ThreadsApiClient {
     }
 
     static ImageConnection checkIdentities(ImageApi api) {
-        var stage = ImageRehearsal.Stage.THREADS_PROFILE;
+        var stage = ImagePublication.Stage.THREADS_PROFILE;
         try {
             api.profile();
-            stage = ImageRehearsal.Stage.FACEBOOK_PAGE;
+            stage = ImagePublication.Stage.FACEBOOK_PAGE;
             api.page();
-            return new ImageConnection("IDENTITIES_VERIFIED", ImageRehearsal.Stage.COMPLETE, true, true, null);
+            return new ImageConnection("IDENTITIES_VERIFIED", ImagePublication.Stage.COMPLETE, true, true, null);
         } catch (RuntimeException stopped) {
             return new ImageConnection(
                     "IDENTITY_CHECK_FAILED",
                     stage,
-                    stage == ImageRehearsal.Stage.FACEBOOK_PAGE,
+                    stage == ImagePublication.Stage.FACEBOOK_PAGE,
                     false,
                     ImageDiagnostic.from(stopped));
         }
     }
 
-    public static ImageRehearsal.Result simulateImage(
+    public static ImagePublication.Result simulateImage(
             ImageJournal journal,
             String page,
             String account,
@@ -115,9 +115,9 @@ public final class ThreadsApiClient {
             Runnable check,
             java.util.function.Predicate<byte[]> matches) {
         var wire = new SimulatedMeta(page, account, caption, png, width, height);
-        var simulated = new ImageRehearsal(wire, page, account, check, System::nanoTime)
-                .run(journal, png, width, height, caption, matches);
-        return new ImageRehearsal.Result(
+        var simulated = new ImagePublication(wire, page, account, check, System::nanoTime)
+                .execute(journal, png, width, height, caption, matches);
+        return new ImagePublication.Result(
                 simulated.operationId(),
                 simulated.stage(),
                 simulated.publication(),

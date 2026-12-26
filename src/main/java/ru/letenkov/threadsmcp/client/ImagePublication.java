@@ -10,24 +10,24 @@ import ru.letenkov.threadsmcp.token.ImageJournal;
 import ru.letenkov.threadsmcp.token.ImageJournal.Phase;
 
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.CONFIRMED;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.NOT_NEEDED;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.RETAINED;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.UNKNOWN;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.CLEANUP;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.CREATE;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.FACEBOOK_PAGE;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.PUBLISH;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.RECHECK;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.SOURCE;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.STATUS;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.THREADS_PROFILE;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.UPLOAD;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.VERIFY;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Cleanup.CONFIRMED;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Cleanup.NOT_NEEDED;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Cleanup.RETAINED;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Cleanup.UNKNOWN;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.CLEANUP;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.COMPLETE;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.CREATE;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.FACEBOOK_PAGE;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.PUBLISH;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.RECHECK;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.SOURCE;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.STATUS;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.THREADS_PROFILE;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.UPLOAD;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage.VERIFY;
 
 /** One synchronous operation, durable checkpoints and no deferred work. */
-public final class ImageRehearsal {
+public final class ImagePublication {
     public enum Stage {
         THREADS_PROFILE,
         FACEBOOK_PAGE,
@@ -102,11 +102,11 @@ public final class ImageRehearsal {
     private boolean terminalFailure;
     private int reads;
 
-    ImageRehearsal(ImageExchange wire, String page, String account, Runnable permission, LongSupplier clock) {
+    ImagePublication(ImageExchange wire, String page, String account, Runnable permission, LongSupplier clock) {
         this(wire, page, account, permission, new ImageBudget(clock));
     }
 
-    ImageRehearsal(ImageExchange wire, String page, String account, Runnable permission, ImageBudget budget) {
+    ImagePublication(ImageExchange wire, String page, String account, Runnable permission, ImageBudget budget) {
         this.wire = wire;
         this.account = account;
         this.permission = permission;
@@ -221,7 +221,7 @@ public final class ImageRehearsal {
         throw new IllegalStateException();
     }
 
-    synchronized Result run(
+    synchronized Result execute(
             ImageJournal journal, byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
         if (used) {
             throw new IllegalStateException();

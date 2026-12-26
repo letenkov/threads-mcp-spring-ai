@@ -45,10 +45,10 @@ import static ru.letenkov.threadsmcp.client.ImageExchange.Step.PUBLISH;
 import static ru.letenkov.threadsmcp.client.ImageExchange.Step.SOURCE;
 import static ru.letenkov.threadsmcp.client.ImageExchange.Step.STATUS;
 import static ru.letenkov.threadsmcp.client.ImageExchange.Step.UPLOAD;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Outcome;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Result;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Cleanup;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Outcome;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Result;
+import static ru.letenkov.threadsmcp.client.ImagePublication.Stage;
 import static ru.letenkov.threadsmcp.client.SimulatedMeta.Grant;
 import static ru.letenkov.threadsmcp.client.SimulatedMeta.IP;
 import static ru.letenkov.threadsmcp.client.SimulatedMeta.PAGE_SCOPES;
@@ -57,7 +57,7 @@ import static ru.letenkov.threadsmcp.client.SimulatedMeta.THREADS_SCOPES;
 import static ru.letenkov.threadsmcp.client.SimulatedMeta.THREAD_URL;
 import static ru.letenkov.threadsmcp.client.SimulatedMeta.json;
 
-class ImageRehearsalTest {
+class ImagePublicationTest {
     private static final String TEXT = "Caption + ?&=\n🌿";
     // Transport sentinel only. The decoder tests use real PNG and JPEG files.
     private static final byte[] PNG = {(byte) 137, 80, 78, 71, 13, 10, 26, 10, 42};
@@ -84,7 +84,7 @@ class ImageRehearsalTest {
             return modify.apply(r, server.exchange(r));
         }
     };
-    private final ImageRehearsal flow = new ImageRehearsal(
+    private final ImagePublication flow = new ImagePublication(
             wire,
             "73",
             "42",
@@ -165,7 +165,7 @@ class ImageRehearsalTest {
     }
 
     private Result run() {
-        var result = flow.run(journal, PNG, 4, 2, TEXT, b -> Arrays.equals(PNG, b));
+        var result = flow.execute(journal, PNG, 4, 2, TEXT, b -> Arrays.equals(PNG, b));
         for (var step : List.of(UPLOAD, CREATE, PUBLISH, DELETE)) {
             assertTrue(count(step) <= 1);
         }
@@ -373,7 +373,7 @@ class ImageRehearsalTest {
 
     @Test
     void unsupportedProfileStopsBeforeContainerAndRetainsReasonAfterCleanup() {
-        var result = flow.run(journal, PNG, 4, 2, TEXT, bytes -> {
+        var result = flow.execute(journal, PNG, 4, 2, TEXT, bytes -> {
             throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.UNSUPPORTED_PROFILE);
         });
         assertEquals(Stage.SOURCE, result.stage());
@@ -455,6 +455,32 @@ class ImageRehearsalTest {
         if (terminal) {
             assertEquals(Phase.DISCARDED, journal.inspect().getFirst().phase());
         }
+    }
+
+    @Test
+    void interruptedStatusWaitStopsBeforePublishing() {
+        replace(STATUS, json(Map.of("id", "8201", "status", "IN_PROGRESS")));
+        var transport = new LiveImageExchange("page", "threads", () -> {});
+        pause = () -> {
+            Thread.currentThread().interrupt();
+            transport.pause();
+        };
+
+        Result result;
+        try {
+            result = run();
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertEquals(Stage.STATUS, result.stage());
+        assertEquals(ImageDiagnostic.Reason.INTERRUPTED, result.diagnostic().reason());
+        assertEquals(Outcome.NOT_STARTED, result.publication());
+        assertEquals(1, count(STATUS));
+        assertEquals(0, count(PUBLISH));
+        assertEquals(0, count(DELETE));
+        assertThrows(IllegalStateException.class, this::run);
     }
 
     @Test

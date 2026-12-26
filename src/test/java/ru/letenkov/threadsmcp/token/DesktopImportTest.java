@@ -246,7 +246,7 @@ class DesktopImportTest {
                     }
                     return new ThreadsApiClient.ImageConnection(
                             "IDENTITIES_VERIFIED",
-                            ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE,
+                            ru.letenkov.threadsmcp.client.ImagePublication.Stage.COMPLETE,
                             true,
                             true,
                             null);

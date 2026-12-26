@@ -530,10 +530,13 @@ Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard
 
 ## Offline image publication checks
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageRehearsalTest,ImageComparisonTest test`
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublicationTest,ImageComparisonTest test`
 after populating the Maven cache. The transport tests use sentinels to check
 request bodies, credential separation, object ownership, status polling and
-cleanup after failures. The comparison tests generate actual PNG and JPEG
+cleanup after failures. The interruption test stops the wait after the first
+`IN_PROGRESS` response. It checks that the interrupt flag remains set, no
+publication or deletion follows and the operation cannot be reused.
+The comparison tests generate actual PNG and JPEG
 images in memory. They also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
 at eight JPEG quality settings from 60 to 100. Negative cases cover local color
 shifts, alternating brightness, an isolated bright mark, excessive color error
@@ -548,12 +551,12 @@ The test fixture `src/test/resources/fixtures/urgb.icc` contains only the 456-by
 uRGB profile marked CC0 in the Facebook photo experiment. Tests insert it into
 a generated JPEG and check the local rejection, remote match, altered pixels,
 wrong dimensions, unknown profile, changed segment numbering, truncation,
-duplicate segments and trailing data. ImageRehearsalTest checks that a rejected
+duplicate segments and trailing data. ImagePublicationTest checks that a rejected
 source never reaches container creation and keeps its reason after cleanup.
 
 ## Image simulation recovery
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImageRehearsalTest test`.
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImagePublicationTest test`.
 The crash tests start child JVMs with synthetic data and stop each child immediately before or after a fixture mutation. A second JVM tries the same submission with a different Page. Tests also inject a failed atomic replacement, malformed and oversized files, changed permissions, and a clock at the 24-hour boundary. No disk is filled. The ZIP check above rotates a synthetic credential during the form and inspects the journal after process exit. See [manual recovery](../en/images.md#interrupted-simulations).
 
 ## Live image adapter checks
@@ -565,7 +568,7 @@ It must never accept all three choices in live mode or create a live journal.
 ZIP tests require the same image tool names in simulation and live mode, with
 11 tools without replies and 12 with replies. Check titles and all four hints.
 The default catalog has eight read tools. The owner CLI runs outside MCP.
-ImageRehearsalTest changes each identity after a successful check and requires
+ImagePublicationTest changes each identity after a successful check and requires
 zero uploads. Fixture tests verify GET order,
 early termination, numeric Graph errors, redaction and missing HTTP status.
 A live post requires separate owner approval. Verify the Page, source, post,

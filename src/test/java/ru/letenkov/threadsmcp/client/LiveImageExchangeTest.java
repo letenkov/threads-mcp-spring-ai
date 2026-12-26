@@ -149,7 +149,7 @@ class LiveImageExchangeTest {
                         .diagnostic
                         .reason());
         clock.set(java.time.Duration.ofSeconds(79).toNanos());
-        budget.enter(ImageRehearsal.Stage.RECHECK, clock.get());
+        budget.enter(ImagePublication.Stage.RECHECK, clock.get());
         assertEquals(1_000_000_000L, budget.remaining());
         clock.addAndGet(1_000_000_000L);
         assertThrows(ImageDiagnostic.Stop.class, budget::remaining);
