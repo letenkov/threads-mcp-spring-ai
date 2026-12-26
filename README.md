@@ -52,18 +52,30 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## What can I do?
 
+By default, you get **8 read tools**. HTTP supports only these eight. The development build of the Desktop plugin offers **12 tools** with posts, replies and images enabled.
+
+To read account data, start with `threads_basic` and add the [Meta permissions](docs/en/meta-setup.md) listed for each task.
+
 | Task | Tool | Access |
 |---|---|---|
 | Verify the connected account | [`threads_get_profile`](docs/en/tools.md#threads_get_profile) | Read |
 | Page through your posts | [`threads_get_threads`](docs/en/tools.md#threads_get_threads) | Read |
-| Search public posts | [`threads_search_posts`](docs/en/tools.md#threads_search_posts) | Read |
-| List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read |
+| Search public posts | [`threads_search_posts`](docs/en/tools.md#threads_search_posts) | Read + `threads_keyword_search` |
+| List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read + `threads_manage_mentions` |
 | Look up a post by ID | [`threads_get_thread`](docs/en/tools.md#threads_get_thread) | Read |
-| Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read |
-| Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read |
-| Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read |
-| Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Write disabled by default |
-| Reply to a post or comment | [`threads_reply_to_thread`](docs/en/tools.md#threads_reply_to_thread) | Write disabled by default |
+| Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read + `threads_manage_insights` |
+| Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read + `threads_read_replies` |
+| Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read + `threads_read_replies` |
+| Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Enable posting |
+| Reply to a post or comment | [`threads_reply_to_thread`](docs/en/tools.md#threads_reply_to_thread) | Enable posts and replies |
+| Preview a local PNG or JPEG | [`threads_prepare_image`](docs/en/images.md#enable-the-preview) | Desktop only. Approve one file read |
+| Simulate or publish an image post | [`threads_publish_image`](docs/en/images.md#live-image-publishing) | Desktop only. Confirm the exact draft |
+
+For images, [enable posting](docs/en/publishing.md) and [configure Desktop images](docs/en/images.md). Desktop receives the preview without uploading it to Meta.
+
+Image posts default to [offline simulation](docs/en/images.md#try-the-simulation). Only `live` sends the image to Meta. **Text posts and replies remain live in both modes.**
+
+**Terminal check** · In the development build, use [`--check-image-connection`](docs/en/images.md#connection-check) to verify the Threads profile and Facebook Page before selecting a file.
 
 [Tool reference and sample responses](docs/en/tools.md) · [Limits](docs/en/limitations.md)
 

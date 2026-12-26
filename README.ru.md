@@ -52,18 +52,30 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## Что можно делать
 
+По умолчанию доступны **8 инструментов чтения**. По HTTP доступны только они. Если включить посты, ответы и изображения, в тестовой сборке плагина Desktop будет **12 инструментов**.
+
+Для чтения данных аккаунта нужны `threads_basic` и [дополнительные права Meta](docs/ru/meta-setup.md), указанные для конкретной задачи.
+
 | Задача | Инструмент | Доступ |
 |---|---|---|
 | Проверить подключённый профиль | [`threads_get_profile`](docs/ru/tools.md#threads_get_profile) | Чтение |
 | Получить страницу своих публикаций | [`threads_get_threads`](docs/ru/tools.md#threads_get_threads) | Чтение |
-| Найти публичные посты | [`threads_search_posts`](docs/ru/tools.md#threads_search_posts) | Чтение |
-| Посмотреть упоминания своего профиля | [`threads_get_mentions`](docs/ru/tools.md#threads_get_mentions) | Чтение |
+| Найти публичные посты | [`threads_search_posts`](docs/ru/tools.md#threads_search_posts) | Чтение + `threads_keyword_search` |
+| Посмотреть упоминания своего профиля | [`threads_get_mentions`](docs/ru/tools.md#threads_get_mentions) | Чтение + `threads_manage_mentions` |
 | Найти пост по ID | [`threads_get_thread`](docs/ru/tools.md#threads_get_thread) | Чтение |
-| Получить метрики аккаунта или поста | [`threads_get_insights`](docs/ru/tools.md#threads_get_insights) | Чтение |
-| Прочитать прямые ответы | [`threads_get_replies`](docs/ru/tools.md#threads_get_replies) | Чтение |
-| Получить обсуждение с вложенными ответами одним списком | [`threads_get_conversation`](docs/ru/tools.md#threads_get_conversation) | Чтение |
-| Опубликовать текстовый пост | [`threads_create_thread`](docs/ru/tools.md#threads_create_thread) | Запись отключена по умолчанию |
-| Ответить на пост или комментарий | [`threads_reply_to_thread`](docs/ru/tools.md#threads_reply_to_thread) | Запись отключена по умолчанию |
+| Получить метрики аккаунта или поста | [`threads_get_insights`](docs/ru/tools.md#threads_get_insights) | Чтение + `threads_manage_insights` |
+| Прочитать прямые ответы | [`threads_get_replies`](docs/ru/tools.md#threads_get_replies) | Чтение + `threads_read_replies` |
+| Получить обсуждение с вложенными ответами одним списком | [`threads_get_conversation`](docs/ru/tools.md#threads_get_conversation) | Чтение + `threads_read_replies` |
+| Опубликовать текстовый пост | [`threads_create_thread`](docs/ru/tools.md#threads_create_thread) | Включить публикацию постов |
+| Ответить на пост или комментарий | [`threads_reply_to_thread`](docs/ru/tools.md#threads_reply_to_thread) | Включить посты и ответы |
+| Посмотреть локальный PNG или JPEG | [`threads_prepare_image`](docs/ru/images.md#включение) | Только Desktop. Разрешить однократное чтение файла |
+| Опубликовать пост с изображением или запустить имитацию | [`threads_publish_image`](docs/ru/images.md#реальная-публикация) | Только Desktop. Подтвердить конкретный черновик |
+
+Для изображений включите [публикацию постов](docs/ru/publishing.md) и отдельно настройте [изображения в Desktop](docs/ru/images.md). При предпросмотре Desktop получает изображение без загрузки в Meta.
+
+По умолчанию сервер [имитирует публикацию изображения](docs/ru/images.md#проверка-имитации). Только в режиме `live` он отправляет изображение в Meta. **Текстовые посты и ответы публикуются по-настоящему в обоих режимах.**
+
+**Проверка из терминала** · В сборке для разработки команда [`--check-image-connection`](docs/ru/images.md#проверка-подключения) позволяет сверить профиль Threads и страницу Facebook до выбора файла.
 
 [Справочник инструментов и примеры ответов](docs/ru/tools.md) · [Ограничения](docs/ru/limitations.md)
 
