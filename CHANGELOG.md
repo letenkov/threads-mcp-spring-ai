@@ -4,6 +4,7 @@
 
 ### Added
 
+- Request `follower_demographics` for the connected account by country, city, age or gender. Supply one `breakdown` without dates or other metrics.
 - Request `shares` for an individual post with `threads_get_insights`. Shares and reposts are reported separately.
 - Account insights now return per-link click counts in `linkTotalValues` when Threads supplies them. URLs include their original query parameters.
 - Documented the proposed v0.8.0 analytics contract and added synthetic examples for link clicks, follower counts, demographics and post shares.

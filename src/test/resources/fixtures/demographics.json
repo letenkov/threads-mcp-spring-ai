@@ -1,0 +1,3 @@
+{"data":[{"name":"follower_demographics","period":"day","total_value":{"breakdowns":[
+  {"dimension_keys":["city"],"results":[{"dimension_values":["Example City"],"value":0}]}
+]}}]}

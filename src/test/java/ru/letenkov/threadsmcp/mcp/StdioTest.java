@@ -386,6 +386,8 @@ class StdioTest {
             invalidSchema("threads_get_thread", Map.of("threadId","123","text","extra"));
             invalidSchema("threads_get_threads", Map.of("page",2));
             invalidSchema("threads_get_insights", Map.of("target","ACCOUNT","metrics",List.of("views"),"other",0));
+            invalidSchema("threads_get_insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", List.of("age")));
             invalidSchema("threads_get_replies", Map.of("threadId","123","other",0));
             invalidSchema("threads_get_conversation", Map.of("threadId","123","other",0));
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
@@ -418,6 +420,13 @@ class StdioTest {
             assertEquals("https://example.org/b", links.at("/1/linkUrl").asString());
             assertEquals(7, links.at("/1/value").asInt());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
+            assertFalse(account.at("/items/0").has("breakdowns"));
+            var demographics = call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", "city"), false);
+            var group = demographics.at("/items/0/breakdowns/0");
+            assertEquals("city", group.at("/dimensionKeys/0").asString());
+            assertEquals("Example City", group.at("/results/0/dimensionValues/0").asString());
+            assertEquals(0, group.at("/results/0/value").asInt(-1));
             assertEquals("INVALID_ARGUMENT", call("insights", Map.of("target", "ACCOUNT",
                     "metrics", List.of("shares")), true).get("code").asString());
             var insights = call("insights", Map.of("target", "POST", "threadId", "123",

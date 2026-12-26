@@ -197,12 +197,10 @@ class ThreadsApiClientTest {
 
     static List<Arguments> insightCases() throws IOException {
         var cases = new ArrayList<Arguments>();
-        for (String file : List.of("clicks", "followers", "shares", "invalid-arguments")) {
+        for (String file : List.of("clicks", "followers", "shares", "demographics", "invalid-arguments")) {
             var resource = new ClassPathResource("fixtures/analytics/" + file + ".json");
             for (var row : JsonMapper.shared().readTree(resource.getContentAsByteArray())) {
                 String name = row.get("name").asString();
-                if (file.equals("invalid-arguments") && !List.of("dated-followers", "mixed-dated-followers",
-                        "account-shares", "post-clicks", "post-dates").contains(name)) continue;
                 cases.add(Arguments.of(name, row));
             }
         }
@@ -216,20 +214,22 @@ class ThreadsApiClientTest {
         String target = args.get("target").asString();
         String threadId = args.has("threadId") ? args.get("threadId").asString() : null;
         var metrics = args.get("metrics").valueStream().map(JsonNode::asString).toList();
+        String breakdown = args.has("breakdown") ? args.get("breakdown").asString() : null;
         Long since = args.has("since") ? args.get("since").asLong() : null;
         Long until = args.has("until") ? args.get("until").asLong() : null;
         if (row.has("upstream")) {
             String dates = since == null ? "" : "&since=" + since + "&until=" + until;
             String path = target.equals("POST") ? threadId + "/insights" : "me/threads_insights";
-            mock.expect(requestTo(BASE + path + "?metric=" + String.join(",", metrics) + dates))
+            String group = breakdown == null ? "" : "&breakdown=" + breakdown;
+            mock.expect(requestTo(BASE + path + "?metric=" + String.join(",", metrics) + group + dates))
                     .andExpect(header("Authorization", "Bearer " + TOKEN))
                     .andRespond(withSuccess(row.get("upstream").toString(), MediaType.APPLICATION_JSON));
         }
         if (row.has("error")) {
-            var error = assertThrows(Failure.class, () -> api.insights(target, threadId, metrics, since, until));
+            var error = assertThrows(Failure.class, () -> api.insights(target, threadId, metrics, since, until, breakdown));
             assertEquals(row.get("error").asString(), error.problem.code().name());
         } else {
-            var result = api.insights(target, threadId, metrics, since, until);
+            var result = api.insights(target, threadId, metrics, since, until, breakdown);
             var json = JsonMapper.shared();
             assertEquals(row.get("items"), json.readTree(json.writeValueAsString(result.items())));
         }
@@ -261,6 +261,49 @@ class ThreadsApiClientTest {
         String url = "https://example.org/?q=a%20b&x=1";
         assertEquals(List.of(new ThreadsApiClient.LinkTotalValue(url, 2L),
                 new ThreadsApiClient.LinkTotalValue(url, 3L)), item.linkTotalValues());
+        mock.verify();
+    }
+
+    private static final String CITY = BASE + "me/threads_insights?metric=follower_demographics&breakdown=city";
+
+    private ThreadsApiClient.Insights cityInsights() {
+        return api.insights("ACCOUNT", null, List.of("follower_demographics"), null, null, "city");
+    }
+
+    @Test void preservesGroupOrderMissingCountsAndIndependentTotal() {
+        mock.expect(requestTo(CITY)).andRespond(withSuccess("""
+                {"data":[{"name":"follower_demographics","total_value":{"value":15,"breakdowns":[
+                    {"dimension_keys":["city"],"results":[]},
+                    {"dimension_keys":["city"],"results":[
+                        {"dimension_values":["B"]},{"dimension_values":["A"],"value":2}]}]}}]}
+                """, MediaType.APPLICATION_JSON));
+        var item = cityInsights().items().getFirst();
+        assertEquals(15L, item.totalValue());
+        assertEquals(2, item.breakdowns().size());
+        assertTrue(item.breakdowns().getFirst().results().isEmpty());
+        assertEquals(List.of(new ThreadsApiClient.DimensionResult(List.of("B"), null),
+                new ThreadsApiClient.DimensionResult(List.of("A"), 2L)), item.breakdowns().getLast().results());
+        mock.verify();
+    }
+
+    @Test void demographicsDeniedIsNotAnEmptyAudience() {
+        mock.expect(requestTo(CITY)).andRespond(withRawStatus(403).body("private-marker"));
+        var error = assertThrows(Failure.class, this::cityInsights).problem;
+        assertEquals(Code.PERMISSION_DENIED, error.code());
+        assertFalse(error.toString().contains("private-marker"));
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "[{}]", "[{\"dimension_keys\":[\"city\",\"age\"],\"results\":[]}]",
+            "[{\"dimension_keys\":[\"city\"],\"results\":null}]",
+            "[{\"dimension_keys\":[\"city\"],\"results\":[{\"dimension_values\":[42]}]}]",
+            "[{\"dimension_keys\":[\"city\"],\"results\":[{\"dimension_values\":[\"A\",\"B\"]}]}]"})
+    void malformedGroupsRejectTheResponse(String groups) {
+        mock.expect(requestTo(CITY)).andRespond(withSuccess("""
+                {"data":[{"name":"follower_demographics","total_value":{"breakdowns":%s}}]}
+                """.formatted(groups), MediaType.APPLICATION_JSON));
+        assertEquals(Code.UPSTREAM_ERROR, assertThrows(Failure.class, this::cityInsights).problem.code());
         mock.verify();
     }
 

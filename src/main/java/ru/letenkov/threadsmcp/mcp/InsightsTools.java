@@ -18,10 +18,12 @@ public record InsightsTools(ThreadsApiClient client) {
     public CallToolResult insights(
             @McpToolParam(required = true, description = "ACCOUNT or POST") String target,
             @McpToolParam(required = false, description = "Required only for POST") String threadId,
-            @McpToolParam(required = true, description = "views, likes, replies, reposts, quotes. ACCOUNT also accepts clicks, followers_count. "
+            @McpToolParam(required = true, description = "views, likes, replies, reposts, quotes. ACCOUNT also accepts clicks, followers_count, follower_demographics. "
                     + "POST also accepts shares, separate from reposts") List<String> metrics,
             @McpToolParam(required = false, description = "ACCOUNT only, supply both bounds in Unix seconds") Long since,
-            @McpToolParam(required = false, description = "ACCOUNT only, supply both bounds in Unix seconds") Long until) {
-        return ToolResults.call(() -> client.insights(target, threadId, metrics, since, until));
+            @McpToolParam(required = false, description = "ACCOUNT only, supply both bounds in Unix seconds") Long until,
+            @McpToolParam(required = false, description = "Required only for follower_demographics. Choose country, city, age or gender. "
+                    + "Request this metric alone without dates. Preserve raw values without assuming percentages.") String breakdown) {
+        return ToolResults.call(() -> client.insights(target, threadId, metrics, since, until, breakdown));
     }
 }
