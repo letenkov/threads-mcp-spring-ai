@@ -62,7 +62,8 @@ class ImageCrashTest {
             }
         };
         var flow = new ImagePublication(wire, "73", "42", () -> {}, System::nanoTime);
-        if (!flow.execute(journal, PNG, 4, 2, TEXT, b -> true).complete()) {
+        if (!flow.execute(journal, new ImagePublication.Input(PNG, 4, 2, TEXT, b -> true))
+                .complete()) {
             throw new AssertionError();
         }
     }
@@ -92,7 +93,9 @@ class ImageCrashTest {
             }
         };
         var flow = new ImagePublication(wire, "74", "42", () -> {}, System::nanoTime);
-        return assertThrows(ApiErrorMapper.Failure.class, () -> flow.execute(journal, PNG, 4, 2, TEXT, b -> true))
+        return assertThrows(
+                        ApiErrorMapper.Failure.class,
+                        () -> flow.execute(journal, new ImagePublication.Input(PNG, 4, 2, TEXT, b -> true)))
                 .problem
                 .code();
     }

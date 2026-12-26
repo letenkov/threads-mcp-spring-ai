@@ -138,7 +138,7 @@ class ImagePublicationTest {
     }
 
     private Result run() {
-        var result = flow.execute(journal, PNG, 4, 2, TEXT, b -> Arrays.equals(PNG, b));
+        var result = flow.execute(journal, new ImagePublication.Input(PNG, 4, 2, TEXT, b -> Arrays.equals(PNG, b)));
         for (var step : List.of(UPLOAD, CREATE, PUBLISH, DELETE)) {
             assertTrue(count(step) <= 1);
         }
@@ -331,9 +331,9 @@ class ImagePublicationTest {
 
     @Test
     void unsupportedProfileStopsBeforeContainerAndRetainsReasonAfterCleanup() {
-        var result = flow.execute(journal, PNG, 4, 2, TEXT, bytes -> {
+        var result = flow.execute(journal, new ImagePublication.Input(PNG, 4, 2, TEXT, bytes -> {
             throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.UNSUPPORTED_PROFILE);
-        });
+        }));
         assertEquals(Stage.SOURCE, result.stage());
         assertEquals(
                 ImageDiagnostic.Reason.UNSUPPORTED_PROFILE, result.diagnostic().reason());

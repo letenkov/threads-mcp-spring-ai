@@ -55,6 +55,20 @@ public final class ImagePublication {
         CONFIRMED
     }
 
+    /** Borrows the approved PNG until execute returns. DesktopImages clears the buffer. */
+    public record Input(byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
+        @Override
+        public String toString() {
+            return "ImagePublication.Input[redacted]";
+        }
+
+        private void verify(byte[] received) {
+            if (!matches.test(received)) {
+                throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.PIXELS_MISMATCH);
+            }
+        }
+    }
+
     public record Timing(
             long elapsedMs,
             Map<String, Long> stageMs,
@@ -76,6 +90,20 @@ public final class ImagePublication {
             Timing timing) {
         public boolean complete() {
             return stage == COMPLETE;
+        }
+
+        Result withoutPostId() {
+            return new Result(
+                    operationId,
+                    stage,
+                    publication,
+                    cleanup,
+                    verified,
+                    rechecked,
+                    statusReads,
+                    null,
+                    diagnostic,
+                    timing);
         }
     }
 
@@ -99,6 +127,7 @@ public final class ImagePublication {
     private boolean verified;
     private boolean rechecked;
     private boolean used;
+    private boolean sourceOwned;
     private boolean terminalFailure;
     private int reads;
 
@@ -113,6 +142,140 @@ public final class ImagePublication {
         this.budget = budget;
         this.stageStart = budget.now();
         api = new ImageApi(new PublicationExchange(), page, account, this::check);
+    }
+
+    synchronized Result execute(ImageJournal journal, Input input) {
+        if (used) {
+            throw new IllegalStateException();
+        }
+        used = true;
+        return journal.execute(account, input.caption(), input.png(), reservation -> {
+            operation = reservation;
+            return perform(input);
+        });
+    }
+
+    private Result perform(Input input) {
+        ImageDiagnostic diagnostic = null;
+        try {
+            verifyIdentities();
+            uploadTemporaryImage(input.png());
+            verifySource(input);
+            createContainer(input.caption());
+            awaitContainer();
+            publish();
+            verifyPublication(input);
+            cleanup();
+            recheckPublication(input);
+        } catch (RuntimeException stopped) {
+            diagnostic = ImageDiagnostic.from(stopped);
+            discardIfSafe();
+        }
+        return new Result(
+                operation.id(), stage, publication, cleanup, verified, rechecked, reads, postId, diagnostic, timing());
+    }
+
+    private void verifyIdentities() {
+        api.profile();
+        enter(FACEBOOK_PAGE);
+        api.page();
+    }
+
+    private void uploadTemporaryImage(byte[] png) {
+        enter(UPLOAD);
+        operation.advance(Phase.UPLOADING, null);
+        cleanup = UNKNOWN;
+        String photo = api.upload(png);
+        operation.advance(Phase.UPLOADED, photo);
+        cleanup = RETAINED;
+    }
+
+    private void verifySource(Input input) {
+        enter(SOURCE);
+        api.inspectSource();
+        sourceOwned = true;
+        input.verify(api.source(input.width(), input.height()));
+    }
+
+    private void createContainer(String caption) {
+        enter(CREATE);
+        api.profile();
+        operation.advance(Phase.CREATING, null);
+        operation.advance(Phase.CREATED, api.create(caption));
+    }
+
+    private void awaitContainer() {
+        enter(STATUS);
+        for (int attempt = 0; attempt < 4; attempt++) {
+            if (attempt > 0) {
+                wire.pause();
+            }
+            reads++;
+            String status = api.status();
+            check();
+            if ("FINISHED".equals(status)) {
+                return;
+            }
+            if (!"IN_PROGRESS".equals(status)) {
+                if (!"ERROR".equals(status) && !"EXPIRED".equals(status)) {
+                    publication = Outcome.UNKNOWN;
+                    operation.advance(Phase.UNCERTAIN, null);
+                } else {
+                    terminalFailure = true;
+                }
+                break;
+            }
+        }
+        throw new IllegalStateException();
+    }
+
+    private void publish() {
+        api.profile();
+        check();
+        enter(PUBLISH);
+        operation.advance(Phase.PUBLISHING, null);
+        // A lost response must never trigger another POST or automatic source deletion.
+        publication = Outcome.UNKNOWN;
+        postId = api.publish();
+        publication = Outcome.CONFIRMED;
+        operation.advance(Phase.PUBLISHED, postId);
+    }
+
+    private void verifyPublication(Input input) {
+        enter(VERIFY);
+        checkPublishedImage(input);
+        verified = true;
+        operation.advance(Phase.VERIFIED, null);
+    }
+
+    private void cleanup() {
+        enter(CLEANUP);
+        removeTemporaryImage();
+    }
+
+    private void recheckPublication(Input input) {
+        enter(RECHECK);
+        checkPublishedImage(input);
+        operation.advance(Phase.COMPLETE, null);
+        rechecked = true;
+        enter(COMPLETE);
+    }
+
+    private void checkPublishedImage(Input input) {
+        api.profile();
+        input.verify(api.published(input.caption()));
+        check();
+    }
+
+    private void discardIfSafe() {
+        if (!sourceOwned || publication != Outcome.NOT_STARTED || (stage != SOURCE && !terminalFailure)) {
+            return;
+        }
+        try {
+            removeTemporaryImage();
+        } catch (RuntimeException ignored) {
+            // Keep the original diagnostic and the last known cleanup state.
+        }
     }
 
     private void enter(Stage next) {
@@ -186,7 +349,7 @@ public final class ImagePublication {
         budget.remaining();
     }
 
-    private void remove() {
+    private void removeTemporaryImage() {
         api.confirmOwner();
         check();
         boolean discard = publication == Outcome.NOT_STARTED;
@@ -195,108 +358,5 @@ public final class ImagePublication {
         api.delete();
         cleanup = CONFIRMED;
         operation.advance(discard ? Phase.DISCARDED : Phase.DELETED, null);
-    }
-
-    private void ready() {
-        for (int attempt = 0; attempt < 4; attempt++) {
-            if (attempt > 0) {
-                wire.pause();
-            }
-            reads++;
-            String status = api.status();
-            check();
-            if ("FINISHED".equals(status)) {
-                return;
-            }
-            if (!"IN_PROGRESS".equals(status)) {
-                if (!"ERROR".equals(status) && !"EXPIRED".equals(status)) {
-                    publication = Outcome.UNKNOWN;
-                    operation.advance(Phase.UNCERTAIN, null);
-                } else {
-                    terminalFailure = true;
-                }
-                break;
-            }
-        }
-        throw new IllegalStateException();
-    }
-
-    synchronized Result execute(
-            ImageJournal journal, byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
-        if (used) {
-            throw new IllegalStateException();
-        }
-        used = true;
-        return journal.execute(account, caption, png, reservation -> {
-            operation = reservation;
-            return perform(png, width, height, caption, matches);
-        });
-    }
-
-    private static void compare(Predicate<byte[]> matches, byte[] received) {
-        if (!matches.test(received)) {
-            throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.PIXELS_MISMATCH);
-        }
-    }
-
-    private Result perform(byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
-        ImageDiagnostic diagnostic = null;
-        boolean owned = false;
-        try {
-            api.profile();
-            enter(FACEBOOK_PAGE);
-            api.page();
-            enter(UPLOAD);
-            operation.advance(Phase.UPLOADING, null);
-            cleanup = UNKNOWN;
-            String photo = api.upload(png);
-            operation.advance(Phase.UPLOADED, photo);
-            cleanup = RETAINED;
-            enter(SOURCE);
-            api.inspectSource();
-            owned = true;
-            compare(matches, api.source(width, height));
-            enter(CREATE);
-            api.profile();
-            operation.advance(Phase.CREATING, null);
-            operation.advance(Phase.CREATED, api.create(caption));
-            enter(STATUS);
-            ready();
-            api.profile();
-            check();
-            enter(PUBLISH);
-            operation.advance(Phase.PUBLISHING, null);
-            publication = Outcome.UNKNOWN;
-            postId = api.publish();
-            publication = Outcome.CONFIRMED;
-            operation.advance(Phase.PUBLISHED, postId);
-            enter(VERIFY);
-            api.profile();
-            compare(matches, api.published(caption));
-            check();
-            verified = true;
-            operation.advance(Phase.VERIFIED, null);
-            enter(CLEANUP);
-            remove();
-            enter(RECHECK);
-            api.profile();
-            compare(matches, api.published(caption));
-            check();
-            operation.advance(Phase.COMPLETE, null);
-            rechecked = true;
-            enter(COMPLETE);
-        } catch (RuntimeException stopped) {
-            diagnostic = ImageDiagnostic.from(stopped);
-            // A lost publication response must never lead to a retry or automatic source deletion.
-            if (owned && publication == Outcome.NOT_STARTED && (stage == SOURCE || terminalFailure)) {
-                try {
-                    remove();
-                } catch (RuntimeException ignored) {
-                    /* preserve cleanup state */
-                }
-            }
-        }
-        return new Result(
-                operation.id(), stage, publication, cleanup, verified, rechecked, reads, postId, diagnostic, timing());
     }
 }

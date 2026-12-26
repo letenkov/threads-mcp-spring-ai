@@ -530,8 +530,11 @@ Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard
 
 ## Offline image publication checks
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublicationTest,ImageComparisonTest test`
-after populating the Maven cache. The transport tests use sentinels to check
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublisherTest,ImagePublicationTest,ImageComparisonTest test`
+after populating the Maven cache. ImagePublisherTest checks account and token
+mismatches before journal reservation, a replaced token generation, duplicate
+simulation attempts and removal of the synthetic post ID from the result.
+The transport tests use sentinels to check
 request bodies, credential separation, object ownership, status polling and
 cleanup after failures. The interruption test stops the wait after the first
 `IN_PROGRESS` response. It checks that the interrupt flag remains set, no

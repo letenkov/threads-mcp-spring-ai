@@ -10,8 +10,10 @@ import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ImageDiagnostic;
 import ru.letenkov.threadsmcp.client.ImageDiagnostic.Reason;
 import ru.letenkov.threadsmcp.client.ImagePublication;
+import ru.letenkov.threadsmcp.client.ImagePublisher;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.token.ImageJournal;
+import ru.letenkov.threadsmcp.token.ImageSettings;
 
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.CONTAINER_FAILED;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.CONTAINER_NOT_READY;
@@ -82,32 +84,17 @@ public class PublishingService {
 
     static ImagePublication.Result submitImage(
             ThreadsApiClient client,
-            ru.letenkov.threadsmcp.token.ImageSettings settings,
+            ImageSettings settings,
             ImageJournal journal,
             DesktopImages.Details details,
             byte[] png,
             Runnable permission) {
+        var input = new ImagePublication.Input(
+                png, details.width(), details.height(), details.text(), bytes -> matchesRemote(png, bytes));
         if (settings.live()) {
-            return client.publishImage(
-                    journal,
-                    settings,
-                    png,
-                    details.width(),
-                    details.height(),
-                    details.text(),
-                    permission,
-                    bytes -> matchesRemote(png, bytes));
+            return ImagePublisher.publish(client, settings, journal, input, permission);
         }
-        return ThreadsApiClient.simulateImage(
-                journal,
-                details.page(),
-                details.account(),
-                png,
-                details.width(),
-                details.height(),
-                details.text(),
-                permission,
-                bytes -> matchesRemote(png, bytes));
+        return ImagePublisher.simulate(details.page(), details.account(), journal, input, permission);
     }
 
     private static boolean matchesRemote(byte[] png, byte[] received) {

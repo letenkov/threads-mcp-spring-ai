@@ -38,10 +38,14 @@ runs before Spring startup. After terminal consent, it delegates to
 The check reads the Threads profile through ImageApi before requesting the Facebook Page.
 A failed profile check stops the sequence. No draft or publication journal is opened.
 Publication checks both IDs independently.
-After approval, PublishingService passes the single-use PNG to
-[ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
-The default image path constructs a local fixture. Explicit live mode pins the verified
-Threads token and the Page credential to the preview and uses LiveImageExchange.
+
+After approval, PublishingService selects the mode and passes the preview PNG,
+dimensions, caption and comparison function to
+[ImagePublisher](../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublisher.java).
+Simulation uses SimulatedMeta and omits the synthetic post ID from the result.
+Live mode uses LiveImageExchange and one shared time budget for transport and workflow.
+ThreadsApiClient pins the Threads token generation and checks the account and token
+against the approved settings. DesktopImages clears the PNG buffer on return or failure.
 [`ImagePublication.execute()`](../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublication.java)
 orders the checks and operations. [ImageApi](../../src/main/java/ru/letenkov/threadsmcp/client/ImageApi.java)
 keeps the upstream IDs and signed URLs internal. The service rechecks local settings and

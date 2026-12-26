@@ -27,7 +27,6 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
-import ru.letenkov.threadsmcp.token.ImageJournal;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenState;
 
@@ -44,61 +43,6 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.TokenIssue;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.map;
 
 public final class ThreadsApiClient {
-    public ImagePublication.Result publishImage(
-            ImageJournal journal,
-            ru.letenkov.threadsmcp.token.ImageSettings settings,
-            byte[] png,
-            int width,
-            int height,
-            String caption,
-            Runnable check,
-            java.util.function.Predicate<byte[]> matches) {
-        Runnable guard = imageGuard(settings, check);
-        var budget = new ImageBudget(System::nanoTime);
-        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard, budget);
-        return new ImagePublication(wire, settings.page(), settings.account(), guard, budget)
-                .execute(journal, png, width, height, caption, matches);
-    }
-
-    private Runnable imageGuard(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable check) {
-        var pinned = forDesktopWrite(check);
-        Runnable guard = () -> {
-            if (!settings.live()
-                    || !settings.account().equals(config.expectedUserId())
-                    || !pinned.tokens.current().accessToken().equals(settings.threadsToken())) {
-                throw new Failure(PERMISSION_DENIED);
-            }
-        };
-        guard.run();
-        return guard;
-    }
-
-    public static ImagePublication.Result simulateImage(
-            ImageJournal journal,
-            String page,
-            String account,
-            byte[] png,
-            int width,
-            int height,
-            String caption,
-            Runnable check,
-            java.util.function.Predicate<byte[]> matches) {
-        var wire = new SimulatedMeta(page, account, caption, png, width, height);
-        var simulated = new ImagePublication(wire, page, account, check, System::nanoTime)
-                .execute(journal, png, width, height, caption, matches);
-        return new ImagePublication.Result(
-                simulated.operationId(),
-                simulated.stage(),
-                simulated.publication(),
-                simulated.cleanup(),
-                simulated.verified(),
-                simulated.rechecked(),
-                simulated.statusReads(),
-                null,
-                simulated.diagnostic(),
-                simulated.timing());
-    }
-
     public record Profile(String id, String username, String name, String biography, String profilePictureUrl) {}
 
     public record Post(
@@ -170,6 +114,20 @@ public final class ThreadsApiClient {
                 tokens.authorizationRejected(snapshot);
             }
         });
+    }
+
+    /** Recheck the approved account, token generation and local permissions before each request. */
+    Runnable desktopWriteGuard(String account, String token, Runnable check) {
+        var pinned = forDesktopWrite(check);
+        Runnable guard = () -> {
+            if (token == null
+                    || !account.equals(config.expectedUserId())
+                    || !pinned.tokens.current().accessToken().equals(token)) {
+                throw new Failure(PERMISSION_DENIED);
+            }
+        };
+        guard.run();
+        return guard;
     }
 
     public static ThreadsApiClient create(ThreadsProperties config) {
