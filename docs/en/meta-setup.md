@@ -30,6 +30,15 @@ The v0.6.2 Desktop ZIP also needs `threads_read_replies` for replies so it can c
 
 For all six read tools use the first three rows. Keep [publishing](publishing.md) disabled during setup. Granting app permissions and enabling tools in the server are separate steps.
 
+### Optional permissions for the source build
+
+v0.7.0-SNAPSHOT adds two [read tools](tools.md#threads_search_posts). Alongside
+`threads_basic`, search needs `threads_keyword_search` and mentions need
+`threads_manage_mentions`. Select only the permissions you use in your app’s
+Threads settings. Verify each call independently. If the token lacks a grant,
+authorize again through Meta. Keep tokens out of chat. A denied request returns
+`PERMISSION_DENIED`. An empty page is a successful read.
+
 ## 3. Issue a user token
 
 Under **Threads → Customize → Settings**, look for **User Token Generator** next to the accepted profile. If available, select **Generate Access Token**. Alternatively, in [Graph API Explorer](https://developers.facebook.com/tools/explorer/) select your app and the Threads domain if available. Proceed only when the token is for Threads. Verify the profile, permissions and expiry before saving it privately.

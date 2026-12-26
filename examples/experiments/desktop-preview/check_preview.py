@@ -150,14 +150,14 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                 extras.add('threads_create_thread')
             if 'threads.reply-enabled=true' in flags:
                 extras.add('threads_reply_to_thread')
-            if count >= 9:
+            if count >= 11:
                 extras.update((prepare, publish))
             if live:
                 extras.add(diagnostic)
             listing = check_catalog(receive()['result'], extras, live=live)
             tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count
-            if count >= 9:
+            if count >= 11:
                 assert set(tools[prepare]['properties']) == {'path', 'text'}
                 assert tools[prepare]['required'] == ['path']
                 assert list(tools[publish]['properties']) == ['draftId']
@@ -202,7 +202,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                             call(publish, draft, 'WRITE_DISABLED', yes, lambda: token.write_text(json.dumps(state)))
                         finally:
                             token.write_bytes(before[token])
-                    elif count == 10:
+                    elif count == 12:
                         call(publish, draft, 'WRITE_DISABLED', yes,
                              lambda: settings.write_text(settings.read_text().replace(secret, secret + '2')))
                     else:
@@ -273,14 +273,14 @@ def main():
             both = post + 'threads.reply-enabled=true\n'
             state['scopes'].append('threads_content_publish')
             (store / 'token.json').write_text(json.dumps(state))
-            images(root, server, post, 9)
-            images(root, server, both, 10, repeat=True)
-            images(root, server, both, 10, repeat=True, rotate=True)
-            images(root, server, post, 10, live=True)
-            images(root, server, both, 11, live=True)
-            images(root, server, both, 10, forms=False)
-            images(root, server, both, 8, invalid=True)
-            images(root, server, '', 6)
+            images(root, server, post, 11)
+            images(root, server, both, 12, repeat=True)
+            images(root, server, both, 12, repeat=True, rotate=True)
+            images(root, server, post, 12, live=True)
+            images(root, server, both, 13, live=True)
+            images(root, server, both, 12, forms=False)
+            images(root, server, both, 10, invalid=True)
+            images(root, server, '', 8)
             journal = store / 'image-simulation.json'
             original = journal.read_bytes()
             result = subprocess.run(['java', '-Duser.home=' + str(root), '-jar', str(root / 'server' / JAR),

@@ -35,6 +35,81 @@ class ThreadsApiClientTest {
                 .andRespond(withSuccess(new ClassPathResource("fixtures/" + name + ".json"), MediaType.APPLICATION_JSON));
     }
 
+    private static final String DISCOVERY = "fields=id,text,timestamp,permalink,media_type,has_replies,username";
+
+    @Test void searchEncodesQueryAndCursorExactlyOnce() {
+        fixture("keyword_search?q=%D0%AF%20C%2B%2B%20%26%23%25%3D%7Bx%7D&search_mode=KEYWORD&search_type=RECENT&"
+                + DISCOVERY + "&limit=25&after=a%2B%2F%3D", "search");
+        fixture("keyword_search?q=Java&search_mode=TAG&search_type=TOP&" + DISCOVERY + "&limit=50", "mentions");
+        var page = api.searchPosts(" Я C++ &#%={x} ", null, null, null, "a+/=");
+        assertEquals("a+/=", page.nextCursor());
+        assertFalse(page.toString().contains(TOKEN));
+        assertEquals(new ThreadsApiClient.PostDetails("123", "Spring AI", "2026-01-02T10:00:00+0000",
+                "https://example.org/posts/123", "TEXT_POST", false, "post_author"), page.items().getFirst());
+        var empty = api.searchPosts("Java", "TAG", "TOP", 50, null);
+        assertTrue(empty.items().isEmpty());
+        assertNull(empty.nextCursor());
+        mock.verify();
+    }
+
+    @Test void mentionsUsesOnlyConfiguredProfileAndReturnsNullableDetails() {
+        fixture("me/mentions?" + DISCOVERY + "&limit=25", "mentions");
+        fixture("me/mentions?since=1&until=2&" + DISCOVERY + "&limit=1", "search");
+        mock.expect(requestTo(BASE + "me/mentions?since=1&until=2&" + DISCOVERY + "&limit=1&after=a%2B%2F%3D"))
+                .andRespond(withSuccess("{\"data\":[{\"id\":\"456\"}]}", MediaType.APPLICATION_JSON));
+        assertTrue(api.mentions(null, null, null, null).items().isEmpty());
+        var first = api.mentions(1L, 2L, 1, null);
+        assertEquals("post_author", first.items().getFirst().username());
+        var last = api.mentions(1L, 2L, 1, first.nextCursor());
+        assertNull(last.nextCursor());
+        assertEquals(new ThreadsApiClient.PostDetails("456", null, null, null, null, null, null), last.items().getFirst());
+        mock.verify();
+    }
+
+    @Test void invalidDiscoveryInputMakesNoRequest() {
+        for (Runnable call : List.<Runnable>of(
+                () -> api.searchPosts(null, null, null, null, null),
+                () -> api.searchPosts("  ", null, null, null, null),
+                () -> api.searchPosts("a\nb", null, null, null, null),
+                () -> api.searchPosts("a", "ALL", null, null, null),
+                () -> api.searchPosts("a", null, "top", null, null),
+                () -> api.searchPosts("a", null, null, 51, null),
+                () -> api.mentions(1L, null, null, null),
+                () -> api.mentions(null, 2L, null, null),
+                () -> api.mentions(-1L, 2L, null, null),
+                () -> api.mentions(2L, 2L, null, null),
+                () -> api.mentions(2L, 1L, null, null),
+                () -> api.mentions(1L, 1767830400000L, null, null),
+                () -> api.mentions(null, null, 0, null),
+                () -> api.mentions(null, null, null, "https://example.org"))) {
+            assertEquals(Code.INVALID_ARGUMENT, assertThrows(Failure.class, call::run).problem.code());
+        }
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"data\":[{}]}", "{\"data\":[{\"id\":\"abc\"}]}",
+            "{\"data\":[{\"id\":\"1\"},{\"id\":\"2\"}]}",
+            "{\"data\":[],\"paging\":{\"next\":\"https://example.org/\"}}"})
+    void malformedDiscoveryResultsFailClosed(String body) {
+        mock.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        assertEquals(Code.UPSTREAM_ERROR, assertThrows(Failure.class,
+                () -> api.mentions(null, null, 1, null)).problem.code());
+        mock.verify();
+    }
+
+    @Test void discoveryDenialDoesNotDisableExistingReads() {
+        mock.expect(anything()).andRespond(withBadRequest().body(
+                "{\"error\":{\"code\":10,\"error_subcode\":4279067,\"message\":\"raw error\"}}"));
+        fixture("me?fields=id,username,name,threads_biography,threads_profile_picture_url", "profile");
+        var problem = assertThrows(Failure.class, () -> api.searchPosts("private-marker", null, null, null, null)).problem;
+        assertEquals(Code.PERMISSION_DENIED, problem.code());
+        assertFalse(problem.toString().contains("private-marker"));
+        assertFalse(problem.toString().contains("raw error"));
+        assertEquals("fixture", api.profile().username());
+        mock.verify();
+    }
+
     @Test void profileAndPosts() {
         String fields = "?fields=id,text,timestamp,permalink,media_type,has_replies";
         fixture("me?fields=id,username,name,threads_biography,threads_profile_picture_url", "profile");

@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Install the release JAR](../en/installation.md)
 
-The current source builds `0.6.2`. The latest stable download is
+The current source builds `0.7.0-SNAPSHOT`. The latest stable download is
 [v0.6.2](../releases/v0.6.2.md). Maven supplies the JAR manifest, MCP server
 version and plugin package version. Run `python3 -B scripts/check_release_docs.py`
 without a release tag during development. A snapshot cannot pass the tagged release check.
@@ -29,7 +29,7 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 
 The Python 3 smoke test starts a clean process without credentials, verifies the
 exact catalog and a missing-token error, then checks the diagnostic and write catalogs separately.
-Maven also exercises all eight tools over STDIO with simulated API responses.
+Maven also exercises eight read tools and two text write tools over STDIO with simulated API responses.
 Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
 
 ## Verify reproducible packaging

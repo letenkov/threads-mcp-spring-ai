@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Expected wire contract for the text-only STDIO and HTTP fixtures. */
 public final class ToolCatalog {
     private static final Set<String> READS = Set.of("threads_get_profile", "threads_get_thread",
-            "threads_get_threads", "threads_get_insights", "threads_get_replies", "threads_get_conversation");
+            "threads_get_threads", "threads_get_insights", "threads_get_replies", "threads_get_conversation",
+            "threads_search_posts", "threads_get_mentions");
     private static final String PING = "threads_bootstrap_ping";
 
     private ToolCatalog() {}

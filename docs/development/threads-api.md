@@ -6,6 +6,15 @@ This page describes the requests made by [ThreadsApiClient](../../src/main/java/
 for MCP tools and managed tokens. Use the [Meta collection](https://www.postman.com/meta/threads/collection/dht3nzz/threads-api)
 to cross-check upstream changes before changing fixtures or fields.
 
+## Search and mentions in the development build
+
+The [v0.7.0 contract](search-and-mentions.md) extends PostTools. Search uses
+`GET /keyword_search` with a separately encoded `q`, `search_mode` and `search_type`.
+Mentions use `GET /me/mentions` with optional paired Unix timestamps. Both reuse
+the profile guard, the fixed fields from the individual post request, page limits,
+opaque cursor validation and the shared error mapper. The write permissions
+cached by Desktop do not determine read access. Meta checks the token per request.
+
 ## Desktop publishing diagnostics
 
 The standard ZIP shares [diagnostics](../../examples/experiments/desktop-preview/README.md#диагностика-ошибок)

@@ -44,8 +44,8 @@ Keep tokens and raw responses private.
 | Server missing or exits immediately | Run `java -version` in the client's environment. Verify Java 21, the absolute path and the [JAR digest](installation.md). Check stderr locally |
 | No prompt after starting Java | STDIO waits for a client. Stop with Ctrl+C and run [Inspector](getting-started.md) |
 | Launcher rejects .env | Check the [file format](configuration.md), owner, permissions 0600 and token source. Manual mode requires a token. Managed mode can reopen an initialized store. Do not print the file |
-| Six tools instead of eight | Confirm the active running process, flag source and client refresh. Six is the safe default |
-| Eight tools unexpectedly | Disable writing in the active environment, stop all old processes, restart and verify six tools |
+| Read-only catalog size | Expect six tools in v0.6.2 and eight in 0.7.0-SNAPSHOT. Check the [tool names](tools.md) and server version |
+| Unexpected publishing tools | Disable writes in the active configuration, restart all server processes and check that the publishing tools are gone |
 | Inspector exits 5 | Read the tool error below. A rejected call can still mean the connection succeeded |
 
 ## Tool errors

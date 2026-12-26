@@ -75,7 +75,7 @@ The SDK validator reports a generic `INVALID_ARGUMENT` instead of echoing the in
 
 | Component | Responsibility |
 |---|---|
-| ProfileTools, PostTools, InsightsTools, ReplyTools | Six read operations. Each delegates to the API client |
+| ProfileTools, PostTools, InsightsTools, ReplyTools | Eight read operations in the current source. Each delegates to the API client |
 | [WriteTools](../../src/main/java/ru/letenkov/threadsmcp/mcp/WriteTools.java) | Registers two additional tools only when writing is enabled |
 | BootstrapTools | Diagnostic ping when explicitly enabled. Excluded from the default catalog |
 | [ToolResults](../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolResults.java) | Converts handler results and mapped failures to MCP responses |
@@ -155,7 +155,7 @@ when Spring destroys the bean. The coordinator uses its own daemon timer for
 election and renewal. The v1 lifecycle service and scheduler stay disabled.
 Only the writer schedules renewal. Readers reload the current generation on
 each request and can take over when the writer lock becomes available.
-All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
+All sessions expose the same eight read tools in the current source. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
 
 ### T9 desktop experiment

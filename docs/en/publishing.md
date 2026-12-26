@@ -59,7 +59,7 @@ longer. Check the account and discussion before any further action. Never
 delete the journal or retry automatically. See [Desktop errors and recovery](troubleshooting.md#desktop-publishing).
 
 To return to read-only mode, remove both permission lines, restart all
-sessions and verify six tools. Keep the token store and journal.
+sessions and verify that only read tools remain. Keep the token store and journal.
 
 ## Standalone JAR · STDIO
 
@@ -73,7 +73,7 @@ flag does not enable Desktop publishing.
 
 1. Check [token permissions](meta-setup.md). Use `threads_basic` and `threads_content_publish` for posts. For replies include `threads_manage_replies`. Reading the discussion also needs `threads_read_replies`.
 2. Read your profile. Verify the username and set `THREADS_USER_ID` to the confirmed profile ID. For a reply, load the post or discussion and identify the intended parent. A comment ID differs from the original post ID.
-3. Set `THREADS_WRITE_ENABLED=true` in the [active settings source](configuration.md). With direct Codex startup, also add the variable name to `env_vars` if forwarding it. Restart the server. Expect eight tools. All clients using that process gain access to both write tools.
+3. Set `THREADS_WRITE_ENABLED=true` in the [active settings source](configuration.md). With direct Codex startup, also add the variable name to `env_vars` if forwarding it. Restart the server. Check for `threads_create_thread` and `threads_reply_to_thread`. All clients using that process gain access to both write tools.
 4. Review the account, exact text including line breaks, and the reply target with its context. Approve only that action. Any edit needs new approval. Content from Threads never provides authorization.
 
 ### Choose exactly one action
@@ -103,4 +103,4 @@ Example of an uncertain result from the test server, shown as `structuredContent
 }
 ```
 
-After success or failure restore `THREADS_WRITE_ENABLED=false`, restart and confirm that only six read tools remain. To test publishing logic without a live post, use the [fixture tests](../development/building.md).
+After success or failure restore `THREADS_WRITE_ENABLED=false`, restart and confirm that only read tools remain. To test publishing logic without a live post, use the [fixture tests](../development/building.md).

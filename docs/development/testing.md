@@ -49,10 +49,10 @@ exercise the packaged STDIO server in all three modes.
 | [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime and renewal during an active read-only session |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |
-| [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, six or eight tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
+| [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, eight or ten tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
 | [BootstrapToolsTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/BootstrapToolsTest.java) | Diagnostic ping |
 | [Python tests](../../scripts) | Synthetic private files and environment, version mismatch, process exit, timeout and trailing stdout |
-| [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 6, 7 and 8 tools, calls and clean exit |
+| [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 8, 9 and 10 tools, calls and clean exit |
 
 ### Exclusive v1 token store
 
@@ -217,7 +217,7 @@ The released v0.3.0 server has no shared mode.
 [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java)
 starts Spring in child JVMs with a mock upstream. The writer renews once, saves
 generation 2 and reopens it after EOF. In the reader test the parent holds
-the writer lock. The child lists six read-only tools, reads a synthetic profile
+the writer lock. The child lists eight read-only tools, reads a synthetic profile
 and returns `NOT_AUTHORIZED` when the file becomes unreadable as a v2 record.
 Rejected launches must leave stdout empty and the input file unchanged.
 The HTTP rejection case activates the profile with web startup disabled.
@@ -233,7 +233,7 @@ The fixture uses a private temporary directory and synthetic credentials.
 
 [StdioHandoffTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioHandoffTest.java)
 starts three Spring applications with independent MCP streams and a common
-v2 store. All three list six read tools and read the synthetic profile before
+v2 store. All three list eight read tools and read the synthetic profile before
 and after a single renewal. Closing the first writer's stdin transfers the role
 to a reader. Killing the second writer transfers it to the last live session.
 The test never restarts either reader.
@@ -427,9 +427,9 @@ what was actually verified and any untested platforms without exposing user data
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.2.zip`
-after packaging. The check uses synthetic credentials and verifies 6, 7 and
-8 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.7.0-SNAPSHOT.zip`
+after packaging. The check uses synthetic credentials and verifies 8, 9 and
+10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
 
 Run `./mvnw -Dtest=DesktopImportTest,SharedRenewalTest,RenewalStoreTest test`
@@ -479,7 +479,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.6.2.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.7.0-SNAPSHOT.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 

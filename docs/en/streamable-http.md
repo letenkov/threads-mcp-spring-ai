@@ -7,9 +7,11 @@
 [Test in ChatGPT through OpenAI Tunnel](openai-tunnel.md)
 
 Use the [v0.6.2 JAR](installation.md) or build from source with JDK 21.
-HTTP exposes the six [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
+In v0.6.2, HTTP exposes the six [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
 data through OpenAI Tunnel using a locally issued JWT. The public HTTPS endpoint
 and OAuth sign-in described below still need verification.
+
+The source build adds [search and mentions](tools.md#threads_search_posts) to the six tools in v0.6.2. Include those permissions when reviewing HTTP access.
 
 ## Test without accounts
 
@@ -65,7 +67,7 @@ Authentication remains mandatory on /mcp. Writes and bootstrap ping prevent HTTP
    streams intact. Disable response buffering, limit body size and request rate,
    and keep tokens, session IDs and bodies out of logs. Do not expose the HTTP port.
 2. Use Inspector with Streamable HTTP and the public resource URL. Authenticate
-   with the OAuth provider. Check six tools and verify the profile before sharing data.
+   with the OAuth provider. Check the tool list for your build and verify the profile before sharing data.
 3. Follow [Connect to ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt)
    if your workspace permits it. Use the same HTTPS URL and OAuth. Results are sent
    to ChatGPT. Never paste secrets into chat. Reinitialize after a session expires
@@ -97,7 +99,7 @@ curl -sS -i --max-time 10 "$base/mcp"
    Enter **Threads MCP**, the public HTTPS URL including /mcp and OAuth.
    For manual client registration, copy the exact redirect URI from the connection
    settings into the MCP OAuth provider's allowlist. Leave Meta app callbacks unchanged.
-4. After sign-in, confirm six read tools. To test without account data, leave
+4. After sign-in, confirm six read tools for v0.6.2 or eight for 0.7.0-SNAPSHOT. To test without account data, leave
    `THREADS_ACCESS_TOKEN` empty and ask ChatGPT to call only `threads_get_profile`.
    Expect the tool error `NOT_AUTHORIZED`. An HTTP 401 instead indicates an MCP
    authentication problem. Keep the real account token unset until discovery is verified.

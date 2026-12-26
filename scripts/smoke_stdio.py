@@ -15,7 +15,8 @@ EOF_MARKER = object()
 EXIT_TIMEOUT = 5
 
 
-READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")}
+READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation", "mentions")}
+READ.add("threads_search_posts")
 
 
 def check_catalog(listing, extras=(), *, live=False):
@@ -43,7 +44,7 @@ def check_metadata(tool, *, live=False):
     title = tool.get("title")
     if not isinstance(title, str) or not title.strip() or title == name or hints.get("title") != title:
         raise AssertionError(f"Invalid display title for {name}")
-    read = name.startswith("threads_get_") or name in ("threads_bootstrap_ping", "threads_check_image_connection")
+    read = name in READ or name in ("threads_bootstrap_ping", "threads_check_image_connection")
     image = name in ("threads_prepare_image", "threads_publish_image")
     external = name not in ("threads_bootstrap_ping", "threads_prepare_image")
     if name == "threads_publish_image":

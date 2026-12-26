@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Search public Threads posts by keyword or topic tag with `threads_search_posts`. Choose recent or top results and continue with a cursor.
+- List mentions of the connected profile with `threads_get_mentions`, optionally within a Unix time range. Both tools are read-only and use separate Meta permissions.
+
+### Changed
+
+- Updated the English and Russian setup guides for the new read permissions and documented the search results observed with test access.
+- Deferred video support.
+
 ## 0.6.2 — 2026-12-26
 
 ### Added

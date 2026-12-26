@@ -13,6 +13,8 @@ to manual tokens.
 The [Desktop plugin](docs/en/publishing.md) supports opt-in text posts and replies.
 The server requests confirmation in an MCP form before each publication.
 
+**Source build `0.7.0-SNAPSHOT`** includes eight read tools. Stable v0.6.2 includes six. [Search and mentions](docs/en/tools.md#threads_search_posts).
+
 **Choose a connection**
 
 - [v0.6.2 JAR](docs/en/installation.md) for standalone MCP clients.

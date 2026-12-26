@@ -11,7 +11,7 @@ In Inspector select a tool by name and fill in only the fields inside `arguments
 - For lists, `limit` is an integer from 1 to 50, default 25. Pass `nextCursor` unchanged as `after` to the same tool. Stop at null. Never pass a URL.
 - The listed permissions apply to the [user token](meta-setup.md). Any call can return `NOT_AUTHORIZED` or `RATE_LIMITED`.
 
-[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
+[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
 
 ## `threads_get_profile`
 
@@ -94,6 +94,50 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
   "hasReplies": true,
   "username": "post_author"
 }
+```
+
+## `threads_search_posts`
+
+> What are people saying about Spring AI on Threads? Show five recent posts with links.
+
+**Source build v0.7.0-SNAPSHOT only** · [Permissions](meta-setup.md) · `threads_keyword_search`
+
+During testing, keyword and topic tag searches returned only posts by the connected profile. If you see only your own posts, check the app’s access level for `threads_keyword_search`. The cause remains unconfirmed.
+
+Find recent public posts about Spring AI. Supply a nonblank `query`.
+Search defaults to `KEYWORD` and `RECENT`. Choose `TAG` and `TOP` for top posts
+under a topic tag.
+
+```json
+{"name":"threads_search_posts","arguments":{"query":"Spring AI","limit":5}}
+```
+
+```json
+{"name":"threads_search_posts","arguments":{"query":"Java","searchMode":"TAG","searchType":"TOP"}}
+```
+
+## `threads_get_mentions`
+
+> Who mentioned me in the last week? Include links to the posts.
+
+**Source build v0.7.0-SNAPSHOT only** · [Permissions](meta-setup.md) · `threads_manage_mentions`
+
+An empty list means the API returned no mentions for this request. The profile may still have mentions elsewhere on Threads.
+
+List posts mentioning the connected profile. Pass `{}` to omit the time filter,
+or supply both bounds as Unix seconds in UTC with `0 <= since < until`.
+The end cannot be in the future.
+
+```json
+{"name":"threads_get_mentions","arguments":{"since":1767225600,"until":1767830400,"limit":10}}
+```
+
+Both tools return `items` with post details and the author’s `username` when available.
+Pass `nextCursor` as `after` with the same arguments to continue.
+An empty result looks like this
+
+```json
+{"items":[],"nextCursor":null}
 ```
 
 ## `threads_get_insights`
@@ -335,7 +379,8 @@ or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
 To check the active mode without calling a tool, inspect `tools/list`.
-The default catalog contains six reads. With images enabled, ten tools can
+The default catalog has six reads in v0.6.2 and eight in 0.7.0-SNAPSHOT.
+With images enabled, ten tools in v0.6.2 or twelve in the snapshot can
 mean simulation with replies or live mode without replies. Look for
 `threads_check_image_connection`, which is available only in live mode.
 Before submitting an [image](images.md), verify the preview's `mode`, path,
