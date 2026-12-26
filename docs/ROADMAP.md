@@ -121,6 +121,10 @@ Later version numbers are provisional.
 
 ## Deferred work · Отложенные задачи
 
+**README tool coverage after v0.8.8.** Both [English](../README.md) and [Russian](../README.ru.md) tables list 10 of 13 public tools in v0.7.0. Add the three [Desktop image tools](en/images.md) introduced in v0.6.0. Show `threads_prepare_image` and `threads_publish_image` in simulation and live mode, and `threads_check_image_connection` in live mode only. Check both tables against the combined `tools/list` results for supported configurations before release. Keep the eight default reads distinct and exclude the diagnostic `threads_bootstrap_ping`.
+
+**Полнота README после v0.8.8.** В таблицах [README.md](../README.md) и [README.ru.md](../README.ru.md) перечислены 10 из 13 публичных инструментов v0.7.0. Добавить три инструмента для [изображений в Desktop](ru/images.md) из v0.6.0. Указать, что `threads_prepare_image` и `threads_publish_image` доступны в режимах имитации и live, а `threads_check_image_connection` — только в live. Включить в проверку перед выпуском сверку обеих таблиц с объединёнными результатами `tools/list` для поддерживаемых конфигураций. Отдельно обозначить восемь инструментов чтения по умолчанию. Диагностический `threads_bootstrap_ping` исключить.
+
 **Video.** Both [Facebook draft experiments](research/chatgpt-desktop-media-publishing.md) ended with `ERROR` and reason `UNKNOWN`. Resume when a new delivery method or testable hypothesis is available. Object storage remains reserved for Enterprise and Cloud.
 
 **Видео.** Оба [эксперимента с черновиками Facebook](research/chatgpt-desktop-media-publishing.md) завершились ошибкой `UNKNOWN`. Вернёмся к видео при появлении нового способа передачи MP4 или проверяемой гипотезы. Объектные хранилища оставляем для Enterprise и Cloud.
