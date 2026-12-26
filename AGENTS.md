@@ -16,12 +16,24 @@ User goal: use Spring AI solely as MCP server integration; no LLM in the server.
   explain and propose a supported pair before changing the selected stack.
 - Don't leave tests red; report actual results.
 
+## Java changes
+- Follow [Java style](docs/development/java-code-style.md) and
+  [ADR 007](docs/development/adr/007-code-quality.md) for new and changed Java.
+- Use four spaces, 120 columns, braces for control flow and explicit imports.
+  Keep constants and fields before constructors and methods. Review complexity
+  in context. Keep formatting commits separate from behavior changes.
+- Avoid new package cycles. Preserve MCP schemas, hints, error codes, CLI
+  behavior, write ordering and persisted formats during refactoring.
+  Exercise failure paths with fixtures and record verification in the stage log.
+
 ## Architecture constraints
 - Java 21, Maven, Spring Boot + Spring AI MCP starter, STDIO.
 - No chat model starters: no OpenAI/Ollama/LLM credentials.
-- No databases, brokers, HTTP server, UI, agent runtime or platform.
-- MCP tools delegate to the client or PublishingService. Upstream calls live
-  in ThreadsApiClient. Add interfaces only when needed.
+- No databases, brokers, UI, agent runtime or platform. STDIO opens no
+  HTTP port. Preserve the existing opt-in, read-only Streamable HTTP profile
+  on loopback. Do not introduce another HTTP server.
+- MCP reads delegate to the client. Writes go through publishing services.
+  Keep Meta requests in client adapters. Add interfaces only when needed.
 - Public tool names from [the tool reference](docs/en/tools.md); DTOs/fields validated against Meta.
 - Keep the temporary bootstrap ping opt-in. It is not part of the production
   tool list. Update integration smoke tests as real tools are added.
