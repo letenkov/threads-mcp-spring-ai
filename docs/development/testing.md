@@ -531,7 +531,7 @@ Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard
 
 ## Offline image publication checks
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublisherTest,ImagePublicationTest,ImageComparisonTest test`
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublisherTest,ImagePublicationTest,ImageComparisonTest,LocalImageTest test`
 after populating the Maven cache. ImagePublisherTest checks account and token
 mismatches before journal reservation, a replaced token generation, duplicate
 simulation attempts and removal of the synthetic post ID from the result.
@@ -540,8 +540,12 @@ request bodies, credential separation, object ownership, status polling and
 cleanup after failures. The interruption test stops the wait after the first
 `IN_PROGRESS` response. It checks that the interrupt flag remains set, no
 publication or deletion follows and the operation cannot be reused.
-The comparison tests generate actual PNG and JPEG
-images in memory. They also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
+LocalImageTest checks revocation during read consent and ensures a failed
+confirmation consumes the draft without starting a simulation.
+ImageComparisonTest generates PNG and JPEG images in memory. A one-channel
+change in the final partial PNG tile must fail. On a black JPEG fixture the
+mean error boundary is 5 versus 6 and the single-channel boundary is 96
+versus 97. The tests also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
 at eight JPEG quality settings from 60 to 100. Negative cases cover local color
 shifts, alternating brightness, an isolated bright mark, excessive color error
 and a partial edge tile. Synthetic progressive JPEGs exercise complete and

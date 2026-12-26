@@ -98,7 +98,7 @@ public class PublishingService {
     }
 
     private static boolean matchesRemote(byte[] png, byte[] received) {
-        return switch (ImageSnapshot.compare(png, received)) {
+        return switch (ImageComparison.compare(png, received)) {
             case MATCH -> true;
             case PIXELS_MISMATCH -> false;
             case INVALID_IMAGE -> throw ImageDiagnostic.rejectedImage(Reason.IMAGE_DECODE_FAILED);

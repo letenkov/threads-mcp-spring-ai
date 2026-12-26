@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImageComparisonTest {
     private static boolean matches(byte[] png, byte[] other) {
-        return ImageSnapshot.compare(png, other) == ImageSnapshot.Comparison.MATCH;
+        return ImageComparison.compare(png, other) == ImageComparison.MATCH;
     }
 
     private static byte[] withProfile(byte[] jpeg) throws IOException {
@@ -52,11 +52,11 @@ class ImageComparisonTest {
         assertArrayEquals(original, remote);
         assertThrows(IOException.class, () -> ImageSnapshot.encode(remote, false));
         assertEquals(
-                ImageSnapshot.Comparison.PIXELS_MISMATCH,
-                ImageSnapshot.compare(png, withProfile(encode(card("128", false), "jpeg"))));
+                ImageComparison.PIXELS_MISMATCH,
+                ImageComparison.compare(png, withProfile(encode(card("128", false), "jpeg"))));
         assertEquals(
-                ImageSnapshot.Comparison.DIMENSIONS_MISMATCH,
-                ImageSnapshot.compare(png, withProfile(encode(image.getSubimage(0, 0, 319, 192), "jpeg"))));
+                ImageComparison.DIMENSIONS_MISMATCH,
+                ImageComparison.compare(png, withProfile(encode(image.getSubimage(0, 0, 319, 192), "jpeg"))));
     }
 
     @Test
@@ -64,7 +64,7 @@ class ImageComparisonTest {
         var image = card("", true);
         var png = encode(image, "png");
         var remote = withProfile(encode(image, "jpeg"));
-        assertEquals(ImageSnapshot.Comparison.UNSUPPORTED_PROFILE, ImageSnapshot.compare(png, withProfile(remote)));
+        assertEquals(ImageComparison.UNSUPPORTED_PROFILE, ImageComparison.compare(png, withProfile(remote)));
         assertFalse(matches(png, java.util.Arrays.copyOf(remote, 493)));
         assertFalse(matches(png, java.util.Arrays.copyOf(remote, remote.length + 1)));
     }
@@ -75,7 +75,7 @@ class ImageComparisonTest {
         var image = card("", true);
         var remote = withProfile(encode(image, "jpeg"));
         remote[offset] ^= 1;
-        assertEquals(ImageSnapshot.Comparison.UNSUPPORTED_PROFILE, ImageSnapshot.compare(encode(image, "png"), remote));
+        assertEquals(ImageComparison.UNSUPPORTED_PROFILE, ImageComparison.compare(encode(image, "png"), remote));
     }
 
     private static BufferedImage card(String label, boolean colored) {
@@ -130,6 +130,37 @@ class ImageComparisonTest {
             writer.dispose();
         }
         assertTrue(matches(expected, withProfile(output.toByteArray())));
+    }
+
+    @Test
+    void pngRejectsOneChannelChangeInLastPartialTile() throws IOException {
+        var image = new BufferedImage(9, 9, BufferedImage.TYPE_INT_RGB);
+        var original = encode(image, "png");
+        image.setRGB(8, 8, 1);
+        assertEquals(ImageComparison.PIXELS_MISMATCH, ImageComparison.compare(original, encode(image, "png")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {5, 6})
+    void jpegMeanErrorBoundary(int delta) throws IOException {
+        var image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB);
+        var jpeg = encode(image, "jpeg");
+        int gray = new Color(delta, delta, delta).getRGB();
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                image.setRGB(x, y, gray);
+            }
+        }
+        assertEquals(delta == 5, matches(encode(image, "png"), jpeg));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {96, 97})
+    void jpegSingleChannelBoundary(int delta) throws IOException {
+        var image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);
+        var jpeg = encode(image, "jpeg");
+        image.setRGB(0, 0, delta);
+        assertEquals(delta == 96, matches(encode(image, "png"), jpeg));
     }
 
     @Test

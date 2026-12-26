@@ -11,12 +11,14 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.CRC32;
 
 import javax.imageio.ImageIO;
@@ -25,12 +27,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.token.ImageJournal;
+import ru.letenkov.threadsmcp.token.ImageSettings;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.INVALID_DRAFT;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.WRITE_DISABLED;
 
 class LocalImageTest {
     @TempDir
@@ -162,6 +171,36 @@ class LocalImageTest {
                         }
                     }));
             assertTrue(changed[0]);
+        }
+    }
+
+    @Test
+    void revokedDuringReadConsentStopsBeforeOpeningFile() {
+        var settings = new AtomicReference<>(new ImageSettings(root, "42", "73", "v1", null, null));
+        try (var images = new DesktopImages(settings::get, new ImageJournal(root, Clock.systemUTC()), null)) {
+            var failure = assertThrows(
+                    Failure.class, () -> images.prepare("session", file.toString(), null, path -> settings.set(null)));
+            assertEquals(WRITE_DISABLED, failure.problem.code());
+            assertFalse(Files.exists(file));
+        }
+    }
+
+    @Test
+    void failedConfirmationConsumesDraftWithoutStartingSimulation() throws IOException {
+        Files.write(file, png());
+        var settings = new ImageSettings(root, "42", "73", "v1", null, null);
+        try (var images = new DesktopImages(() -> settings, new ImageJournal(root, Clock.systemUTC()), null)) {
+            var preview = images.prepare("session", file.toString(), "caption", path -> {});
+            String id = preview.details().draftId();
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> images.submit("session", id, details -> {
+                        assertEquals(preview.details(), details);
+                        throw new IllegalStateException("cancelled");
+                    }));
+            var retry = assertThrows(Failure.class, () -> images.submit("session", id, details -> fail()));
+            assertEquals(INVALID_DRAFT, retry.problem.code());
+            assertFalse(Files.exists(root.resolve("image-simulation.json")));
         }
     }
 

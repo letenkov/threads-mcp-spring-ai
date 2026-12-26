@@ -23,7 +23,16 @@ import static ru.letenkov.threadsmcp.service.LocalImage.require;
 
 /** Normalize supported PNG and JPEG files to an opaque, metadata-free PNG in memory. */
 final class ImageSnapshot {
+    // Only the single, byte-exact uRGB APP2 payload observed on the Meta CDN.
+    // The fingerprint covers the ICC label, sequence number, part count and profile.
+    private static final int APP2_SIZE = 470;
+    private static final String URGB_SHA256 = "55dd757e8db539140c0496d7666f45ed40c5392b59eef41e6ab6327e0bc2327f";
+
     private ImageSnapshot() {}
+
+    static BufferedImage decodePng(byte[] bytes) throws IOException {
+        return decode(bytes, true);
+    }
 
     static void dimensions(int w, int h) throws IOException {
         require(w > 0 && h > 0 && w <= 4096 && h <= 4096 && (long) w * h <= 16_000_000);
@@ -81,19 +90,6 @@ final class ImageSnapshot {
         return output.toByteArray();
     }
 
-    enum Comparison {
-        MATCH,
-        INVALID_IMAGE,
-        UNSUPPORTED_PROFILE,
-        DIMENSIONS_MISMATCH,
-        PIXELS_MISMATCH
-    }
-
-    // Only the single, byte-exact uRGB APP2 payload observed on the Meta CDN.
-    // The fingerprint covers the ICC label, sequence number, part count and profile.
-    private static final int APP2_SIZE = 470;
-    private static final String URGB_SHA256 = "55dd757e8db539140c0496d7666f45ed40c5392b59eef41e6ab6327e0bc2327f";
-
     private static boolean knownProfile(ByteBuffer payload) {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
@@ -104,11 +100,12 @@ final class ImageSnapshot {
         }
     }
 
-    private static final class UnsupportedProfile extends IOException {}
+    static final class UnsupportedProfile extends IOException {}
 
     private record Jpeg(int orientation, int skipStart, int skipEnd) {}
 
-    private static BufferedImage decodeRemoteJpeg(byte[] bytes) throws IOException {
+    static BufferedImage decodeRemoteJpeg(byte[] bytes) throws IOException {
+        require(bytes.length > 0 && bytes.length <= LocalImage.LIMIT);
         var jpeg = checkJpeg(bytes, true);
         int start = jpeg.skipStart();
         if (start < 0) {
@@ -120,100 +117,6 @@ final class ImageSnapshot {
         System.arraycopy(bytes, 0, clean, 0, start);
         System.arraycopy(bytes, end, clean, start, bytes.length - end);
         return decodeChecked(clean, false, jpeg.orientation());
-    }
-
-    // Conservative fixture tolerances. Match every pixel for PNG, bound both local
-    // and global differences for JPEG so small changed labels cannot hide in a large image.
-    static Comparison compare(byte[] expected, byte[] received) {
-        if (received == null || received.length == 0 || received.length > LocalImage.LIMIT) {
-            return Comparison.INVALID_IMAGE;
-        }
-        if (java.util.Arrays.equals(expected, received)) {
-            return Comparison.MATCH;
-        }
-        try {
-            boolean png = received[0] == (byte) 0x89;
-            var a = decode(expected, true);
-            var b = png ? decode(received, true) : decodeRemoteJpeg(received);
-            int w = a.getWidth();
-            int h = a.getHeight();
-            if (b.getWidth() != w || b.getHeight() != h) {
-                return Comparison.DIMENSIONS_MISMATCH;
-            }
-            long total = 0;
-            for (int y = 0; y < h; y += 8) {
-                for (int x = 0; x < w; x += 8) {
-                    int local = 0;
-                    int bottom = Math.min(h, y + 8);
-                    int right = Math.min(w, x + 8);
-                    for (int j = y; j < bottom; j++) {
-                        for (int i = x; i < right; i++) {
-                            int left = a.getRGB(i, j);
-                            int rightPixel = b.getRGB(i, j);
-                            if (left == rightPixel) {
-                                continue;
-                            }
-                            if (png) {
-                                return Comparison.PIXELS_MISMATCH;
-                            }
-                            for (int shift = 0; shift <= 16; shift += 8) {
-                                int delta = Math.abs((left >> shift & 255) - (rightPixel >> shift & 255));
-                                if (delta > 96) {
-                                    return Comparison.PIXELS_MISMATCH;
-                                }
-                                local += delta;
-                            }
-                        }
-                    }
-                    int samples = 3 * (bottom - y) * (right - x);
-                    if (local > 16 * samples
-                            && (local > 20 * samples || !consistentWithChromaLoss(a, b, x, y, right, bottom))) {
-                        return Comparison.PIXELS_MISMATCH;
-                    }
-                    total += local;
-                }
-            }
-            return total <= 3L * 5 * w * h ? Comparison.MATCH : Comparison.PIXELS_MISMATCH;
-        } catch (UnsupportedProfile rejected) {
-            return Comparison.UNSUPPORTED_PROFILE;
-        } catch (IOException | RuntimeException malformed) {
-            return Comparison.INVALID_IMAGE;
-        }
-    }
-
-    // JPEG can spread chroma across a sharp edge. Require nearby signed RGB errors
-    // to cancel without hiding a change in brightness at the original resolution.
-    private static boolean consistentWithChromaLoss(
-            BufferedImage a, BufferedImage b, int x, int y, int right, int bottom) {
-        int luma = 0;
-        int pooled = 0;
-        for (int row = y; row < bottom; row += 2) {
-            for (int col = x; col < right; col += 2) {
-                int red = 0;
-                int green = 0;
-                int blue = 0;
-                for (int j = row; j < Math.min(row + 2, bottom); j++) {
-                    for (int i = col; i < Math.min(col + 2, right); i++) {
-                        int left = a.getRGB(i, j);
-                        int other = b.getRGB(i, j);
-                        int dr = (left >> 16 & 255) - (other >> 16 & 255);
-                        int dg = (left >> 8 & 255) - (other >> 8 & 255);
-                        int db = (left & 255) - (other & 255);
-                        int error = Math.abs(299 * dr + 587 * dg + 114 * db);
-                        if (error > 44_000) {
-                            return false;
-                        }
-                        luma += error;
-                        red += dr;
-                        green += dg;
-                        blue += db;
-                    }
-                }
-                pooled += Math.abs(red) + Math.abs(green) + Math.abs(blue);
-            }
-        }
-        int pixels = (right - x) * (bottom - y);
-        return luma <= 10_000 * pixels && pooled <= 3 * 16 * pixels;
     }
 
     private static BufferedImage orient(BufferedImage src, int o) {

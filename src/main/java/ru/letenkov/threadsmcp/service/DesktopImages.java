@@ -86,15 +86,25 @@ public final class DesktopImages implements AutoCloseable {
                 bytes.capacity());
     }
 
+    private void confirm(Runnable prompt) {
+        try {
+            prompt.run();
+        } finally {
+            check();
+        }
+    }
+
+    private static void requireFresh(ImageDrafts.Preview snapshot) {
+        if (ImageDrafts.expired(snapshot)) {
+            throw new Failure(INVALID_DRAFT);
+        }
+    }
+
     public synchronized Preview prepare(String session, String path, String text, Consumer<String> consent) {
         var owner = context(session);
         try {
             var snapshot = drafts.prepare(owner, path, text, file -> {
-                try {
-                    consent.accept(file);
-                } finally {
-                    check();
-                }
+                confirm(() -> consent.accept(file));
                 return true;
             });
             try {
@@ -117,21 +127,13 @@ public final class DesktopImages implements AutoCloseable {
             }
             var snapshot = drafts.take(owner, key);
             try {
-                try {
-                    consent.accept(details(snapshot));
-                } finally {
+                var approved = details(snapshot);
+                confirm(() -> consent.accept(approved));
+                requireFresh(snapshot);
+                return PublishingService.submitImage(client, startup, journal, approved, snapshot.png(), () -> {
                     check();
-                }
-                if (ImageDrafts.expired(snapshot)) {
-                    throw new Failure(INVALID_DRAFT);
-                }
-                return PublishingService.submitImage(
-                        client, startup, journal, details(snapshot), snapshot.png(), () -> {
-                            check();
-                            if (ImageDrafts.expired(snapshot)) {
-                                throw new Failure(INVALID_DRAFT);
-                            }
-                        });
+                    requireFresh(snapshot);
+                });
             } finally {
                 Arrays.fill(snapshot.png(), (byte) 0);
             }

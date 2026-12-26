@@ -39,6 +39,15 @@ The check reads the Threads profile through ImageApi before requesting the Faceb
 A failed profile check stops the sequence. No draft or publication journal is opened.
 Publication checks both IDs independently.
 
+DesktopImages rechecks settings after each consent prompt, including cancellation.
+The second prompt consumes the draft even if confirmation fails.
+[ImageSnapshot](../../src/main/java/ru/letenkov/threadsmcp/service/ImageSnapshot.java)
+validates and decodes files. Only the remote JPEG path accepts supported progressive
+images and the recognized CDN color profile.
+[ImageComparison](../../src/main/java/ru/letenkov/threadsmcp/service/ImageComparison.java)
+requires exact PNG pixels and applies the JPEG error limits per channel,
+per tile and across the whole image.
+
 After approval, PublishingService selects the mode and passes the preview PNG,
 dimensions, caption and comparison function to
 [ImagePublisher](../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublisher.java).
