@@ -1,6 +1,6 @@
 # Use MCP Inspector without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.7.0
+[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.8.0
 
 Use [Inspector](https://github.com/modelcontextprotocol/inspector) to start the local Java server and call a tool yourself. Use a trusted machine with Java 21, Node.js and npx. Commands below use a macOS/Linux shell. The CLI was tested on macOS. Browser steps are guidance and have not been independently verified.
 

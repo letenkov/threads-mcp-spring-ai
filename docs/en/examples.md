@@ -1,4 +1,4 @@
-# 24 example prompts for Threads MCP
+# 30 example prompts for Threads MCP
 
 [Русский](../ru/examples.md) · [Installation](plugin-installation.md) · [Tool reference](tools.md)
 
@@ -8,6 +8,7 @@ Open a **This computer** chat and copy a prompt below. Select the local
 `threads-mcp` plugin for account access. Replace anything in square brackets
 with your own details.
 
+- **What do readers do next?** Compare [link clicks](#25-which-links-do-readers-open) and [posts people share](#30-which-posts-do-people-share).
 - **What’s happening on Threads?** Find [recent posts](#19-what-are-people-saying-about-spring-ai) or [top posts by topic tag](#20-top-posts-by-topic-tag).
 - **Who mentioned me?** Review [mentions from the past week](#23-who-mentioned-me-this-week) or [questions for me](#24-what-did-people-ask-me).
 - **What interests my readers?** Check [weekly insights](#4-how-did-my-week-go) or [compare posts](#5-which-posts-got-the-most-reactions-per-view).
@@ -42,10 +43,10 @@ and a link for each post.
 ## 4. How did my week go?
 
 ```text
-How many views, likes, replies, reposts and quotes did I get on Threads
-over the last seven full days in UTC? Show totals and a daily breakdown.
-Show how my follower count changed separately. Include the dates and
-point out any gaps in the data.
+How did my last seven full days on Threads go in UTC?
+Show daily views and weekly likes, replies, reposts and quotes.
+Check my current follower count separately without a date range.
+Flag any gaps in the data.
 ```
 
 ## 5. Which posts got the most reactions per view?
@@ -263,4 +264,49 @@ Use threads-mcp to check the last ten mentions of my profile.
 Pick out questions directed at me. Show each question, link to the post
 and draft a short reply. Ask me for any facts you need.
 Don’t send anything.
+```
+
+## 25. Which links do readers open
+
+Examples 25–30 require version 0.8.0 or later and [`threads_manage_insights`](meta-setup.md). Demographics require at least 100 followers.
+
+```text
+Which five links in my posts got the most clicks in the past week?
+Show the URLs without query parameters and the click counts. Don’t open the links.
+```
+
+## 26. Where my followers live
+
+```text
+Where do my Threads followers live? Show me the top five countries
+and the top five cities in separate tables with the values Threads returned.
+```
+
+## 27. My audience by age
+
+```text
+Which age group is the largest among my followers?
+Show every group from youngest to oldest with the original values.
+```
+
+## 28. My audience by gender
+
+```text
+Show my follower breakdown by gender as Threads returned it.
+Keep any unknown category in its own row.
+```
+
+## 29. Do the numbers add up
+
+```text
+How many followers do I have now? Compare that number with the sum
+of the age groups. Show any difference without guessing why.
+```
+
+## 30. Which posts do people share
+
+```text
+Which of my last ten posts got the most shares? Rank them by shares,
+put reposts in a separate column and link to each post.
+Flag any missing metrics.
 ```

@@ -2,7 +2,7 @@
 
 English · [Русский](README.ru.md)
 
-**v0.7.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+**v0.8.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
 
 Experimental · [Desktop images](docs/en/images.md)
 
@@ -15,14 +15,16 @@ The server requests confirmation in an MCP form before each publication.
 
 Search by keyword or topic tag and see who mentioned you. [Permissions and examples](docs/en/tools.md#threads_search_posts).
 
+See which posts people share, where your followers live and which links readers click. [Explore insights](docs/en/tools.md#threads_get_insights).
+
 **Choose a connection**
 
-- [v0.7.0 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.7.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [24 example prompts](docs/en/examples.md).
+- [v0.8.0 JAR](docs/en/installation.md) for standalone MCP clients.
+- [Local plugin for v0.8.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.7.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.7.0)
+[![Release](https://img.shields.io/badge/release-v0.8.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
@@ -31,9 +33,9 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.7.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.7.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.7.0.md) ·
-[Verification report](docs/development/v0.7.0-review.md)
+**[Download v0.8.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.8.0.md) ·
+[Verification report](docs/development/v0.8.0-review.md)
 
 ## Quick start without a Threads account
 
@@ -75,12 +77,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | Support and [verification scope](docs/development/v0.7.0-review.md#client-checks) |
+| Client | Support and [verification scope](docs/development/v0.8.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.7.0-review.md#client-checks) checked with offline fixtures. Earlier version tested on macOS with an existing store. Linux installation unverified. No native Windows ZIP support |
+| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.8.0-review.md#client-checks) checked with offline fixtures. Nine insights scenarios tested on macOS with the v0.8.0 snapshot. Linux installation unverified. No native Windows ZIP support |
 | ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). Public OAuth sign-in remains unverified |
 
 ## Connect your account

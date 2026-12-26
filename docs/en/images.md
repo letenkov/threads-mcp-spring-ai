@@ -1,10 +1,10 @@
 # Desktop images
 
-[Русский](../ru/images.md) · [v0.7.0 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
+[Русский](../ru/images.md) · [v0.8.0 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.8.0-SNAPSHOT.zip`
+Local build — `target/desktop-import/threads-mcp-0.8.0.zip`
 
 ## Enable the preview
 
@@ -21,7 +21,7 @@ facebook.page-access-token=synthetic-page-credential-123
 
 4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
 
-| Desktop configuration | v0.7.0 |
+| Desktop configuration | v0.8.0 |
 |---|---:|
 | Read only | 8 |
 | Text posts | 9 |

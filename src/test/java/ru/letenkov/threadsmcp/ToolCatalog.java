@@ -38,6 +38,8 @@ public final class ToolCatalog {
                 assertEquals(Set.of("target", "metrics"), tool.at("/inputSchema/required").valueStream()
                         .map(JsonNode::asString).collect(java.util.stream.Collectors.toSet()));
                 assertEquals("string", fields.at("/breakdown/type").asString());
+                assertEquals(Set.of("country", "city", "age", "gender"), fields.at("/breakdown/enum")
+                        .valueStream().map(JsonNode::asString).collect(java.util.stream.Collectors.toSet()));
                 assertEquals("string", fields.at("/metrics/items/type").asString());
             }
             assertTrue(tool.path("title").asString().strip().contains(" "), name);

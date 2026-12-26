@@ -43,6 +43,7 @@ def check(directory, server, flags, writes, version, standard):
                 schema = insights['inputSchema']
                 assert set(schema['required']) == {'target', 'metrics'}
                 assert schema['properties']['breakdown']['type'] == 'string'
+                assert set(schema['properties']['breakdown']['enum']) == {'country', 'city', 'age', 'gender'}
                 assert 'follower_demographics' in schema['properties']['metrics']['description']
                 # Invalid combinations must stop locally before any profile or insights request.
                 for number, arguments in enumerate((

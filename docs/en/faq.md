@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.7.0
+[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.8.0
 
 ## Can I try it without ChatGPT, an LLM or a Meta account?
 

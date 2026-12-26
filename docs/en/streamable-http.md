@@ -1,13 +1,13 @@
 # Streamable HTTP
 
-[Documentation](../README.md) · [Русский](../ru/streamable-http.md) · v0.7.0
+[Documentation](../README.md) · [Русский](../ru/streamable-http.md) · v0.8.0
 
-[Deploy behind an HTTPS proxy](http-deployment.md) · [Verification report](../development/v0.7.0-review.md) · [HTTP review in Russian](../development/v0.2.0-review.md)
+[Deploy behind an HTTPS proxy](http-deployment.md) · [Verification report](../development/v0.8.0-review.md) · [HTTP review in Russian](../development/v0.2.0-review.md)
 
 [Test in ChatGPT through OpenAI Tunnel](openai-tunnel.md)
 
-Use the [v0.7.0 JAR](installation.md) or build from source with JDK 21.
-In v0.7.0, HTTP exposes the eight [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
+Use the [v0.8.0 JAR](installation.md) or build from source with JDK 21.
+In v0.8.0, HTTP exposes the eight [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
 data through OpenAI Tunnel using a locally issued JWT. The public HTTPS endpoint
 and OAuth sign-in described below still need verification.
 

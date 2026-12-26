@@ -388,6 +388,8 @@ class StdioTest {
             invalidSchema("threads_get_insights", Map.of("target","ACCOUNT","metrics",List.of("views"),"other",0));
             invalidSchema("threads_get_insights", Map.of("target", "ACCOUNT",
                     "metrics", List.of("follower_demographics"), "breakdown", List.of("age")));
+            invalidSchema("threads_get_insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", "language"));
             invalidSchema("threads_get_replies", Map.of("threadId","123","other",0));
             invalidSchema("threads_get_conversation", Map.of("threadId","123","other",0));
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());

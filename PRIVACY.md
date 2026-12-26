@@ -14,6 +14,8 @@ This policy covers the server and Desktop plugin you run. The server has no buil
 
 For reads, the server sends the required identifiers, filters and credentials to the Threads API. For search, Meta receives the search term or topic tag. Results can include profile details, public posts, mentions of the connected account, other people's replies, timestamps, links, media references and insights. The server returns them to the requesting client. For [text publishing](docs/en/publishing.md), Meta receives the text and, for replies, the target ID. Treat content returned by other users as untrusted.
 
+For insights, Meta receives the metrics and any requested time bounds, post ID or audience dimension. The client may receive aggregate values by country, city, age or gender and full link URLs including query parameters. Parameters can contain identifiers. The server does not visit these links or maintain an insights history. Review URLs and remove private information before sharing reports.
+
 ## Images in Desktop
 
 - **Preview** shares a prepared PNG, full local path, dimensions, byte count, caption if present, configured account and Page IDs and draft ID with Desktop. The IDs alone do not prove ownership. The single-use draft is valid in memory for up to five minutes. The client may retain the preview longer. Preview alone does not upload the image to Meta.

@@ -2,21 +2,23 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-26
+
 ### Added
 
 - Request `follower_demographics` for the connected account by country, city, age or gender. Supply one `breakdown` without dates or other metrics.
 - Request `shares` for an individual post with `threads_get_insights`. Shares and reposts are reported separately.
 - Account insights now return per-link click counts in `linkTotalValues` when Threads supplies them. URLs include their original query parameters.
-- Documented the proposed v0.8.0 analytics contract and added synthetic examples for link clicks, follower counts, demographics and post shares.
+- Six new analytics prompts in English and Russian cover audience breakdowns, links and post comparisons.
 - Six example prompts in English and Russian for keyword and topic tag search, browsing more results, and following up on mentions.
-
-### Fixed
-
-- Reject date ranges for `followers_count` before contacting Threads, including requests that mix follower counts with other metrics.
 
 ### Changed
 
 - The HTTP and STDIO tests now compare text and structured insights. Desktop package checks cover the analytics schema and invalid requests without a Meta account.
+
+### Fixed
+
+- Reject date ranges for `followers_count` before contacting Threads, including requests that mix follower counts with other metrics.
 
 ## 0.7.0 — 2026-12-26
 
