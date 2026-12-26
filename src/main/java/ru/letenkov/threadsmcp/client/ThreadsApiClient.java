@@ -407,7 +407,7 @@ public final class ThreadsApiClient {
     private static final long FIRST_INSIGHT = 1712991600L;
     private static final Set<String> ACCOUNT = Set.of("views", "likes", "replies", "reposts", "quotes",
             "clicks", "followers_count");
-    private static final Set<String> POST = Set.of("views", "likes", "replies", "reposts", "quotes");
+    private static final Set<String> POST = Set.of("views", "likes", "replies", "reposts", "quotes", "shares");
 
     public Insights insights(String target, String threadId, List<String> metrics, Long since, Long until) {
         boolean account = "ACCOUNT".equals(target);

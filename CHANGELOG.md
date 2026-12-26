@@ -4,6 +4,7 @@
 
 ### Added
 
+- Request `shares` for an individual post with `threads_get_insights`. Shares and reposts are reported separately.
 - Account insights now return per-link click counts in `linkTotalValues` when Threads supplies them. URLs include their original query parameters.
 - Documented the proposed v0.8.0 analytics contract and added synthetic examples for link clicks, follower counts, demographics and post shares.
 - Six example prompts in English and Russian for keyword and topic tag search, browsing more results, and following up on mentions.

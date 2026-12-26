@@ -418,8 +418,15 @@ class StdioTest {
             assertEquals("https://example.org/b", links.at("/1/linkUrl").asString());
             assertEquals(7, links.at("/1/value").asInt());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
-            var insights = call("insights", Map.of("target","POST","threadId","123","metrics",List.of("likes")), false);
-            assertEquals(1, insights.get("items").size());
+            assertEquals("INVALID_ARGUMENT", call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("shares")), true).get("code").asString());
+            var insights = call("insights", Map.of("target", "POST", "threadId", "123",
+                    "metrics", List.of("likes", "shares", "reposts")), false);
+            assertEquals(3, insights.get("items").size());
+            assertEquals("shares", insights.at("/items/1/metric").asString());
+            assertEquals(0, insights.at("/items/1/values/0/value").asInt(-1));
+            assertEquals("reposts", insights.at("/items/2/metric").asString());
+            assertEquals(4, insights.at("/items/2/values/0/value").asInt());
             assertEquals(7, insights.at("/items/0/values/0/value").asInt());
             assertEquals(1, call("replies",post,false).get("items").size());
             assertEquals(2, call("conversation",post,false).get("items").size());

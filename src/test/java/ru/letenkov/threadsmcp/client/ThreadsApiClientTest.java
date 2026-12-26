@@ -195,13 +195,14 @@ class ThreadsApiClientTest {
         mock.verify();
     }
 
-    static List<Arguments> accountCases() throws IOException {
+    static List<Arguments> insightCases() throws IOException {
         var cases = new ArrayList<Arguments>();
-        for (String file : List.of("clicks", "followers", "invalid-arguments")) {
+        for (String file : List.of("clicks", "followers", "shares", "invalid-arguments")) {
             var resource = new ClassPathResource("fixtures/analytics/" + file + ".json");
             for (var row : JsonMapper.shared().readTree(resource.getContentAsByteArray())) {
                 String name = row.get("name").asString();
-                if (file.equals("invalid-arguments") && !name.endsWith("dated-followers")) continue;
+                if (file.equals("invalid-arguments") && !List.of("dated-followers", "mixed-dated-followers",
+                        "account-shares", "post-clicks", "post-dates").contains(name)) continue;
                 cases.add(Arguments.of(name, row));
             }
         }
@@ -209,24 +210,26 @@ class ThreadsApiClientTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("accountCases")
-    void accountContract(String name, JsonNode row) {
+    @MethodSource("insightCases")
+    void insightContract(String name, JsonNode row) {
         var args = row.get("arguments");
+        String target = args.get("target").asString();
+        String threadId = args.has("threadId") ? args.get("threadId").asString() : null;
         var metrics = args.get("metrics").valueStream().map(JsonNode::asString).toList();
         Long since = args.has("since") ? args.get("since").asLong() : null;
         Long until = args.has("until") ? args.get("until").asLong() : null;
         if (row.has("upstream")) {
             String dates = since == null ? "" : "&since=" + since + "&until=" + until;
-            mock.expect(requestTo(BASE + "me/threads_insights?metric=" + String.join(",", metrics) + dates))
+            String path = target.equals("POST") ? threadId + "/insights" : "me/threads_insights";
+            mock.expect(requestTo(BASE + path + "?metric=" + String.join(",", metrics) + dates))
                     .andExpect(header("Authorization", "Bearer " + TOKEN))
                     .andRespond(withSuccess(row.get("upstream").toString(), MediaType.APPLICATION_JSON));
         }
-        String target = args.get("target").asString();
         if (row.has("error")) {
-            var error = assertThrows(Failure.class, () -> api.insights(target, null, metrics, since, until));
+            var error = assertThrows(Failure.class, () -> api.insights(target, threadId, metrics, since, until));
             assertEquals(row.get("error").asString(), error.problem.code().name());
         } else {
-            var result = api.insights(target, null, metrics, since, until);
+            var result = api.insights(target, threadId, metrics, since, until);
             var json = JsonMapper.shared();
             assertEquals(row.get("items"), json.readTree(json.writeValueAsString(result.items())));
         }
@@ -258,6 +261,18 @@ class ThreadsApiClientTest {
         String url = "https://example.org/?q=a%20b&x=1";
         assertEquals(List.of(new ThreadsApiClient.LinkTotalValue(url, 2L),
                 new ThreadsApiClient.LinkTotalValue(url, 3L)), item.linkTotalValues());
+        mock.verify();
+    }
+
+    @Test void sharesRequirePostIdAndPreserveMissingPeriod() {
+        assertEquals(Code.INVALID_ARGUMENT, assertThrows(Failure.class,
+                () -> api.insights("POST", null, List.of("shares"), null, null)).problem.code());
+        mock.expect(requestTo(BASE + "123/insights?metric=shares")).andRespond(withSuccess("""
+                {"data":[{"name":"shares","values":[{"value":6}]}]}
+                """, MediaType.APPLICATION_JSON));
+        var item = api.insights("POST", "123", List.of("shares"), null, null).items().getFirst();
+        assertNull(item.period());
+        assertEquals(6L, item.values().getFirst().value());
         mock.verify();
     }
 

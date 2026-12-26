@@ -2,8 +2,8 @@
 
 [План](v0.8.0-plan.md) · [Исследование API](../research/threads-insights.md) · [Действующий справочник](../ru/tools.md#threads_get_insights)
 
-В ветке v0.8.0 реализованы переходы по ссылкам и проверка дат для
-`followers_count`. Метрики публикации и демография пока в плане.
+В ветке v0.8.0 реализованы переходы по ссылкам, проверка дат для
+`followers_count` и метрика `shares` для публикаций. Демография пока в плане.
 В v0.7.0 новые поля ещё недоступны.
 Расширяем `threads_get_insights` в STDIO, Desktop и HTTP. Каталог инструментов,
 права `threads_basic` и `threads_manage_insights` и режим чтения сохраняются.
@@ -140,7 +140,8 @@
 | [demographics.json](../../src/test/resources/fixtures/analytics/demographics.json) | 9 | Четыре разреза, пустые группы, несовпадение измерений |
 | [invalid-arguments.json](../../src/test/resources/fixtures/analytics/invalid-arguments.json) | 13 | Отказ до обращения к Meta |
 
-Тесты адаптера выполняют все сценарии из `clicks.json` и `followers.json`,
-а также `dated-followers` и `mixed-dated-followers` из `invalid-arguments.json`.
+Тесты адаптера выполняют все сценарии из `clicks.json`, `followers.json`
+и `shares.json`. Из `invalid-arguments.json` подключены `dated-followers`,
+`mixed-dated-followers`, `account-shares`, `post-clicks` и `post-dates`.
 Остальные сценарии подключаются по мере реализации соответствующих метрик.
 Существующие тесты на неизвестные метрики, дубликаты и границы дат сохранить.
