@@ -7,6 +7,10 @@
 - [Java style guide](docs/development/java-code-style.md) and [ADR 007](docs/development/adr/007-code-quality.md) define package responsibilities and compatibility checks for refactoring.
 - [Project refactoring plan](docs/development/v0.8.2-plan.md) and [baseline review with local quality tool measurements](docs/development/v0.8.2-review.md) covering Java, packaging, CI and documentation.
 
+### Changed
+
+- Formatted Java sources and tests, expanded wildcard imports, added braces and split grouped declarations. No runtime or protocol changes.
+
 ## 0.8.1 — 2026-12-26
 
 ### Added

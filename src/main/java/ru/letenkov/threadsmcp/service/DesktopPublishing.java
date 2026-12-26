@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.function.Supplier;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Code;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Diagnostic;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
@@ -17,9 +18,26 @@ import ru.letenkov.threadsmcp.token.PublishJournal;
 import ru.letenkov.threadsmcp.token.PublishJournal.Entry;
 import ru.letenkov.threadsmcp.token.PublishJournal.Session;
 
-import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.*;
-import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.*;
-import static ru.letenkov.threadsmcp.token.PublishJournal.State.*;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.ALREADY_PUBLISHED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.CANCELLED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.INVALID_ARGUMENT;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.NOT_CONFIRMED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.PERMISSION_DENIED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.PUBLISH_OUTCOME_UNKNOWN;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.PUBLISH_STATE_UNAVAILABLE;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.TARGET_CHANGED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.UPSTREAM_ERROR;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.UPSTREAM_TIMEOUT;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.WRITE_DISABLED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.CHECK_CONTAINER_STATUS;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.CREATE_CONTAINER;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.FETCH_PROFILE;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.FETCH_REPLY_TARGET;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Stage.PUBLISH_CONTAINER;
+import static ru.letenkov.threadsmcp.token.PublishJournal.State.CREATED;
+import static ru.letenkov.threadsmcp.token.PublishJournal.State.PUBLISHED;
+import static ru.letenkov.threadsmcp.token.PublishJournal.State.PUBLISHING;
+import static ru.letenkov.threadsmcp.token.PublishJournal.State.UNKNOWN;
 
 /** Desktop-only publishing with an explicit confirmation for each operation. */
 public final class DesktopPublishing {
@@ -27,7 +45,11 @@ public final class DesktopPublishing {
     private final Permissions permissions;
     private final PublishJournal journal;
 
-    enum Mode { SIMULATION, LIVE }
+    enum Mode {
+        SIMULATION,
+        LIVE
+    }
+
     private final Mode mode;
     private final DesktopContainerWait readiness;
 
@@ -39,8 +61,12 @@ public final class DesktopPublishing {
         this(client, permissions, journal, mode, DesktopContainerWait.DEFAULT);
     }
 
-    DesktopPublishing(ThreadsApiClient client, Permissions permissions, PublishJournal journal, Mode mode,
-                      DesktopContainerWait readiness) {
+    DesktopPublishing(
+            ThreadsApiClient client,
+            Permissions permissions,
+            PublishJournal journal,
+            Mode mode,
+            DesktopContainerWait readiness) {
         this.readiness = readiness;
         this.mode = java.util.Objects.requireNonNull(mode);
         this.client = client;
@@ -53,11 +79,23 @@ public final class DesktopPublishing {
         boolean request(String username, ReplyTarget target, String text);
     }
 
-    public record Result(Code code, boolean retryable, String operationId, String containerId,
-                         String postId, Instant repeatAfter, String permalink,
-                         @JsonUnwrapped Diagnostic diagnostic) {
-        private Result(Code code, boolean retryable, String operationId, String containerId,
-                       String postId, Instant repeatAfter, String permalink) {
+    public record Result(
+            Code code,
+            boolean retryable,
+            String operationId,
+            String containerId,
+            String postId,
+            Instant repeatAfter,
+            String permalink,
+            @JsonUnwrapped Diagnostic diagnostic) {
+        private Result(
+                Code code,
+                boolean retryable,
+                String operationId,
+                String containerId,
+                String postId,
+                Instant repeatAfter,
+                String permalink) {
             this(code, retryable, operationId, containerId, postId, repeatAfter, permalink, null);
         }
     }
@@ -71,8 +109,12 @@ public final class DesktopPublishing {
     }
 
     private void checkPermission(Operation operation) {
-        if (!permissions.allows(operation)) throw new Failure(WRITE_DISABLED);
-        if (Thread.currentThread().isInterrupted()) throw new Failure(CANCELLED);
+        if (!permissions.allows(operation)) {
+            throw new Failure(WRITE_DISABLED);
+        }
+        if (Thread.currentThread().isInterrupted()) {
+            throw new Failure(CANCELLED);
+        }
     }
 
     public Result create(String text, Confirmation confirmation) {
@@ -80,7 +122,9 @@ public final class DesktopPublishing {
     }
 
     public Result reply(String threadId, String text, Confirmation confirmation) {
-        if (threadId == null || !threadId.matches("[0-9]{1,32}")) throw new Failure(INVALID_ARGUMENT);
+        if (threadId == null || !threadId.matches("[0-9]{1,32}")) {
+            throw new Failure(INVALID_ARGUMENT);
+        }
         return execute(Operation.REPLY, threadId, text, confirmation);
     }
 
@@ -90,21 +134,34 @@ public final class DesktopPublishing {
             PublishingService.validateText(text);
             var pinned = client.forDesktopWrite(() -> checkPermission(operation));
             var owner = at(FETCH_PROFILE, pinned::profile);
-            if (!owner.username().matches("[A-Za-z0-9._]{1,64}")) throw new Failure(PERMISSION_DENIED);
+            if (!owner.username().matches("[A-Za-z0-9._]{1,64}")) {
+                throw new Failure(PERMISSION_DENIED);
+            }
             var key = PublishJournal.fingerprint(owner.id(), threadId, text);
             Entry existing = journal.locked(session -> session.find(key));
-            if (existing != null) return duplicate(existing);
-            var target = operation == Operation.REPLY ? at(FETCH_REPLY_TARGET, () -> pinned.replyTarget(threadId)) : null;
-            if (!confirmation.request(owner.username(), target, text)) throw new Failure(NOT_CONFIRMED);
+            if (existing != null) {
+                return duplicate(existing);
+            }
+            var target =
+                    operation == Operation.REPLY ? at(FETCH_REPLY_TARGET, () -> pinned.replyTarget(threadId)) : null;
+            if (!confirmation.request(owner.username(), target, text)) {
+                throw new Failure(NOT_CONFIRMED);
+            }
             checkPermission(operation);
             var result = journal.locked(session -> {
                 var match = session.find(key);
-                if (match != null) return duplicate(match);
-                if (!owner.username().equals(at(FETCH_PROFILE, pinned::profile).username())) throw new Failure(PERMISSION_DENIED);
+                if (match != null) {
+                    return duplicate(match);
+                }
+                if (!owner.username().equals(at(FETCH_PROFILE, pinned::profile).username())) {
+                    throw new Failure(PERMISSION_DENIED);
+                }
                 recheck(pinned, target);
                 return send(session, pinned, key, owner.username(), target, text);
             });
-            if (result.code != null) return result;
+            if (result.code != null) {
+                return result;
+            }
             String permalink = null;
             try {
                 String url = pinned.thread(result.postId).permalink();
@@ -122,24 +179,33 @@ public final class DesktopPublishing {
 
     private static Result duplicate(Entry entry) {
         return entry.state() == PUBLISHED
-                ? new Result(ALREADY_PUBLISHED, false, entry.operationId(), entry.containerId(),
-                        entry.postId(), entry.repeatAfter(), null)
-                : new Result(PUBLISH_OUTCOME_UNKNOWN, false, entry.operationId(), entry.containerId(), null, null, null);
+                ? new Result(
+                        ALREADY_PUBLISHED,
+                        false,
+                        entry.operationId(),
+                        entry.containerId(),
+                        entry.postId(),
+                        entry.repeatAfter(),
+                        null)
+                : new Result(
+                        PUBLISH_OUTCOME_UNKNOWN, false, entry.operationId(), entry.containerId(), null, null, null);
     }
 
     private static void recheck(ThreadsApiClient client, ReplyTarget target) {
-        if (target != null && !target.equals(at(FETCH_REPLY_TARGET, () -> client.replyTarget(target.id())))) throw new Failure(TARGET_CHANGED);
+        if (target != null && !target.equals(at(FETCH_REPLY_TARGET, () -> client.replyTarget(target.id())))) {
+            throw new Failure(TARGET_CHANGED);
+        }
     }
 
-    private Result send(Session session, ThreadsApiClient pinned, String key, String username,
-                               ReplyTarget target, String text) {
+    private Result send(
+            Session session, ThreadsApiClient pinned, String key, String username, ReplyTarget target, String text) {
         Entry entry = session.begin(key);
         String container = null;
         String post = null;
         try {
             var guarded = pinned.forDesktopWrite(session::check);
-            container = at(CREATE_CONTAINER,
-                    () -> guarded.createTextContainer(text, target == null ? null : target.id()));
+            container =
+                    at(CREATE_CONTAINER, () -> guarded.createTextContainer(text, target == null ? null : target.id()));
             entry = session.update(entry, CREATED, container, null);
             String creationId = container;
             try {
@@ -147,7 +213,9 @@ public final class DesktopPublishing {
             } catch (Failure failure) {
                 throw failure.at(CHECK_CONTAINER_STATUS);
             }
-            if (!username.equals(at(FETCH_PROFILE, guarded::profile).username())) throw new Failure(PERMISSION_DENIED);
+            if (!username.equals(at(FETCH_PROFILE, guarded::profile).username())) {
+                throw new Failure(PERMISSION_DENIED);
+            }
             recheck(guarded, target);
             entry = session.update(entry, PUBLISHING, container, null);
             post = at(PUBLISH_CONTAINER, () -> guarded.publishContainer(creationId));
@@ -174,7 +242,14 @@ public final class DesktopPublishing {
                     code = PUBLISH_STATE_UNAVAILABLE;
                 }
             }
-            return new Result(code, false, entry.operationId(), container, post, null, null,
+            return new Result(
+                    code,
+                    false,
+                    entry.operationId(),
+                    container,
+                    post,
+                    null,
+                    null,
                     code == PUBLISH_STATE_UNAVAILABLE ? null : failure.diagnostic);
         }
     }

@@ -29,16 +29,32 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
+
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
 import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.client.ExpectedCount.manyTimes;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
-import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.BLOCKED;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.PENDING;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.READY;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.REAUTHORIZE;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.RETRY_AT;
 
 @EnabledOnOs({OS.LINUX, OS.MAC})
 @Timeout(30)
@@ -48,19 +64,29 @@ class SharedRenewalTest {
     private static final RenewalSnapshot.Policy POLICY = new RenewalSnapshot.Policy(7, INTERVAL);
     private static final String OLD = "synthetic-store-token";
     private static final String NEXT = "synthetic-rotated";
-    private static final ResponseCreator SUCCESS = json("""
+    private static final ResponseCreator SUCCESS = json(
+            """
             {"access_token":"synthetic-rotated","token_type":"bearer","expires_in":5183944}
             """);
     private static final ResponseCreator DENIED = withStatus(HttpStatus.BAD_REQUEST)
-            .body("{\"error\":{\"code\":190}}").contentType(MediaType.APPLICATION_JSON);
+            .body("{\"error\":{\"code\":190}}")
+            .contentType(MediaType.APPLICATION_JSON);
 
     private final AtomicInteger refreshes = new AtomicInteger();
     private final AtomicInteger verifications = new AtomicInteger();
     private volatile Instant now = START;
     private final Clock clock = new Clock() {
-        public ZoneId getZone() { return ZoneOffset.UTC; }
-        public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
-        public Instant instant() { return now; }
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(now, zone);
+        }
+
+        public Instant instant() {
+            return now;
+        }
     };
     private Path file;
     private RenewalReader reader;
@@ -78,8 +104,10 @@ class SharedRenewalTest {
         return withSuccess(body, MediaType.APPLICATION_JSON);
     }
 
-    @BeforeEach void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(temp.toRealPath().resolve("private"),
+    @BeforeEach
+    void setup(@TempDir Path temp) throws IOException {
+        var dir = Files.createDirectory(
+                temp.toRealPath().resolve("private"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         file = Files.createFile(dir.resolve("token.json"), TokenFile.privateMode());
         Files.createFile(dir.resolve("token.json.lock"), TokenFile.privateMode());
@@ -90,8 +118,11 @@ class SharedRenewalTest {
         reader = new RenewalReader(file, "42", POLICY);
     }
 
-    @AfterEach void close() throws IOException {
-        if (session != null) session.close();
+    @AfterEach
+    void close() throws IOException {
+        if (session != null) {
+            session.close();
+        }
     }
 
     private void open(FileTokenStore.Replace replace) throws IOException {
@@ -117,22 +148,28 @@ class SharedRenewalTest {
                 return inspection.createResponse(request);
             }
             assertEquals("/v1.0/me", uri.getPath());
-            if (!"fields=id".equals(uri.getQuery())) return DENIED.createResponse(request);
+            if (!"fields=id".equals(uri.getQuery())) {
+                return DENIED.createResponse(request);
+            }
             verifications.incrementAndGet();
             var auth = request.getHeaders().getFirst("Authorization");
-            if (("Bearer " + OLD).equals(auth)) return source.createResponse(request);
+            if (("Bearer " + OLD).equals(auth)) {
+                return source.createResponse(request);
+            }
             assertTrue(("Bearer " + NEXT).equals(auth));
             return candidate.createResponse(request);
         });
         client = ManagedFixture.sharedClient("42", clock, session.tokens(), builder.build());
     }
 
-    private static final String GRANTED = """
+    private static final String GRANTED =
+            """
             {"data":{"user_id":"42","is_valid":true,"expires_at":1900000000,
             "scopes":["threads_basic","threads_content_publish"]}}
             """;
 
-    @Test void desktopChecksExistingGenerationInMemoryOnly() throws Exception {
+    @Test
+    void desktopChecksExistingGenerationInMemoryOnly() throws Exception {
         var old = reader.load();
         var token = old.token();
         var unknown = new TokenState(OLD, token.kind(), token.issuedAt(), token.expiresAt(), null, null);
@@ -160,11 +197,16 @@ class SharedRenewalTest {
     void desktopRechecksReplacementAndNeverCarriesOldGrants(boolean unavailable) throws Exception {
         open(FileTokenStore.ATOMIC);
         inspection = request -> {
-            if (request.getURI().getQuery().equals("input_token=" + OLD)) return json(GRANTED).createResponse(request);
-            if (unavailable) throw new HttpTimeoutException("fixture");
+            if (request.getURI().getQuery().equals("input_token=" + OLD)) {
+                return json(GRANTED).createResponse(request);
+            }
+            if (unavailable) {
+                throw new HttpTimeoutException("fixture");
+            }
             return json("""
                     {"data":{"user_id":42,"is_valid":true,"expires_at":1900000000,"scopes":["threads_basic"]}}
-                    """).createResponse(request);
+                    """)
+                    .createResponse(request);
         };
         session.tokens().startRenewal(client, true);
         await().atMost(Duration.ofSeconds(5)).until(() -> reader.load().generation() == 2);
@@ -201,7 +243,8 @@ class SharedRenewalTest {
         task.run();
     }
 
-    @Test void promotedReaderChecksImmediatelyWithoutWaitingForTheRefreshInterval() throws Exception {
+    @Test
+    void promotedReaderChecksImmediatelyWithoutWaitingForTheRefreshInterval() throws Exception {
         try (var writer = new RenewalCoordinatorTest.Child(file)) {
             assertEquals("READY", writer.receive());
             writer.send("START");
@@ -220,7 +263,8 @@ class SharedRenewalTest {
         }
     }
 
-    @Test void crashDuringRefreshLeavesNoReplayForLiveReader() throws Exception {
+    @Test
+    void crashDuringRefreshLeavesNoReplayForLiveReader() throws Exception {
         try (var writer = new RenewalCoordinatorTest.Child(file, SharedRenewalTest.class)) {
             assertEquals("SENT 1", writer.receive());
             assertEquals(PENDING, reader.load().phase());
@@ -247,7 +291,8 @@ class SharedRenewalTest {
         fixture.start();
     }
 
-    @Test void minimumAgeAndWindowApplyAfterRestart() throws IOException {
+    @Test
+    void minimumAgeAndWindowApplyAfterRestart() throws IOException {
         now = START.minus(Duration.ofDays(10));
         start();
         assertEquals(now.plus(INTERVAL), deadline);
@@ -263,7 +308,8 @@ class SharedRenewalTest {
         assertEquals(2, reader.load().generation());
     }
 
-    @Test void lateTaskCannotRunAfterClose() throws IOException {
+    @Test
+    void lateTaskCannotRunAfterClose() throws IOException {
         now = START.minus(Duration.ofDays(10));
         start();
         Runnable stale = scheduled;
@@ -277,7 +323,8 @@ class SharedRenewalTest {
         }
     }
 
-    @Test void shuttingDownWriterCannotPublishLateResponse() throws Exception {
+    @Test
+    void shuttingDownWriterCannotPublishLateResponse() throws Exception {
         var sent = new CountDownLatch(1);
         var respond = new CountDownLatch(1);
         refresh = request -> {
@@ -323,7 +370,8 @@ class SharedRenewalTest {
         assertEquals(1, refreshes.get());
     }
 
-    @Test void inheritedIntentNeverSendsARequest() throws IOException {
+    @Test
+    void inheritedIntentNeverSendsARequest() throws IOException {
         open(FileTokenStore.ATOMIC);
         session.update(s -> s.withPhase(PENDING));
         start();
@@ -333,16 +381,20 @@ class SharedRenewalTest {
         assertEquals(0, verifications.get());
     }
 
-    @Test void rejectedSourceCannotBecomeUsableWhenFailureWriteFails() throws IOException {
+    @Test
+    void rejectedSourceCannotBecomeUsableWhenFailureWriteFails() throws IOException {
         source = DENIED;
-        start((from, to) -> { throw new IOException("fixture"); });
+        start((from, to) -> {
+            throw new IOException("fixture");
+        });
         assertThrows(Failure.class, session.tokens()::current);
         assertEquals(0, refreshes.get());
         assertEquals(1, verifications.get());
         assertEquals(READY, reader.load().phase());
     }
 
-    @Test void expiryWhileWaitingForRefusalIsPersisted() throws IOException {
+    @Test
+    void expiryWhileWaitingForRefusalIsPersisted() throws IOException {
         refresh = request -> {
             now = reader.load().token().expiresAt();
             return withStatus(HttpStatus.TOO_MANY_REQUESTS).createResponse(request);
@@ -353,7 +405,8 @@ class SharedRenewalTest {
         assertEquals(1, refreshes.get());
     }
 
-    @Test void retryDeadlineAndFailureCountSurviveRepeatedHandoffs() throws IOException {
+    @Test
+    void retryDeadlineAndFailureCountSurviveRepeatedHandoffs() throws IOException {
         refresh = withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "120");
         for (int attempt = 1; attempt <= 3; attempt++) {
             start();
@@ -398,15 +451,23 @@ class SharedRenewalTest {
     @ParameterizedTest
     @ValueSource(strings = {"expired", "source", "refresh", "profile"})
     void reauthorizationPreventsFurtherReads(String kind) throws IOException {
-        if (kind.equals("source")) source = DENIED;
-        if (kind.equals("refresh")) refresh = DENIED;
-        if (kind.equals("expired") || kind.equals("profile")) now = START.minus(Duration.ofDays(10));
+        if (kind.equals("source")) {
+            source = DENIED;
+        }
+        if (kind.equals("refresh")) {
+            refresh = DENIED;
+        }
+        if (kind.equals("expired") || kind.equals("profile")) {
+            now = START.minus(Duration.ofDays(10));
+        }
         start();
         if (kind.equals("expired")) {
             now = reader.load().token().expiresAt();
             tick();
         }
-        if (kind.equals("profile")) assertThrows(Failure.class, client::profile);
+        if (kind.equals("profile")) {
+            assertThrows(Failure.class, client::profile);
+        }
         assertEquals(REAUTHORIZE, reader.load().phase());
         assertThrows(Failure.class, session.tokens()::current);
         assertEquals(kind.equals("refresh") ? 1 : 0, refreshes.get());
@@ -418,7 +479,9 @@ class SharedRenewalTest {
     @ValueSource(booleans = {false, true})
     void failedIntentWriteNeverSendsEvenIfMoved(boolean moved) throws IOException {
         start((from, to) -> {
-            if (moved) FileTokenStore.ATOMIC.move(from, to);
+            if (moved) {
+                FileTokenStore.ATOMIC.move(from, to);
+            }
             throw new IOException("fixture");
         });
         assertEquals(0, refreshes.get());
@@ -430,9 +493,15 @@ class SharedRenewalTest {
     @ParameterizedTest
     @ValueSource(strings = {"success", "timeout", "throttle", "revoked", "committed"})
     void failedOutcomeWriteCannotCauseReplay(String kind) throws IOException {
-        if (kind.equals("timeout")) refresh = withException(new HttpTimeoutException(OLD));
-        if (kind.equals("throttle")) refresh = withStatus(HttpStatus.TOO_MANY_REQUESTS);
-        if (kind.equals("revoked")) refresh = DENIED;
+        if (kind.equals("timeout")) {
+            refresh = withException(new HttpTimeoutException(OLD));
+        }
+        if (kind.equals("throttle")) {
+            refresh = withStatus(HttpStatus.TOO_MANY_REQUESTS);
+        }
+        if (kind.equals("revoked")) {
+            refresh = DENIED;
+        }
         var writes = new AtomicInteger();
         boolean moved = kind.equals("committed");
         start((from, to) -> {
@@ -440,10 +509,14 @@ class SharedRenewalTest {
                 FileTokenStore.ATOMIC.move(from, to);
                 return;
             }
-            if (moved) FileTokenStore.ATOMIC.move(from, to);
+            if (moved) {
+                FileTokenStore.ATOMIC.move(from, to);
+            }
             throw new IOException("fixture");
         });
-        if (kind.equals("revoked")) assertThrows(Failure.class, session.tokens()::current);
+        if (kind.equals("revoked")) {
+            assertThrows(Failure.class, session.tokens()::current);
+        }
         assertEquals(moved ? READY : PENDING, reader.load().phase());
         start();
         assertEquals(moved ? READY : BLOCKED, reader.load().phase());
@@ -451,10 +524,10 @@ class SharedRenewalTest {
         assertEquals(1, refreshes.get());
     }
 
-    @Test void importedTokenWaitsOneFullDayAcrossRestartThenUsesConfirmedExpiry() throws IOException {
+    @Test
+    void importedTokenWaitsOneFullDayAcrossRestartThenUsesConfirmedExpiry() throws IOException {
         var imported = new TokenState(OLD, TokenState.Kind.LONG, null, null, null, null);
-        Files.write(file, RenewalReader.encode("42",
-                new RenewalSnapshot(imported, 1, POLICY, READY, null, 0, START)));
+        Files.write(file, RenewalReader.encode("42", new RenewalSnapshot(imported, 1, POLICY, READY, null, 0, START)));
         start();
         assertEquals(OLD, session.tokens().current().accessToken());
         now = START.plus(Duration.ofDays(1)).minusSeconds(1);

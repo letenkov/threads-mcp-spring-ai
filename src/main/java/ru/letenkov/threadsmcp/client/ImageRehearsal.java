@@ -3,25 +3,80 @@ package ru.letenkov.threadsmcp.client;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import static java.util.concurrent.TimeUnit.NANOSECONDS;
-import ru.letenkov.threadsmcp.token.ImageJournal;
-import ru.letenkov.threadsmcp.token.ImageJournal.Phase;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.*;
-import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.*;
+import ru.letenkov.threadsmcp.token.ImageJournal;
+import ru.letenkov.threadsmcp.token.ImageJournal.Phase;
+
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.CONFIRMED;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.NOT_NEEDED;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.RETAINED;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Cleanup.UNKNOWN;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.CLEANUP;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.CREATE;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.FACEBOOK_PAGE;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.PUBLISH;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.RECHECK;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.SOURCE;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.STATUS;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.THREADS_PROFILE;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.UPLOAD;
+import static ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.VERIFY;
 
 /** One synchronous operation, durable checkpoints and no deferred work. */
 public final class ImageRehearsal {
-    public enum Stage { THREADS_PROFILE, FACEBOOK_PAGE, UPLOAD, SOURCE, CREATE, STATUS, PUBLISH, VERIFY, CLEANUP, RECHECK, COMPLETE }
-    public enum Cleanup { NOT_NEEDED, RETAINED, UNKNOWN, CONFIRMED }
-    public enum Outcome { NOT_STARTED, UNKNOWN, CONFIRMED }
-    public record Timing(long elapsedMs, Map<String, Long> stageMs, String lastRequest,
-                         long lastRequestMs, long remainingAtRequestMs, boolean retriedTls) {}
-    public record Result(String operationId, Stage stage, Outcome publication, Cleanup cleanup,
-                         boolean verified, boolean rechecked, int statusReads, String postId, ImageDiagnostic diagnostic, Timing timing) {
-        public boolean complete() { return stage == COMPLETE; }
+    public enum Stage {
+        THREADS_PROFILE,
+        FACEBOOK_PAGE,
+        UPLOAD,
+        SOURCE,
+        CREATE,
+        STATUS,
+        PUBLISH,
+        VERIFY,
+        CLEANUP,
+        RECHECK,
+        COMPLETE
+    }
+
+    public enum Cleanup {
+        NOT_NEEDED,
+        RETAINED,
+        UNKNOWN,
+        CONFIRMED
+    }
+
+    public enum Outcome {
+        NOT_STARTED,
+        UNKNOWN,
+        CONFIRMED
+    }
+
+    public record Timing(
+            long elapsedMs,
+            Map<String, Long> stageMs,
+            String lastRequest,
+            long lastRequestMs,
+            long remainingAtRequestMs,
+            boolean retriedTls) {}
+
+    public record Result(
+            String operationId,
+            Stage stage,
+            Outcome publication,
+            Cleanup cleanup,
+            boolean verified,
+            boolean rechecked,
+            int statusReads,
+            String postId,
+            ImageDiagnostic diagnostic,
+            Timing timing) {
+        public boolean complete() {
+            return stage == COMPLETE;
+        }
     }
 
     private static final long PAUSE = Duration.ofSeconds(1).toNanos();
@@ -30,7 +85,9 @@ public final class ImageRehearsal {
     private final Runnable permission;
     private final ImageBudget budget;
     private final Map<String, Long> stageMs = new LinkedHashMap<>();
-    private long stageStart, lastRequestMs, remainingAtRequestMs;
+    private long stageStart;
+    private long lastRequestMs;
+    private long remainingAtRequestMs;
     private String lastRequest;
     private boolean usedRetry;
     private final ImageApi api;
@@ -39,7 +96,10 @@ public final class ImageRehearsal {
     private Stage stage = THREADS_PROFILE;
     private Cleanup cleanup = NOT_NEEDED;
     private Outcome publication = Outcome.NOT_STARTED;
-    private boolean verified, rechecked, used, terminalFailure;
+    private boolean verified;
+    private boolean rechecked;
+    private boolean used;
+    private boolean terminalFailure;
     private int reads;
 
     ImageRehearsal(ImageExchange wire, String page, String account, Runnable permission, LongSupplier clock) {
@@ -65,27 +125,40 @@ public final class ImageRehearsal {
 
     private Timing timing() {
         long now = budget.now();
-        if (stage != COMPLETE) stageMs.put(stage.name(), NANOSECONDS.toMillis(now - stageStart));
-        return new Timing(NANOSECONDS.toMillis(budget.elapsed(now)), Map.copyOf(stageMs),
-                lastRequest, lastRequestMs, remainingAtRequestMs, usedRetry);
+        if (stage != COMPLETE) {
+            stageMs.put(stage.name(), NANOSECONDS.toMillis(now - stageStart));
+        }
+        return new Timing(
+                NANOSECONDS.toMillis(budget.elapsed(now)),
+                Map.copyOf(stageMs),
+                lastRequest,
+                lastRequestMs,
+                remainingAtRequestMs,
+                usedRetry);
     }
 
     // One additional TLS setup per publication, shared by Graph and CDN reads.
     // The standalone connection check uses the unwrapped transport.
     private final class PublicationExchange implements ImageExchange {
 
-        @Override public java.util.List<String> resolve(String host) {
+        @Override
+        public java.util.List<String> resolve(String host) {
             return wire.resolve(host);
         }
 
-        @Override public Response exchange(Request request) {
+        @Override
+        public Response exchange(Request request) {
             try {
                 return attempt(request);
             } catch (ImageDiagnostic.Stop failure) {
-                if (usedRetry || !"GET".equals(request.method()) || request.body() != null
+                if (usedRetry
+                        || !"GET".equals(request.method())
+                        || request.body() != null
                         || failure.diagnostic.reason() != ImageDiagnostic.Reason.TLS_BEFORE_SEND
                         || failure.diagnostic.httpStatus() != null
-                        || budget.left() <= PAUSE) throw failure;
+                        || budget.left() <= PAUSE) {
+                    throw failure;
+                }
                 usedRetry = true;
                 check();
                 wire.pause();
@@ -126,24 +199,33 @@ public final class ImageRehearsal {
 
     private void ready() {
         for (int attempt = 0; attempt < 4; attempt++) {
-            if (attempt > 0) wire.pause();
+            if (attempt > 0) {
+                wire.pause();
+            }
             reads++;
             String status = api.status();
             check();
-            if ("FINISHED".equals(status)) return;
+            if ("FINISHED".equals(status)) {
+                return;
+            }
             if (!"IN_PROGRESS".equals(status)) {
                 if (!"ERROR".equals(status) && !"EXPIRED".equals(status)) {
                     publication = Outcome.UNKNOWN;
                     operation.advance(Phase.UNCERTAIN, null);
-                } else terminalFailure = true;
+                } else {
+                    terminalFailure = true;
+                }
                 break;
             }
         }
         throw new IllegalStateException();
     }
 
-    synchronized Result run(ImageJournal journal, byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
-        if (used) throw new IllegalStateException();
+    synchronized Result run(
+            ImageJournal journal, byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
+        if (used) {
+            throw new IllegalStateException();
+        }
         used = true;
         return journal.execute(account, caption, png, reservation -> {
             operation = reservation;
@@ -152,7 +234,9 @@ public final class ImageRehearsal {
     }
 
     private static void compare(Predicate<byte[]> matches, byte[] received) {
-        if (!matches.test(received)) throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.PIXELS_MISMATCH);
+        if (!matches.test(received)) {
+            throw ImageDiagnostic.rejectedImage(ImageDiagnostic.Reason.PIXELS_MISMATCH);
+        }
     }
 
     private Result perform(byte[] png, int width, int height, String caption, Predicate<byte[]> matches) {
@@ -205,9 +289,14 @@ public final class ImageRehearsal {
             diagnostic = ImageDiagnostic.from(stopped);
             // A lost publication response must never lead to a retry or automatic source deletion.
             if (owned && publication == Outcome.NOT_STARTED && (stage == SOURCE || terminalFailure)) {
-                try { remove(); } catch (RuntimeException ignored) { /* preserve cleanup state */ }
+                try {
+                    remove();
+                } catch (RuntimeException ignored) {
+                    /* preserve cleanup state */
+                }
             }
         }
-        return new Result(operation.id(), stage, publication, cleanup, verified, rechecked, reads, postId, diagnostic, timing());
+        return new Result(
+                operation.id(), stage, publication, cleanup, verified, rechecked, reads, postId, diagnostic, timing());
     }
 }

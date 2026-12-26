@@ -37,7 +37,9 @@ final class TokenLock implements AutoCloseable {
             }
         }
         key = TokenFile.checkFile(path, source.uid);
-        if (!OPEN.add(key)) throw busy();
+        if (!OPEN.add(key)) {
+            throw busy();
+        }
         try {
             channel = FileChannel.open(path, READ, WRITE, NOFOLLOW_LINKS);
         } catch (IOException | RuntimeException error) {
@@ -62,7 +64,9 @@ final class TokenLock implements AutoCloseable {
         // Do not recreate a missing guard while another reader could still hold its original inode.
         var guard = acquire(source, ".maintenance.lock", shared, false);
         try {
-            if (guard.channel.size() != 0) throw new IOException("Invalid maintenance lock");
+            if (guard.channel.size() != 0) {
+                throw new IOException("Invalid maintenance lock");
+            }
             return guard;
         } catch (IOException | RuntimeException error) {
             guard.close();
@@ -78,7 +82,9 @@ final class TokenLock implements AutoCloseable {
             throws IOException {
         var handle = new TokenLock(source, suffix, create);
         try {
-            if (!handle.tryAcquire(shared)) throw busy();
+            if (!handle.tryAcquire(shared)) {
+                throw busy();
+            }
             return handle;
         } catch (IOException | RuntimeException failure) {
             handle.close();
@@ -87,7 +93,9 @@ final class TokenLock implements AutoCloseable {
     }
 
     static final class Busy extends IOException {
-        Busy() { super("Threads token storage is already in use"); }
+        Busy() {
+            super("Threads token storage is already in use");
+        }
     }
 
     private static IOException busy() {
@@ -103,12 +111,16 @@ final class TokenLock implements AutoCloseable {
 
     void checkHeld() throws IOException {
         checkIdentity();
-        if (lock == null || !lock.isValid()) throw new IOException("Token lock not held");
+        if (lock == null || !lock.isValid()) {
+            throw new IOException("Token lock not held");
+        }
     }
 
     void checkExclusive() throws IOException {
         checkHeld();
-        if (lock.isShared()) throw new IOException("Exclusive maintenance required");
+        if (lock.isShared()) {
+            throw new IOException("Exclusive maintenance required");
+        }
     }
 
     boolean tryWriter() throws IOException {
@@ -117,16 +129,25 @@ final class TokenLock implements AutoCloseable {
 
     private boolean tryAcquire(boolean shared) throws IOException {
         checkIdentity();
-        if (lock != null) throw new IOException("Token lock already held");
+        if (lock != null) {
+            throw new IOException("Token lock already held");
+        }
         lock = channel.tryLock(0, Long.MAX_VALUE, shared);
         checkIdentity();
-        if (lock == null) return false;
-        if (!lock.isValid() || lock.isShared() != shared) throw new IOException("Unsupported token lock mode");
+        if (lock == null) {
+            return false;
+        }
+        if (!lock.isValid() || lock.isShared() != shared) {
+            throw new IOException("Unsupported token lock mode");
+        }
         return true;
     }
 
-    @Override public void close() throws IOException {
-        if (closed) return;
+    @Override
+    public void close() throws IOException {
+        if (closed) {
+            return;
+        }
         closed = true;
         try {
             channel.close();

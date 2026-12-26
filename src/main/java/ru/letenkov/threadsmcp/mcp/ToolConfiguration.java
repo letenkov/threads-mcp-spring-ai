@@ -15,33 +15,46 @@ import org.springframework.ai.mcp.annotation.spring.SyncMcpAnnotationProviders;
 import org.springframework.ai.mcp.customizer.McpSyncServerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import ru.letenkov.threadsmcp.service.DesktopPublishing;
+
 import ru.letenkov.threadsmcp.service.DesktopImages;
+import ru.letenkov.threadsmcp.service.DesktopPublishing;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 
 @Configuration(proxyBeanMethods = false)
 class ToolConfiguration {
     @Bean
-    List<SyncToolSpecification> threadsTools(ProfileTools profile, PostTools posts, ReplyTools replies,
-                                            InsightsTools insights, Optional<WriteTools> writes,
-                                            Optional<BootstrapTools> diagnostic,
-                                            Optional<DesktopImport.Permissions> desktop,
-                                            Optional<DesktopPublishing> publishing, Optional<DesktopImages> images) {
+    List<SyncToolSpecification> threadsTools(
+            ProfileTools profile,
+            PostTools posts,
+            ReplyTools replies,
+            InsightsTools insights,
+            Optional<WriteTools> writes,
+            Optional<BootstrapTools> diagnostic,
+            Optional<DesktopImport.Permissions> desktop,
+            Optional<DesktopPublishing> publishing,
+            Optional<DesktopImages> images) {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
         desktop.ifPresent(permissions -> {
-            if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
+            if (writes.isPresent() || diagnostic.isPresent()) {
+                throw new IllegalStateException("Invalid Desktop tools");
+            }
             var tools = new DesktopTools(permissions, publishing);
-            if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
-            images.filter(DesktopImages::registered).ifPresent(service ->
-                    beans.add(new ImageTools(permissions, service, tools.waiting)));
-            if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
+            if (permissions.registered(Operation.POST)) {
+                beans.add(new DesktopTools.Post(tools));
+            }
+            images.filter(DesktopImages::registered)
+                    .ifPresent(service -> beans.add(new ImageTools(permissions, service, tools.waiting)));
+            if (permissions.registered(Operation.REPLY)) {
+                beans.add(new DesktopTools.Reply(tools));
+            }
         });
         writes.ifPresent(beans::add);
         diagnostic.ifPresent(beans::add);
         boolean liveImages = images.map(DesktopImages::live).orElse(false);
         return SyncMcpAnnotationProviders.toolSpecifications(beans).stream()
-                .map(spec -> describeTool(spec, liveImages)).toList();
+                .map(spec -> describeTool(spec, liveImages))
+                .toList();
     }
 
     private static SyncToolSpecification describeTool(SyncToolSpecification spec, boolean liveImages) {
@@ -51,12 +64,24 @@ class ToolConfiguration {
         var hints = tool.annotations();
         if (!liveImages && tool.name().equals("threads_publish_image")) {
             // Simulation still consumes the single-use draft, but never contacts Meta.
-            hints = new ToolAnnotations("Simulate a Threads image post", hints.readOnlyHint(),
-                    hints.destructiveHint(), hints.idempotentHint(), false, hints.returnDirect());
+            hints = new ToolAnnotations(
+                    "Simulate a Threads image post",
+                    hints.readOnlyHint(),
+                    hints.destructiveHint(),
+                    hints.idempotentHint(),
+                    false,
+                    hints.returnDirect());
         }
         // Keep the display name consistent for clients using either title field.
-        var strict = new Tool(tool.name(), hints.title(), tool.description(), schema,
-                tool.outputSchema(), hints, tool.meta(), tool.icons());
+        var strict = new Tool(
+                tool.name(),
+                hints.title(),
+                tool.description(),
+                schema,
+                tool.outputSchema(),
+                hints,
+                tool.meta(),
+                tool.icons());
         return new SyncToolSpecification(strict, spec.callHandler());
     }
 

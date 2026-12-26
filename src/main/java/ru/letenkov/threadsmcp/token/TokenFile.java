@@ -21,12 +21,18 @@ final class TokenFile {
     final long uid;
 
     TokenFile(Path file, String ownerId) throws IOException {
-        if (file == null || !file.isAbsolute() || !file.equals(file.normalize()) || file.getFileName() == null
-                || ownerId == null || !ownerId.matches("[0-9]{1,32}")) {
+        if (file == null
+                || !file.isAbsolute()
+                || !file.equals(file.normalize())
+                || file.getFileName() == null
+                || ownerId == null
+                || !ownerId.matches("[0-9]{1,32}")) {
             throw new IOException("Expected an absolute token path and account ID");
         }
         String name = file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
-        if (name.startsWith(".env") || name.endsWith(".lock") || name.startsWith(TEMP_PREFIX)
+        if (name.startsWith(".env")
+                || name.endsWith(".lock")
+                || name.startsWith(TEMP_PREFIX)
                 || !file.getFileSystem().supportedFileAttributeViews().contains("unix")) {
             throw new IOException("Unsupported token storage location");
         }
@@ -41,7 +47,10 @@ final class TokenFile {
     }
 
     private static Map<String, Object> attributes(Path path) throws IOException {
-        return Files.readAttributes(path, "unix:uid,mode,nlink,fileKey,isDirectory,isRegularFile,size,lastModifiedTime,ctime", NOFOLLOW_LINKS);
+        return Files.readAttributes(
+                path,
+                "unix:uid,mode,nlink,fileKey,isDirectory,isRegularFile,size,lastModifiedTime,ctime",
+                NOFOLLOW_LINKS);
     }
 
     void checkDirectory() throws IOException {
@@ -52,16 +61,20 @@ final class TokenFile {
             long owner = ((Number) attrs.get("uid")).longValue();
             int mode = (int) attrs.get("mode");
             boolean trustedSticky = owner == 0 && (mode & 01000) != 0;
-            if (!(boolean) attrs.get("isDirectory") || (owner != uid && owner != 0)
+            if (!(boolean) attrs.get("isDirectory")
+                    || (owner != uid && owner != 0)
                     || ((mode & 0022) != 0 && !trustedSticky)
                     || (dir.equals(parent) && (owner != uid || (mode & 07777) != 0700))) {
                 throw new IOException("Unsafe token directory or ancestor");
             }
-            boolean build = dir.getFileName() != null && dir.getFileName().toString().equalsIgnoreCase("target");
+            boolean build =
+                    dir.getFileName() != null && dir.getFileName().toString().equalsIgnoreCase("target");
             if (build || Files.exists(dir.resolve(".git"), NOFOLLOW_LINKS)) {
                 throw new IOException("Keep token storage outside Git and build directories");
             }
-            if (dir.equals(parent)) break;
+            if (dir.equals(parent)) {
+                break;
+            }
             dir = dir.resolve(parent.getName(dir.getNameCount()));
         }
     }
@@ -72,8 +85,10 @@ final class TokenFile {
 
     private static Map<String, Object> checkedAttributes(Path path, long uid) throws IOException {
         var attrs = attributes(path);
-        if (!(boolean) attrs.get("isRegularFile") || ((Number) attrs.get("uid")).longValue() != uid
-                || ((int) attrs.get("mode") & 07777) != 0600 || (int) attrs.get("nlink") != 1
+        if (!(boolean) attrs.get("isRegularFile")
+                || ((Number) attrs.get("uid")).longValue() != uid
+                || ((int) attrs.get("mode") & 07777) != 0600
+                || (int) attrs.get("nlink") != 1
                 || attrs.get("fileKey") == null) {
             throw new IOException("Expected a private owner-only regular file");
         }
@@ -105,11 +120,15 @@ final class TokenFile {
             return null;
         }
         for (int attempt = 0; attempt < 3; attempt++) {
-            if ((long) before.get("size") > MAX_BYTES) throw invalid();
+            if ((long) before.get("size") > MAX_BYTES) {
+                throw invalid();
+            }
             byte[] data = read.bytes(file);
             checkDirectory();
             var after = checkedAttributes(file, uid);
-            if (before.equals(after) && data.length == (long) after.get("size")) return data;
+            if (before.equals(after) && data.length == (long) after.get("size")) {
+                return data;
+            }
             before = after;
         }
         throw invalid();
@@ -120,8 +139,12 @@ final class TokenFile {
     }
 
     static void validate(TokenState state) throws IOException {
-        if (state == null || state.kind() != TokenState.Kind.LONG || state.accessToken() == null
+        if (state == null
+                || state.kind() != TokenState.Kind.LONG
+                || state.accessToken() == null
                 || !state.accessToken().matches("[!-~]+")
-                || state.scopes() != null && state.scopes().stream().anyMatch(String::isBlank)) throw invalid();
+                || state.scopes() != null && state.scopes().stream().anyMatch(String::isBlank)) {
+            throw invalid();
+        }
     }
 }

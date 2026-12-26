@@ -20,42 +20,64 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.MediaType;
-import ru.letenkov.threadsmcp.ThreadsMcpApplication;
-import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
-import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+
+import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
 import ru.letenkov.threadsmcp.token.ManagedTokenProvider;
+import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
+import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 import ru.letenkov.threadsmcp.token.TokenState;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
-import static ru.letenkov.threadsmcp.token.TokenState.Kind.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.LONG;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.SHORT;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.UNKNOWN;
 
 @EnabledOnOs({OS.LINUX, OS.MAC})
 class ManagedTokenProviderTest {
     private static final String BASE = "https://graph.threads.net/";
     private static final Instant NOW = Instant.parse("2026-03-01T00:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
-    private static final String RESPONSE = """
+    private static final String RESPONSE =
+            """
             {"access_token":"synthetic-next","token_type":"bearer","expires_in":5183944}
             """;
     private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer mock = MockRestServiceServer.bindTo(builder).build();
-    @TempDir Path temp;
+    private final MockRestServiceServer mock =
+            MockRestServiceServer.bindTo(builder).build();
+
+    @TempDir
+    Path temp;
+
     private Path file;
 
-    @BeforeEach void setup() throws IOException {
-        var dir = Files.createDirectory(temp.toRealPath().resolve("private"),
+    @BeforeEach
+    void setup() throws IOException {
+        var dir = Files.createDirectory(
+                temp.toRealPath().resolve("private"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         file = dir.resolve("token.json");
     }
 
-    @AfterEach void verify() { mock.verify(); }
+    @AfterEach
+    void verify() {
+        mock.verify();
+    }
 
     private ManagedTokenProvider open() throws IOException {
         return new ManagedTokenProvider(new FileTokenStore(file, "42"), CLOCK);
@@ -70,31 +92,48 @@ class ManagedTokenProviderTest {
     }
 
     private TokenLifecycleProperties settings(TokenState.Kind kind) {
-        return new TokenLifecycleProperties(true, true, false, 7, Duration.ofHours(6),
-                TokenLifecycleProperties.Storage.FILE, file.toString(), kind, List.of(Duration.ofDays(1)));
+        return new TokenLifecycleProperties(
+                true,
+                true,
+                false,
+                7,
+                Duration.ofHours(6),
+                TokenLifecycleProperties.Storage.FILE,
+                file.toString(),
+                kind,
+                List.of(Duration.ofDays(1)));
     }
 
     private void owner(String value) {
-        mock.expect(requestTo(BASE + "v1.0/me?fields=id")).andExpect(header("Authorization", "Bearer " + value))
+        mock.expect(requestTo(BASE + "v1.0/me?fields=id"))
+                .andExpect(header("Authorization", "Bearer " + value))
                 .andRespond(withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON));
     }
 
-    @Test void springWiresManagedModeAndReleasesFileOnClose() throws IOException {
+    @Test
+    void springWiresManagedModeAndReleasesFileOnClose() throws IOException {
         owner("synthetic-long");
         var fixture = new ThreadsApiClient(props("unused"), builder.build(), CLOCK);
         new ApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withUserConfiguration(ThreadsMcpApplication.class)
                 .withBean("fixtureClient", ThreadsApiClient.class, () -> fixture, bd -> bd.setPrimary(true))
-                .withPropertyValues("threads.token.management-enabled=true", "threads.token.storage-type=file",
-                        "threads.token.storage-path=" + file, "threads.token.kind=long",
-                        "threads.api.expected-user-id=42", "threads.api.access-token=synthetic-long",
-                        "threads.token.auto-refresh-enabled=false", "spring.ai.mcp.server.enabled=false")
+                .withPropertyValues(
+                        "threads.token.management-enabled=true",
+                        "threads.token.storage-type=file",
+                        "threads.token.storage-path=" + file,
+                        "threads.token.kind=long",
+                        "threads.api.expected-user-id=42",
+                        "threads.api.access-token=synthetic-long",
+                        "threads.token.auto-refresh-enabled=false",
+                        "spring.ai.mcp.server.enabled=false")
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     var tokens = context.getBean(ThreadsTokenProvider.class);
                     assertEquals("synthetic-long", tokens.current().accessToken());
-                    assertTrue(context.getBean(TokenLifecycleService.class).diagnostics().configured());
+                    assertTrue(context.getBean(TokenLifecycleService.class)
+                            .diagnostics()
+                            .configured());
                     assertThrows(IOException.class, this::open);
                 });
         try (var store = new FileTokenStore(file, "42")) {
@@ -102,14 +141,20 @@ class ManagedTokenProviderTest {
         }
     }
 
-    @Test void exchangeOnceAndRestartWithoutBootstrapSecrets() throws IOException {
-        mock.expect(requestTo(BASE + "access_token?grant_type=th_exchange_token&client_secret=synthetic-secret&access_token=synthetic-short"))
+    @Test
+    void exchangeOnceAndRestartWithoutBootstrapSecrets() throws IOException {
+        mock.expect(requestTo(BASE
+                        + "access_token?grant_type=th_exchange_token"
+                        + "&client_secret=synthetic-secret&access_token=synthetic-short"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
         owner("synthetic-next");
         owner("synthetic-next");
         owner("synthetic-next");
         try (var provider = open()) {
-            provider.start(client(provider), props("synthetic-short"), settings(SHORT),
+            provider.start(
+                    client(provider),
+                    props("synthetic-short"),
+                    settings(SHORT),
                     key -> "THREADS_APP_SECRET".equals(key) ? "synthetic-secret" : null);
             assertEquals("synthetic-next", provider.current().accessToken());
         }
@@ -124,7 +169,8 @@ class ManagedTokenProviderTest {
         }
     }
 
-    @Test void recoverFrom190WithFreshStoreThenReturnToManualMode() throws IOException {
+    @Test
+    void recoverFrom190WithFreshStoreThenReturnToManualMode() throws IOException {
         var revoked = file;
         var profile = "{\"id\":\"42\",\"username\":\"fixture\"}";
         owner("revoked");
@@ -161,7 +207,8 @@ class ManagedTokenProviderTest {
         assertArrayEquals(saved, Files.readAllBytes(file));
     }
 
-    @Test void rotationChangesBearerWithoutRestartAndDoesNotReplayFailedCall() throws IOException {
+    @Test
+    void rotationChangesBearerWithoutRestartAndDoesNotReplayFailedCall() throws IOException {
         owner("synthetic-long");
         mock.expect(requestTo(BASE + "refresh_access_token?grant_type=th_refresh_token&access_token=synthetic-long"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
@@ -172,9 +219,13 @@ class ManagedTokenProviderTest {
                 .andRespond(withBadRequest().body("{\"error\":{\"code\":190}}"));
         try (var provider = open()) {
             var client = client(provider);
-            var service = provider.start(client, props("synthetic-long"), settings(LONG), Map.of(
-                    "THREADS_TOKEN_ISSUED_AT", NOW.minusSeconds(86400).toString(),
-                    "THREADS_TOKEN_EXPIRES_AT", NOW.plusSeconds(86400).toString())::get);
+            var service = provider.start(
+                    client,
+                    props("synthetic-long"),
+                    settings(LONG),
+                    Map.of(
+                            "THREADS_TOKEN_ISSUED_AT", NOW.minusSeconds(86400).toString(),
+                            "THREADS_TOKEN_EXPIRES_AT", NOW.plusSeconds(86400).toString())::get);
             service.check();
             assertEquals("fixture", client.profile().username());
             assertThrows(ApiErrorMapper.Failure.class, client::profile);
@@ -186,7 +237,8 @@ class ManagedTokenProviderTest {
         }
     }
 
-    @Test void unknownDatesStayUnknown() throws IOException {
+    @Test
+    void unknownDatesStayUnknown() throws IOException {
         owner("synthetic-long");
         try (var provider = open()) {
             var service = provider.start(client(provider), props("synthetic-long"), settings(LONG), key -> null);
@@ -196,38 +248,50 @@ class ManagedTokenProviderTest {
         }
     }
 
-    @Test void invalidBootstrapCannotCreateFile() throws IOException {
+    @Test
+    void invalidBootstrapCannotCreateFile() throws IOException {
         try (var provider = open()) {
             var client = client(provider);
-            assertThrows(IllegalStateException.class, () -> provider.start(client, props(""), settings(UNKNOWN), key -> null));
-            assertThrows(IllegalStateException.class, () -> provider.start(client, props("test"), settings(SHORT), key -> null));
-            assertThrows(IllegalStateException.class, () -> provider.start(client, props("test"), settings(LONG), key -> "invalid"));
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> provider.start(client, props(""), settings(UNKNOWN), key -> null));
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> provider.start(client, props("test"), settings(SHORT), key -> null));
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> provider.start(client, props("test"), settings(LONG), key -> "invalid"));
             assertThrows(ApiErrorMapper.Failure.class, provider::current);
             assertFalse(Files.exists(file));
         }
     }
 
-    @Test void wrongProfileIsNeverPublished() throws IOException {
+    @Test
+    void wrongProfileIsNeverPublished() throws IOException {
         mock.expect(anything()).andRespond(withSuccess("{\"id\":\"43\"}", MediaType.APPLICATION_JSON));
         try (var provider = open()) {
-            assertThrows(IllegalStateException.class,
+            assertThrows(
+                    IllegalStateException.class,
                     () -> provider.start(client(provider), props("test"), settings(LONG), key -> null));
             assertFalse(Files.exists(file));
             assertThrows(ApiErrorMapper.Failure.class, provider::current);
         }
     }
 
-    @Test void expiredAndCorruptStorageNeverFallBackToEnvironment() throws IOException {
+    @Test
+    void expiredAndCorruptStorageNeverFallBackToEnvironment() throws IOException {
         try (var store = new FileTokenStore(file, "42")) {
             store.save(new TokenState("expired", LONG, null, NOW, null, null));
         }
         try (var provider = open()) {
             var client = client(provider);
-            assertThrows(IllegalStateException.class, () -> provider.start(client, props("old"), settings(LONG),
-                    key -> fail("Unexpected bootstrap")));
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> provider.start(client, props("old"), settings(LONG), key -> fail("Unexpected bootstrap")));
             Files.writeString(file, "broken");
-            assertThrows(IllegalStateException.class, () -> provider.start(client, props("old"), settings(LONG),
-                    key -> fail("Unexpected bootstrap")));
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> provider.start(client, props("old"), settings(LONG), key -> fail("Unexpected bootstrap")));
             assertEquals("broken", Files.readString(file));
         }
     }

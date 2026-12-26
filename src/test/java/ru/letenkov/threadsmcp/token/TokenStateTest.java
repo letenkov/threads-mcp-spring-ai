@@ -7,13 +7,23 @@ import java.util.HashSet;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import tools.jackson.databind.json.JsonMapper;
 
+import ru.letenkov.threadsmcp.config.ThreadsProperties;
+
 import static java.time.Duration.ofSeconds;
-import static org.junit.jupiter.api.Assertions.*;
-import static ru.letenkov.threadsmcp.token.TokenState.Kind.*;
-import static ru.letenkov.threadsmcp.token.TokenState.Status.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.LONG;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.SHORT;
+import static ru.letenkov.threadsmcp.token.TokenState.Kind.UNKNOWN;
+import static ru.letenkov.threadsmcp.token.TokenState.Status.EXPIRED;
+import static ru.letenkov.threadsmcp.token.TokenState.Status.INVALID;
+import static ru.letenkov.threadsmcp.token.TokenState.Status.MISSING;
+import static ru.letenkov.threadsmcp.token.TokenState.Status.UNEXPIRED;
+import static ru.letenkov.threadsmcp.token.TokenState.Status.UNKNOWN_EXPIRY;
 
 class TokenStateTest {
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
@@ -24,7 +34,8 @@ class TokenStateTest {
         return ThreadsTokenProvider.environment(api, UNKNOWN).current();
     }
 
-    @Test void manualTokensHaveNoAssumedLifetime() {
+    @Test
+    void manualTokensHaveNoAssumedLifetime() {
         assertEquals(MISSING, environment(null).status(CLOCK));
         assertEquals(MISSING, environment("").status(CLOCK));
         assertEquals(INVALID, environment("bad\nvalue").status(CLOCK));
@@ -37,23 +48,26 @@ class TokenStateTest {
         assertNull(state.scopes());
     }
 
-    @Test void expirationBoundary() {
+    @Test
+    void expirationBoundary() {
         var state = new TokenState("test", LONG, NOW.minusSeconds(10), NOW, null, null);
         assertEquals(UNEXPIRED, state.status(Clock.fixed(NOW.minusNanos(1), ZoneOffset.UTC)));
         assertEquals(EXPIRED, state.status(CLOCK));
         assertEquals(EXPIRED, state.status(Clock.offset(CLOCK, ofSeconds(1))));
     }
 
-    @Test void inconsistentMetadataRejected() {
+    @Test
+    void inconsistentMetadataRejected() {
         assertThrows(IllegalArgumentException.class, () -> new TokenState("test", LONG, NOW, NOW, null, null));
         assertThrows(IllegalArgumentException.class, () -> new TokenState("test", SHORT, null, null, NOW, null));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new TokenState("test", LONG, NOW, null, NOW.minusSeconds(1), null));
-        assertThrows(IllegalArgumentException.class,
-                () -> new TokenState("test", LONG, null, NOW, NOW, null));
+        assertThrows(IllegalArgumentException.class, () -> new TokenState("test", LONG, null, NOW, NOW, null));
     }
 
-    @Test void immutableScopesAndRedactedSecret() {
+    @Test
+    void immutableScopesAndRedactedSecret() {
         var scopes = new HashSet<>(Set.of("threads_basic"));
         var state = new TokenState("synthetic-private", LONG, null, null, null, scopes);
         scopes.clear();

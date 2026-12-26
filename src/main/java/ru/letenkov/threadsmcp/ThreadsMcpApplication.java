@@ -14,14 +14,15 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
+
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.FileTokenStore;
+import ru.letenkov.threadsmcp.token.ImageMaintenance;
 import ru.letenkov.threadsmcp.token.ManagedTokenProvider;
 import ru.letenkov.threadsmcp.token.PublishMaintenance;
-import ru.letenkov.threadsmcp.token.ImageMaintenance;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 
@@ -33,16 +34,20 @@ import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 public class ThreadsMcpApplication {
 
     @Bean
-    ThreadsTokenProvider threadsTokenProvider(ThreadsProperties api, TokenLifecycleProperties settings,
-                                                Environment env, Optional<ApplicationArguments> launch) {
-        boolean desktop = launch.map(args -> DesktopImport.requested(args.getSourceArgs())).orElse(false);
+    ThreadsTokenProvider threadsTokenProvider(
+            ThreadsProperties api,
+            TokenLifecycleProperties settings,
+            Environment env,
+            Optional<ApplicationArguments> launch) {
+        boolean desktop = launch.map(args -> DesktopImport.requested(args.getSourceArgs()))
+                .orElse(false);
         if (desktop != env.getProperty("threads.desktop-import", Boolean.class, false)
                 || desktop && !settings.sharedEnabled()) {
             throw new IllegalStateException("Desktop import requires explicit shared STDIO launch");
         }
         // The binder also accepts "yes" and "on", while the lifecycle conditions require literal booleans.
-        if (!Boolean.toString(settings.sharedEnabled()).equalsIgnoreCase(
-                env.getProperty("threads.token.shared-enabled", "false"))) {
+        if (!Boolean.toString(settings.sharedEnabled())
+                .equalsIgnoreCase(env.getProperty("threads.token.shared-enabled", "false"))) {
             throw new IllegalStateException("Use true or false for shared token management");
         }
         if (settings.managementEnabled()) {
@@ -64,7 +69,8 @@ public class ThreadsMcpApplication {
                         try {
                             DesktopImport.initialize(api, settings);
                         } catch (IOException | RuntimeException failure) {
-                            throw new IllegalStateException("Desktop setup failed. Check private files, owner and long-lived token");
+                            throw new IllegalStateException(
+                                    "Desktop setup failed. Check private files, owner and long-lived token");
                         }
                     }
                     return ManagedTokenProvider.Shared.open(settings, api.expectedUserId(), Clock.systemUTC());
@@ -73,8 +79,8 @@ public class ThreadsMcpApplication {
                 }
             }
             try {
-                return new ManagedTokenProvider(new FileTokenStore(Path.of(settings.storagePath()),
-                        api.expectedUserId()), Clock.systemUTC());
+                return new ManagedTokenProvider(
+                        new FileTokenStore(Path.of(settings.storagePath()), api.expectedUserId()), Clock.systemUTC());
             } catch (IOException | UnsupportedOperationException failure) {
                 throw new IllegalStateException("Check token file location, private permissions and exclusive access");
             }
@@ -84,9 +90,12 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads", name = "desktop-import", havingValue = "true")
-    DesktopImport.Permissions desktopPermissions(ThreadsProperties api, ThreadsTokenProvider tokens) throws IOException {
+    DesktopImport.Permissions desktopPermissions(ThreadsProperties api, ThreadsTokenProvider tokens)
+            throws IOException {
         // Resolve only after the importer has removed the one-time token and opened the shared store.
-        if (!(tokens instanceof ManagedTokenProvider.Shared)) throw new IllegalStateException("Expected shared tokens");
+        if (!(tokens instanceof ManagedTokenProvider.Shared)) {
+            throw new IllegalStateException("Expected shared tokens");
+        }
         return DesktopImport.permissions(api.expectedUserId());
     }
 
@@ -97,15 +106,26 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "management-enabled", havingValue = "true")
-    @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "false", matchIfMissing = true)
-    TokenLifecycleService tokenLifecycleService(ThreadsTokenProvider tokens, ThreadsApiClient client,
-                                                ThreadsProperties api, TokenLifecycleProperties settings) {
+    @ConditionalOnProperty(
+            prefix = "threads.token",
+            name = "shared-enabled",
+            havingValue = "false",
+            matchIfMissing = true)
+    TokenLifecycleService tokenLifecycleService(
+            ThreadsTokenProvider tokens,
+            ThreadsApiClient client,
+            ThreadsProperties api,
+            TokenLifecycleProperties settings) {
         return ((ManagedTokenProvider) tokens).start(client, api, settings, System::getenv);
     }
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "management-enabled", havingValue = "true")
-    @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "false", matchIfMissing = true)
+    @ConditionalOnProperty(
+            prefix = "threads.token",
+            name = "shared-enabled",
+            havingValue = "false",
+            matchIfMissing = true)
     ThreadPoolTaskScheduler taskScheduler() {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setDaemon(true); // STDIO must terminate on EOF.
@@ -115,8 +135,8 @@ public class ThreadsMcpApplication {
 
     @Bean
     @ConditionalOnProperty(prefix = "threads.token", name = "shared-enabled", havingValue = "true")
-    InitializingBean sharedRenewal(ThreadsTokenProvider tokens, ThreadsApiClient client,
-                                   Optional<DesktopImport.Permissions> desktop) {
+    InitializingBean sharedRenewal(
+            ThreadsTokenProvider tokens, ThreadsApiClient client, Optional<DesktopImport.Permissions> desktop) {
         return () -> ((ManagedTokenProvider.Shared) tokens).startRenewal(client, desktop.isPresent());
     }
 
@@ -125,8 +145,10 @@ public class ThreadsMcpApplication {
             System.exit(ru.letenkov.threadsmcp.token.ImageConnectionCommand.run(args));
             return;
         }
-        if (args.length > 0 && (args[0].equals("--inspect-image-simulations")
-                || args[0].equals("--inspect-image-publications") || args[0].equals("--reconcile-image-publication"))) {
+        if (args.length > 0
+                && (args[0].equals("--inspect-image-simulations")
+                        || args[0].equals("--inspect-image-publications")
+                        || args[0].equals("--reconcile-image-publication"))) {
             ImageMaintenance.run(args);
             return;
         }

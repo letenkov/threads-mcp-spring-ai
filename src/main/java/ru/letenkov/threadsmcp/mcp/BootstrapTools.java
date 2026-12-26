@@ -10,19 +10,19 @@ import org.springframework.stereotype.Component;
  * when the actual read-only tools are implemented.
  */
 @Component
-@ConditionalOnProperty(
-        prefix = "threads.bootstrap",
-        name = "smoke-enabled",
-        havingValue = "true"
-)
+@ConditionalOnProperty(prefix = "threads.bootstrap", name = "smoke-enabled", havingValue = "true")
 public class BootstrapTools {
 
     @McpTool(
             name = "threads_bootstrap_ping",
             description = "Temporary local MCP transport diagnostic; no Meta API call",
-            annotations = @McpTool.McpAnnotations(title = "Check local MCP transport",
-                    readOnlyHint = true, destructiveHint = false,
-                    idempotentHint = true, openWorldHint = false))
+            annotations =
+                    @McpTool.McpAnnotations(
+                            title = "Check local MCP transport",
+                            readOnlyHint = true,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false))
     public String ping() {
         return "pong";
     }

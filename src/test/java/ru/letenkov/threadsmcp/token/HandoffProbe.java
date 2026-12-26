@@ -33,14 +33,21 @@ public final class HandoffProbe {
 
     // Only the four crash writers need a barrier around the real atomic move.
     public static void installBarrier(SpringApplication app) {
-        if (!"PENDING".equals(MODE) && !"READY".equals(MODE)) return;
+        if (!"PENDING".equals(MODE) && !"READY".equals(MODE)) {
+            return;
+        }
         app.addInitializers(context -> context.addBeanFactoryPostProcessor(factory -> {
             var definition = (AbstractBeanDefinition) factory.getBeanDefinition("threadsTokenProvider");
             definition.setInstanceSupplier(() -> {
                 var file = Path.of(context.getEnvironment().getRequiredProperty("threads.token.storage-path"));
                 try {
-                    return RenewalCoordinator.open(file, "42", new RenewalSnapshot.Policy(7, Duration.ofHours(6)),
-                            Clock.systemUTC(), HandoffProbe::move).tokens();
+                    return RenewalCoordinator.open(
+                                    file,
+                                    "42",
+                                    new RenewalSnapshot.Policy(7, Duration.ofHours(6)),
+                                    Clock.systemUTC(),
+                                    HandoffProbe::move)
+                            .tokens();
                 } catch (IOException failure) {
                     throw new UncheckedIOException(failure);
                 }
@@ -52,9 +59,13 @@ public final class HandoffProbe {
         var next = JsonMapper.shared().readTree(Files.readAllBytes(from));
         boolean target = MODE.equals(next.path("phase").asString());
         boolean before = "before".equals(System.getenv("FIXTURE_EDGE"));
-        if (target && before) waitForKill(to);
+        if (target && before) {
+            waitForKill(to);
+        }
         FileTokenStore.ATOMIC.move(from, to);
-        if (target && !before) waitForKill(to);
+        if (target && !before) {
+            waitForKill(to);
+        }
     }
 
     private static void waitForKill(Path file) throws IOException {
@@ -65,7 +76,9 @@ public final class HandoffProbe {
     private static void waitFor(Path gate) throws IOException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
         while (!Files.exists(gate)) {
-            if (System.nanoTime() > deadline) throw new IOException("Fixture barrier timed out");
+            if (System.nanoTime() > deadline) {
+                throw new IOException("Fixture barrier timed out");
+            }
             try {
                 Thread.sleep(25);
             } catch (InterruptedException interrupted) {
@@ -77,7 +90,9 @@ public final class HandoffProbe {
 
     public boolean refresh() throws IOException {
         record("refresh", 1);
-        if ("hold".equals(MODE)) waitFor(events.resolveSibling("release"));
+        if ("hold".equals(MODE)) {
+            waitFor(events.resolveSibling("release"));
+        }
         return "limit".equals(MODE);
     }
 
@@ -87,9 +102,12 @@ public final class HandoffProbe {
     }
 
     private static synchronized void append(Path events, String line) throws IOException {
-        try (var channel = FileChannel.open(events, CREATE, APPEND); var ignored = channel.lock()) {
+        try (var channel = FileChannel.open(events, CREATE, APPEND);
+                var ignored = channel.lock()) {
             ByteBuffer data = StandardCharsets.UTF_8.encode(line);
-            while (data.hasRemaining()) channel.write(data);
+            while (data.hasRemaining()) {
+                channel.write(data);
+            }
         }
     }
 }

@@ -31,6 +31,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
 import org.springframework.web.client.RestClient;
+
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleConfiguration;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
@@ -38,11 +39,27 @@ import ru.letenkov.threadsmcp.token.TokenLifecycleService;
 import ru.letenkov.threadsmcp.token.TokenState;
 import ru.letenkov.threadsmcp.token.TokenStore;
 
-import static java.time.Duration.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
-import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.*;
+import static java.time.Duration.ofDays;
+import static java.time.Duration.ofHours;
+import static java.time.Duration.ofSeconds;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.BLOCKED;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.REAUTHORIZE;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.RETRY;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.STORAGE_FAILED;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.UNSUPPORTED;
+import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.WAITING;
 
 @ExtendWith(OutputCaptureExtension.class)
 class TokenLifecycleServiceTest {
@@ -53,12 +70,21 @@ class TokenLifecycleServiceTest {
     private static final Duration INTERVAL = ofHours(6);
     private final AtomicReference<Instant> now = new AtomicReference<>(START);
     private final Clock clock = new Clock() {
-        public ZoneId getZone() { return ZoneOffset.UTC; }
-        public Clock withZone(ZoneId zone) { return Clock.fixed(now.get(), zone); }
-        public Instant instant() { return now.get(); }
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(now.get(), zone);
+        }
+
+        public Instant instant() {
+            return now.get();
+        }
     };
     private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer mock = MockRestServiceServer.bindTo(builder).build();
+    private final MockRestServiceServer mock =
+            MockRestServiceServer.bindTo(builder).build();
     private final ThreadsApiClient api = new ThreadsApiClient(
             new ThreadsProperties("manual", "42", "v1.0", ofSeconds(5), ofSeconds(30)), builder.build(), clock);
     private final AtomicReference<TokenState> active = new AtomicReference<>(state(ofDays(2), ofDays(7)));
@@ -66,21 +92,34 @@ class TokenLifecycleServiceTest {
     private final List<TokenState> writes = new ArrayList<>();
     private boolean diskFailure;
     private final TokenStore store = new TokenStore() {
-        public Optional<TokenState> load() { return Optional.ofNullable(writes.isEmpty() ? null : writes.getLast()); }
+        public Optional<TokenState> load() {
+            return Optional.ofNullable(writes.isEmpty() ? null : writes.getLast());
+        }
+
         public void save(TokenState state) throws IOException {
             assertEquals(OLD, active.get().accessToken());
-            if (diskFailure) throw new IOException("sensitive path " + NEW);
+            if (diskFailure) {
+                throw new IOException("sensitive path " + NEW);
+            }
             writes.add(state);
             saved.countDown();
         }
+
         public void close() {}
     };
     private final TokenLifecycleService service = service(true);
 
     private TokenLifecycleService service(boolean auto) {
-        var settings = new TokenLifecycleProperties(true, auto, false, 7, INTERVAL,
-                TokenLifecycleProperties.Storage.FILE, java.nio.file.Path.of("fixture").toAbsolutePath().toString(),
-                TokenState.Kind.LONG, List.of(ofDays(7), ofDays(3), ofDays(1)));
+        var settings = new TokenLifecycleProperties(
+                true,
+                auto,
+                false,
+                7,
+                INTERVAL,
+                TokenLifecycleProperties.Storage.FILE,
+                java.nio.file.Path.of("fixture").toAbsolutePath().toString(),
+                TokenState.Kind.LONG,
+                List.of(ofDays(7), ofDays(3), ofDays(1)));
         return new TokenLifecycleService(settings, clock, api, store, active);
     }
 
@@ -94,9 +133,12 @@ class TokenLifecycleServiceTest {
     }
 
     private void candidate() {
-        refresh().andRespond(withSuccess("""
+        refresh()
+                .andRespond(withSuccess(
+                        """
                 {"access_token":"synthetic-new","token_type":"bearer","expires_in":5183944}
-                """, MediaType.APPLICATION_JSON));
+                """,
+                        MediaType.APPLICATION_JSON));
     }
 
     private ResponseActions profile(String token) {
@@ -107,14 +149,16 @@ class TokenLifecycleServiceTest {
         profile(token).andRespond(withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON));
     }
 
-    @AfterEach void verify(CapturedOutput output) {
+    @AfterEach
+    void verify(CapturedOutput output) {
         mock.verify();
         String signals = output.getAll() + service.diagnostics();
         assertFalse(signals.contains(OLD));
         assertFalse(signals.contains(NEW));
     }
 
-    @Test void refreshWindowAndStaleRejection() {
+    @Test
+    void refreshWindowAndStaleRejection() {
         var old = active.get();
         candidate();
         owner(NEW);
@@ -133,7 +177,8 @@ class TokenLifecycleServiceTest {
         assertNull(service.nextCheck());
     }
 
-    @Test void minimumAgeAndConcurrentChecks() throws Exception {
+    @Test
+    void minimumAgeAndConcurrentChecks() throws Exception {
         active.set(state(ofDays(1).minusSeconds(1), ofDays(2)));
         candidate();
         owner(NEW);
@@ -144,19 +189,24 @@ class TokenLifecycleServiceTest {
         try (var pool = Executors.newFixedThreadPool(8)) {
             var start = new CountDownLatch(1);
             List<Future<?>> tasks = new ArrayList<>();
-            for (int i = 0; i < 16; i++) tasks.add(pool.submit(() -> {
-                start.await();
-                service.check();
-                return null;
-            }));
+            for (int i = 0; i < 16; i++) {
+                tasks.add(pool.submit(() -> {
+                    start.await();
+                    service.check();
+                    return null;
+                }));
+            }
             start.countDown();
-            for (var task : tasks) task.get(5, TimeUnit.SECONDS);
+            for (var task : tasks) {
+                task.get(5, TimeUnit.SECONDS);
+            }
         }
         assertEquals(1, writes.size());
         assertEquals(NEW, active.get().accessToken());
     }
 
-    @Test void warningThresholdsWithoutRotation(CapturedOutput output) {
+    @Test
+    void warningThresholdsWithoutRotation(CapturedOutput output) {
         var manual = service(false);
         for (int day : List.of(0, 4, 6, 7)) {
             now.set(START.plus(ofDays(day)));
@@ -164,13 +214,19 @@ class TokenLifecycleServiceTest {
             manual.check();
         }
         String messages = output.getAll();
-        assertEquals(3, messages.lines().filter(line -> line.contains("expires within")).count());
-        for (String value : List.of("PT168H", "PT72H", "PT24H")) assertTrue(messages.contains(value));
-        assertEquals(1, messages.lines().filter(line -> line.contains("REAUTHORIZE")).count());
+        assertEquals(
+                3,
+                messages.lines().filter(line -> line.contains("expires within")).count());
+        for (String value : List.of("PT168H", "PT72H", "PT24H")) {
+            assertTrue(messages.contains(value));
+        }
+        assertEquals(
+                1, messages.lines().filter(line -> line.contains("REAUTHORIZE")).count());
         assertNull(manual.nextCheck());
     }
 
-    @Test void missedWarningsOnlyEmitMostUrgent(CapturedOutput output) {
+    @Test
+    void missedWarningsOnlyEmitMostUrgent(CapturedOutput output) {
         now.set(START.plus(ofDays(6)));
         service(false).check();
         assertTrue(output.getAll().contains("PT24H"));
@@ -178,25 +234,34 @@ class TokenLifecycleServiceTest {
         assertFalse(output.getAll().contains("PT168H"));
     }
 
-    @Test void unknownDatesNeverCauseNetworkCalls(CapturedOutput output) {
+    @Test
+    void unknownDatesNeverCauseNetworkCalls(CapturedOutput output) {
         active.set(new TokenState(OLD, TokenState.Kind.LONG, null, null, null, null));
         service.check();
         service.check();
         assertEquals(UNSUPPORTED, service.diagnostics().phase());
         assertNull(service.nextCheck());
-        assertEquals(1, output.getAll().lines().filter(line -> line.contains("available metadata")).count());
+        assertEquals(
+                1,
+                output.getAll()
+                        .lines()
+                        .filter(line -> line.contains("available metadata"))
+                        .count());
     }
 
-    @Test void expiredTokenNeverRefreshes() {
+    @Test
+    void expiredTokenNeverRefreshes() {
         now.set(active.get().expiresAt());
         service.check();
         assertEquals(REAUTHORIZE, service.diagnostics().phase());
         assertNull(service.nextCheck());
     }
 
-    @Test void retryAfterAndThreeAttemptLimit() {
-        for (int i = 0; i < 3; i++) refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                .header("Retry-After", "120"));
+    @Test
+    void retryAfterAndThreeAttemptLimit() {
+        for (int i = 0; i < 3; i++) {
+            refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "120"));
+        }
         for (int i = 0; i < 3; i++) {
             service.check();
             assertEquals(RETRY, service.diagnostics().phase());
@@ -207,7 +272,8 @@ class TokenLifecycleServiceTest {
         assertTrue(writes.isEmpty());
     }
 
-    @Test void backoffIncreasesAndChecksOwnerAfterUncertainResponse() {
+    @Test
+    void backoffIncreasesAndChecksOwnerAfterUncertainResponse() {
         refresh().andRespond(withException(new HttpTimeoutException(OLD)));
         owner(OLD);
         refresh().andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
@@ -224,7 +290,8 @@ class TokenLifecycleServiceTest {
         assertEquals(NEW, active.get().accessToken());
     }
 
-    @Test void rateLimitCannotExtendTokenLifetime() {
+    @Test
+    void rateLimitCannotExtendTokenLifetime() {
         active.set(state(ofDays(2), ofSeconds(20)));
         refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "600"));
         service.check();
@@ -234,7 +301,8 @@ class TokenLifecycleServiceTest {
         assertNull(service.nextCheck());
     }
 
-    @Test void failedVerificationRetriesOnlyCandidate() {
+    @Test
+    void failedVerificationRetriesOnlyCandidate() {
         candidate();
         profile(NEW).andRespond(withStatus(HttpStatus.BAD_GATEWAY));
         owner(NEW);
@@ -246,7 +314,8 @@ class TokenLifecycleServiceTest {
         assertEquals(NEW, active.get().accessToken());
     }
 
-    @Test void rejectedOwnerCannotReplaceToken() {
+    @Test
+    void rejectedOwnerCannotReplaceToken() {
         candidate();
         profile(NEW).andRespond(withSuccess("{\"id\":\"43\"}", MediaType.APPLICATION_JSON));
         service.check();
@@ -256,7 +325,8 @@ class TokenLifecycleServiceTest {
         assertEquals(OLD, active.get().accessToken());
     }
 
-    @Test void authorizationFailureStopsRetries() {
+    @Test
+    void authorizationFailureStopsRetries() {
         refresh().andRespond(withBadRequest().body("{\"error\":{\"code\":190}}"));
         service.check();
         assertTrue(service.diagnostics().reauthorizationRequired());
@@ -264,7 +334,8 @@ class TokenLifecycleServiceTest {
         assertNull(service.nextCheck());
     }
 
-    @Test void storageFailureKeepsOldStateAndStopsRotation() {
+    @Test
+    void storageFailureKeepsOldStateAndStopsRotation() {
         diskFailure = true;
         candidate();
         owner(NEW);
@@ -275,29 +346,44 @@ class TokenLifecycleServiceTest {
         assertTrue(writes.isEmpty());
     }
 
-    @Test void diagnosticsAndMetersDoNotExposeTokens() {
+    @Test
+    void diagnosticsAndMetersDoNotExposeTokens() {
         var registry = new SimpleMeterRegistry();
         try {
             service.bindMetrics(registry);
             assertTrue(service.diagnostics().configured());
-            assertEquals(ofDays(7).toSeconds(), registry.get("threads_token_expires_in_seconds").gauge().value());
+            assertEquals(
+                    ofDays(7).toSeconds(),
+                    registry.get("threads_token_expires_in_seconds").gauge().value());
             refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
             candidate();
             profile(NEW).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
             service.check();
             now.set(service.nextCheck());
             service.check();
-            assertEquals(2, registry.get("threads_token_refresh_total").counter().count());
-            assertEquals(1, registry.get("threads_token_refresh_failures_total").counter().count());
-            assertEquals(1, registry.get("threads_token_validation_failures_total").counter().count());
-            assertEquals(1, registry.get("threads_api_auth_errors_total").counter().count());
-            registry.getMeters().forEach(meter -> assertTrue(meter.getId().getTags().isEmpty()));
+            assertEquals(
+                    2, registry.get("threads_token_refresh_total").counter().count());
+            assertEquals(
+                    1,
+                    registry.get("threads_token_refresh_failures_total")
+                            .counter()
+                            .count());
+            assertEquals(
+                    1,
+                    registry.get("threads_token_validation_failures_total")
+                            .counter()
+                            .count());
+            assertEquals(
+                    1, registry.get("threads_api_auth_errors_total").counter().count());
+            registry.getMeters()
+                    .forEach(meter -> assertTrue(meter.getId().getTags().isEmpty()));
         } finally {
             registry.close();
         }
     }
 
-    @Test void noExpiryGaugeForUnknownLifetime() {
+    @Test
+    void noExpiryGaugeForUnknownLifetime() {
         active.set(new TokenState(OLD, TokenState.Kind.LONG, null, null, null, null));
         var registry = new SimpleMeterRegistry();
         try {
@@ -308,7 +394,8 @@ class TokenLifecycleServiceTest {
         }
     }
 
-    @Test void warningDoesNotBypassRetryAfter() {
+    @Test
+    void warningDoesNotBypassRetryAfter() {
         active.set(state(ofDays(2), ofDays(3).plusSeconds(10)));
         refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "300"));
         service.check();
@@ -318,7 +405,8 @@ class TokenLifecycleServiceTest {
         assertEquals(START.plusSeconds(300), service.nextCheck());
     }
 
-    @Test void noRefreshWhenMinimumAgeWouldExceedExpiry() {
+    @Test
+    void noRefreshWhenMinimumAgeWouldExceedExpiry() {
         active.set(state(ofHours(1), ofHours(2)));
         service.check();
         assertEquals(UNSUPPORTED, service.diagnostics().phase());
@@ -332,20 +420,26 @@ class TokenLifecycleServiceTest {
         scheduler.setClock(Clock.systemUTC());
         var realClock = Clock.systemUTC();
         now.set(realClock.instant());
-        active.set(new TokenState(OLD, TokenState.Kind.LONG, now.get().minus(ofDays(2)),
-                now.get().plus(ofDays(5)), null, null));
+        active.set(new TokenState(
+                OLD, TokenState.Kind.LONG, now.get().minus(ofDays(2)), now.get().plus(ofDays(5)), null, null));
         if (enabled) {
             candidate();
             owner(NEW);
         }
-        new ApplicationContextRunner().withUserConfiguration(TokenLifecycleConfiguration.class)
+        new ApplicationContextRunner()
+                .withUserConfiguration(TokenLifecycleConfiguration.class)
                 .withPropertyValues("threads.token.management-enabled=" + enabled)
                 .withBean(TokenLifecycleService.class, () -> service)
                 .withBean(ThreadPoolTaskScheduler.class, () -> scheduler)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
-                    if (enabled) assertTrue(saved.await(5, TimeUnit.SECONDS));
-                    else assertTrue(context.getBeansOfType(org.springframework.scheduling.annotation.SchedulingConfigurer.class).isEmpty());
+                    if (enabled) {
+                        assertTrue(saved.await(5, TimeUnit.SECONDS));
+                    } else {
+                        assertTrue(context.getBeansOfType(
+                                        org.springframework.scheduling.annotation.SchedulingConfigurer.class)
+                                .isEmpty());
+                    }
                 });
         assertTrue(scheduler.getScheduledThreadPoolExecutor().isShutdown());
     }

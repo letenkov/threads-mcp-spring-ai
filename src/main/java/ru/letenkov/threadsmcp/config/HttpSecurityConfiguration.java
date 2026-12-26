@@ -57,36 +57,44 @@ class HttpSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain mcpSecurity(HttpSecurity http, HttpSettings settings, JwtDecoder decoder,
-                                    McpStreamableServerTransportProvider transport) {
+    SecurityFilterChain mcpSecurity(
+            HttpSecurity http,
+            HttpSettings settings,
+            JwtDecoder decoder,
+            McpStreamableServerTransportProvider transport) {
         AuthenticationEntryPoint challenge = (request, response, error) -> {
-            response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\"" + settings.metadataUrl()
-                    + "\", scope=\"" + HttpSettings.SCOPE + "\"");
+            response.setHeader(
+                    "WWW-Authenticate",
+                    "Bearer resource_metadata=\"" + settings.metadataUrl() + "\", scope=\"" + HttpSettings.SCOPE
+                            + "\"");
             response.setStatus(401);
         };
-        return http
-                .csrf(csrf -> csrf.disable()) // Only explicit Authorization headers, never cookies.
+        return http.csrf(csrf -> csrf.disable()) // Only explicit Authorization headers, never cookies.
                 .requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new OriginFilter(settings.origin()), SecurityContextHolderFilter.class)
                 .addFilterAfter(new ProtocolVersionFilter(transport.protocolVersions()), AuthorizationFilter.class)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpSettings.METADATA).permitAll()
-                        .requestMatchers("/mcp").access((authn, context) -> {
+                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpSettings.METADATA)
+                        .permitAll()
+                        .requestMatchers("/mcp")
+                        .access((authn, context) -> {
                             var user = authn.get();
-                            return new AuthorizationDecision(
-                                    settings.subject().equals(user.getName()) && user.getAuthorities().stream()
-                                    .anyMatch(a -> ("SCOPE_" + HttpSettings.SCOPE).equals(a.getAuthority())));
+                            return new AuthorizationDecision(settings.subject().equals(user.getName())
+                                    && user.getAuthorities().stream()
+                                            .anyMatch(a -> ("SCOPE_" + HttpSettings.SCOPE).equals(a.getAuthority())));
                         })
-                        .anyRequest().denyAll())
+                        .anyRequest()
+                        .denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(challenge)
                         .accessDeniedHandler((req, res, ex) -> res.setStatus(403)))
-                .oauth2ResourceServer(resource -> resource
-                        .protectedResourceMetadata(meta -> meta.protectedResourceMetadataCustomizer(builder ->
-                                builder.resource(settings.resource()).authorizationServer(settings.issuer())
-                                        .scope(HttpSettings.SCOPE).tlsClientCertificateBoundAccessTokens(false)))
-                        .jwt(jwt -> jwt.decoder(decoder))
-                        .authenticationEntryPoint(challenge))
+                .oauth2ResourceServer(
+                        resource -> resource.protectedResourceMetadata(meta -> meta.protectedResourceMetadataCustomizer(
+                                        builder -> builder.resource(settings.resource())
+                                                .authorizationServer(settings.issuer())
+                                                .scope(HttpSettings.SCOPE)
+                                                .tlsClientCertificateBoundAccessTokens(false)))
+                                .jwt(jwt -> jwt.decoder(decoder))
+                                .authenticationEntryPoint(challenge))
                 .build();
     }
 
@@ -107,7 +115,8 @@ class HttpSecurityConfiguration {
                 throws IOException, ServletException {
             // Initialization negotiates the version in the body. Older clients may omit the header.
             var versions = request.getHeaders("MCP-Protocol-Version");
-            if (versions.hasMoreElements() && (!supported.contains(versions.nextElement()) || versions.hasMoreElements())) {
+            if (versions.hasMoreElements()
+                    && (!supported.contains(versions.nextElement()) || versions.hasMoreElements())) {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 return;
             }
@@ -117,6 +126,7 @@ class HttpSecurityConfiguration {
 
     private static final class OriginFilter extends OncePerRequestFilter {
         private final String allowed;
+
         OriginFilter(String allowed) {
             this.allowed = allowed;
         }

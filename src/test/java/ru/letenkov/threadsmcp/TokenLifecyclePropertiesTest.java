@@ -9,18 +9,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.BindException;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import ru.letenkov.threadsmcp.config.TokenLifecycleConfiguration;
-import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.env.MockEnvironment;
+
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import ru.letenkov.threadsmcp.config.TokenLifecycleConfiguration;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
+import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenState;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TokenLifecyclePropertiesTest {
     private TokenLifecycleProperties bind(String... settings) throws IOException {
@@ -31,10 +36,13 @@ class TokenLifecyclePropertiesTest {
         }
         var yaml = new YamlPropertySourceLoader().load("test", new ClassPathResource("application.yml"));
         env.getPropertySources().addLast(yaml.getFirst());
-        return Binder.get(env).bind("threads.token", TokenLifecycleProperties.class).get();
+        return Binder.get(env)
+                .bind("threads.token", TokenLifecycleProperties.class)
+                .get();
     }
 
-    @Test void manualDefaults() throws IOException {
+    @Test
+    void manualDefaults() throws IOException {
         var options = bind();
         assertFalse(options.managementEnabled());
         assertFalse(options.sharedEnabled());
@@ -43,29 +51,44 @@ class TokenLifecyclePropertiesTest {
         assertEquals(TokenState.Kind.UNKNOWN, options.kind());
         assertEquals(7, options.refreshThresholdDays());
         assertEquals(Duration.ofHours(6), options.refreshCheckInterval());
-        assertEquals(List.of(Duration.ofDays(7), Duration.ofDays(3), Duration.ofDays(1)),
-                options.warningIntervals());
+        assertEquals(List.of(Duration.ofDays(7), Duration.ofDays(3), Duration.ofDays(1)), options.warningIntervals());
         var api = new ThreadsProperties("fixture", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
-        var provider = new ThreadsMcpApplication().threadsTokenProvider(api, options,
-                new MockEnvironment(), Optional.empty());
+        var provider =
+                new ThreadsMcpApplication().threadsTokenProvider(api, options, new MockEnvironment(), Optional.empty());
         assertEquals("fixture", provider.current().accessToken());
     }
 
-    @Test void desktopImportRequiresExplicitLaunchEvenWithSharedStorage() throws IOException {
-        var options = bind("threads.token.management-enabled=true", "threads.token.auto-refresh-enabled=true",
-                "threads.token.shared-enabled=true", "threads.token.storage-type=file",
-                "threads.token.storage-path=" + java.nio.file.Path.of("token.json").toAbsolutePath());
+    @Test
+    void desktopImportRequiresExplicitLaunchEvenWithSharedStorage() throws IOException {
+        var options = bind(
+                "threads.token.management-enabled=true",
+                "threads.token.auto-refresh-enabled=true",
+                "threads.token.shared-enabled=true",
+                "threads.token.storage-type=file",
+                "threads.token.storage-path="
+                        + java.nio.file.Path.of("token.json").toAbsolutePath());
         var api = new ThreadsProperties("", "42", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
         var env = new MockEnvironment().withProperty("threads.desktop-import", "true");
-        var failure = assertThrows(IllegalStateException.class,
-                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options, env, Optional.empty()));
+        var failure = assertThrows(IllegalStateException.class, () -> new ThreadsMcpApplication()
+                .threadsTokenProvider(api, options, env, Optional.empty()));
         assertTrue(failure.getMessage().contains("explicit shared STDIO launch"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"SHARED_ENABLED=true", "AUTO_REFRESH_ENABLED=true", "MANAGEMENT_ENABLED=true", "STORAGE_TYPE=file",
-            "STORAGE_PATH=relative", "KIND=other", "REFRESH_THRESHOLD_DAYS=0", "REFRESH_CHECK_INTERVAL=PT0S",
-            "REFRESH_CHECK_INTERVAL=P7D", "REFRESH_CHECK_INTERVAL=P8D", "WARNING_INTERVALS=PT0S"})
+    @ValueSource(
+            strings = {
+                "SHARED_ENABLED=true",
+                "AUTO_REFRESH_ENABLED=true",
+                "MANAGEMENT_ENABLED=true",
+                "STORAGE_TYPE=file",
+                "STORAGE_PATH=relative",
+                "KIND=other",
+                "REFRESH_THRESHOLD_DAYS=0",
+                "REFRESH_CHECK_INTERVAL=PT0S",
+                "REFRESH_CHECK_INTERVAL=P7D",
+                "REFRESH_CHECK_INTERVAL=P8D",
+                "WARNING_INTERVALS=PT0S"
+            })
     void invalidSettings(String option) {
         assertThrows(BindException.class, () -> bind("THREADS_TOKEN_" + option));
     }
@@ -73,21 +96,32 @@ class TokenLifecyclePropertiesTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "relative/path"})
     void fileRequiresAbsolutePath(String path) {
-        assertThrows(BindException.class, () -> bind("THREADS_TOKEN_MANAGEMENT_ENABLED=true",
-                "THREADS_TOKEN_STORAGE_TYPE=file", "THREADS_TOKEN_STORAGE_PATH=" + path));
+        assertThrows(
+                BindException.class,
+                () -> bind(
+                        "THREADS_TOKEN_MANAGEMENT_ENABLED=true",
+                        "THREADS_TOKEN_STORAGE_TYPE=file",
+                        "THREADS_TOKEN_STORAGE_PATH=" + path));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"AUTO_REFRESH_ENABLED=false", "KIND=short"})
     void sharedRequiresRenewalWithoutExchange(String option) {
-        assertThrows(BindException.class, () -> bind("THREADS_TOKEN_SHARED_ENABLED=true",
-                "THREADS_TOKEN_MANAGEMENT_ENABLED=true", "THREADS_TOKEN_AUTO_REFRESH_ENABLED=true",
-                "THREADS_TOKEN_STORAGE_TYPE=file", "THREADS_TOKEN_STORAGE_PATH=/private/fixture",
-                "THREADS_TOKEN_" + option));
+        assertThrows(
+                BindException.class,
+                () -> bind(
+                        "THREADS_TOKEN_SHARED_ENABLED=true",
+                        "THREADS_TOKEN_MANAGEMENT_ENABLED=true",
+                        "THREADS_TOKEN_AUTO_REFRESH_ENABLED=true",
+                        "THREADS_TOKEN_STORAGE_TYPE=file",
+                        "THREADS_TOKEN_STORAGE_PATH=/private/fixture",
+                        "THREADS_TOKEN_" + option));
     }
 
-    @Test void schedulerDoesNotMaskProviderStartupFailure() {
-        new ApplicationContextRunner().withUserConfiguration(TokenLifecycleConfiguration.class)
+    @Test
+    void schedulerDoesNotMaskProviderStartupFailure() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(TokenLifecycleConfiguration.class)
                 .withPropertyValues("threads.token.management-enabled=true")
                 .withBean(ThreadsTokenProvider.class, () -> {
                     throw new IllegalStateException("Provider validation failed");
@@ -95,17 +129,25 @@ class TokenLifecyclePropertiesTest {
                 .run(context -> {
                     Throwable failure = context.getStartupFailure();
                     assertNotNull(failure);
-                    while (failure.getCause() != null) failure = failure.getCause();
+                    while (failure.getCause() != null) {
+                        failure = failure.getCause();
+                    }
                     assertEquals("Provider validation failed", failure.getMessage());
                 });
     }
 
-    @Test void managedModeRequiresAccount() throws IOException {
+    @Test
+    void managedModeRequiresAccount() throws IOException {
         var path = java.nio.file.Path.of("private-fixture").toAbsolutePath().toString();
-        var options = bind("THREADS_TOKEN_MANAGEMENT_ENABLED=true", "THREADS_TOKEN_AUTO_REFRESH_ENABLED=true",
-                "THREADS_TOKEN_STORAGE_TYPE=file", "THREADS_TOKEN_STORAGE_PATH=" + path,
-                "THREADS_TOKEN_KIND=long", "THREADS_TOKEN_REFRESH_THRESHOLD_DAYS=5",
-                "THREADS_TOKEN_REFRESH_CHECK_INTERVAL=PT1H", "THREADS_TOKEN_WARNING_INTERVALS=P2D,PT1H");
+        var options = bind(
+                "THREADS_TOKEN_MANAGEMENT_ENABLED=true",
+                "THREADS_TOKEN_AUTO_REFRESH_ENABLED=true",
+                "THREADS_TOKEN_STORAGE_TYPE=file",
+                "THREADS_TOKEN_STORAGE_PATH=" + path,
+                "THREADS_TOKEN_KIND=long",
+                "THREADS_TOKEN_REFRESH_THRESHOLD_DAYS=5",
+                "THREADS_TOKEN_REFRESH_CHECK_INTERVAL=PT1H",
+                "THREADS_TOKEN_WARNING_INTERVALS=P2D,PT1H");
         assertTrue(options.autoRefreshEnabled());
         assertEquals(TokenState.Kind.LONG, options.kind());
         assertEquals(5, options.refreshThresholdDays());
@@ -113,8 +155,8 @@ class TokenLifecyclePropertiesTest {
         assertEquals(List.of(Duration.ofDays(2), Duration.ofHours(1)), options.warningIntervals());
         assertFalse(options.toString().contains(path));
         var api = new ThreadsProperties("private-marker", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
-        var error = assertThrows(IllegalStateException.class,
-                () -> new ThreadsMcpApplication().threadsTokenProvider(api, options, new MockEnvironment(), Optional.empty()));
+        var error = assertThrows(IllegalStateException.class, () -> new ThreadsMcpApplication()
+                .threadsTokenProvider(api, options, new MockEnvironment(), Optional.empty()));
         assertFalse(error.getMessage().contains("private-marker"));
         assertTrue(error.getMessage().contains("THREADS_USER_ID"));
     }

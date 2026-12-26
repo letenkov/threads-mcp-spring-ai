@@ -11,7 +11,8 @@ class DesktopPublishingConfigurationTest {
         var config = new DesktopPublishingConfiguration();
         String flag = "--threads.desktop-publishing=true";
         for (var args : new DefaultApplicationArguments[] {
-                new DefaultApplicationArguments(), new DefaultApplicationArguments(flag, flag)}) {
+            new DefaultApplicationArguments(), new DefaultApplicationArguments(flag, flag)
+        }) {
             assertThrows(IllegalStateException.class, () -> config.desktopPublishing(null, null, args));
         }
     }

@@ -23,15 +23,26 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static ru.letenkov.threadsmcp.token.DesktopImport.Operation.POST;
 import static ru.letenkov.threadsmcp.token.DesktopImport.Operation.REPLY;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @EnabledOnOs({OS.LINUX, OS.MAC})
 @Timeout(20)
@@ -45,8 +56,10 @@ class DesktopImportTest {
     private MockRestServiceServer mock;
     private ThreadsApiClient client;
 
-    @BeforeEach void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(temp.toRealPath().resolve(".threads-mcp"),
+    @BeforeEach
+    void setup(@TempDir Path temp) throws IOException {
+        var dir = Files.createDirectory(
+                temp.toRealPath().resolve(".threads-mcp"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         file = dir.resolve("token.json");
         config = Files.createFile(dir.resolve("config.properties"), TokenFile.privateMode());
@@ -63,21 +76,30 @@ class DesktopImportTest {
     private void expectScopes() {
         mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
                 .andExpect(header("Authorization", "Bearer synthetic-store-token"))
-                .andRespond(withSuccess("""
+                .andRespond(withSuccess(
+                        """
                         {"data":{"is_valid":true,"user_id":"42","expires_at":1900000000,"scopes":["threads_basic"]}}
-                        """, MediaType.APPLICATION_JSON));
+                        """,
+                        MediaType.APPLICATION_JSON));
     }
 
     private void expect(String owner) {
         mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
                 .andExpect(header("Authorization", "Bearer synthetic-store-token"))
                 .andRespond(withSuccess("{\"id\":\"" + owner + "\"}", MediaType.APPLICATION_JSON));
-        if (owner.equals("42")) expectScopes();
+        if (owner.equals("42")) {
+            expectScopes();
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"threads.publish-enabled=true", "threads.publish-enabled=false",
-            "threads.reply-enabled=false", "threads.publish-enabled=true\nthreads.reply-enabled=true"})
+    @ValueSource(
+            strings = {
+                "threads.publish-enabled=true",
+                "threads.publish-enabled=false",
+                "threads.reply-enabled=false",
+                "threads.publish-enabled=true\nthreads.reply-enabled=true"
+            })
     void preservesExplicitPermissions(String flags) throws Exception {
         Files.writeString(config, INPUT + flags + "\n");
         expect("42");
@@ -88,11 +110,19 @@ class DesktopImportTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"threads.reply-enabled=true", "threads.publish-enabled=false\nthreads.reply-enabled=true",
-            "threads.publish-enabled=true\nthreads.publish-enabled=true",
-            "threads.reply-enabled=false\nthreads.reply-enabled=true", "threads.publish-enabled=True",
-            "threads.publish-enabled=1", "threads.reply-enabled=on", "threads.reply-enabled=false ",
-            "threads.publish-enabled=", "threads.write-enabled=true"})
+    @ValueSource(
+            strings = {
+                "threads.reply-enabled=true",
+                "threads.publish-enabled=false\nthreads.reply-enabled=true",
+                "threads.publish-enabled=true\nthreads.publish-enabled=true",
+                "threads.reply-enabled=false\nthreads.reply-enabled=true",
+                "threads.publish-enabled=True",
+                "threads.publish-enabled=1",
+                "threads.reply-enabled=on",
+                "threads.reply-enabled=false ",
+                "threads.publish-enabled=",
+                "threads.write-enabled=true"
+            })
     void invalidPermissionsFailBeforeVerification(String flags) throws Exception {
         var input = INPUT + flags + "\n";
         Files.writeString(config, input);
@@ -102,7 +132,8 @@ class DesktopImportTest {
         mock.verify();
     }
 
-    @Test void revocationWhileWaitingRequiresRestartToReenable() throws Exception {
+    @Test
+    void revocationWhileWaitingRequiresRestartToReenable() throws Exception {
         var postOnly = OWNER + "threads.publish-enabled=true\n";
         var both = postOnly + "threads.reply-enabled=true\n";
         Files.writeString(config, both);
@@ -137,7 +168,8 @@ class DesktopImportTest {
             case "owner" -> Files.writeString(config, "threads.user-id=43\n" + flags);
             case "token" -> Files.writeString(config, INPUT + flags);
             case "mode" -> Files.setPosixFilePermissions(config, PosixFilePermissions.fromString("rw-r--r--"));
-            case "directory" -> Files.setPosixFilePermissions(config.getParent(), PosixFilePermissions.fromString("rwxr-xr-x"));
+            case "directory" -> Files.setPosixFilePermissions(
+                    config.getParent(), PosixFilePermissions.fromString("rwxr-xr-x"));
             case "missing" -> Files.delete(config);
             case "malformed" -> Files.writeString(config, OWNER + flags + flags);
             case "link" -> Files.createSymbolicLink(config, Files.move(config, config.resolveSibling("original")));
@@ -146,11 +178,14 @@ class DesktopImportTest {
         assertFalse(permissions.allows(REPLY));
     }
 
-    @Test void failedInspectionStillImportsAnOwnerVerifiedReader() throws Exception {
+    @Test
+    void failedInspectionStillImportsAnOwnerVerifiedReader() throws Exception {
         mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
-                .andRespond(withSuccess("""
+                .andRespond(withSuccess(
+                        """
                         {"id":"42"}
-                        """, MediaType.APPLICATION_JSON));
+                        """,
+                        MediaType.APPLICATION_JSON));
         mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
                 .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
         run();
@@ -171,34 +206,58 @@ class DesktopImportTest {
         mock.verify();
         var dir = config.getParent();
         var images = Files.createFile(dir.resolve("images.properties"), TokenFile.privateMode());
-        Files.writeString(images, "images.enabled=true\nimages.directory=" + dir.getParent().resolve("Missing")
-                + "\nimages.mode=live\nfacebook.page-id=73\nfacebook.page-access-token=private-fixture-token-123\n");
-        if (scenario.equals("bad")) Files.writeString(images, "invalid");
+        Files.writeString(
+                images,
+                "images.enabled=true\nimages.directory=" + dir.getParent().resolve("Missing")
+                        + "\nimages.mode=live\nfacebook.page-id=73"
+                        + "\nfacebook.page-access-token=private-fixture-token-123\n");
+        if (scenario.equals("bad")) {
+            Files.writeString(images, "invalid");
+        }
         var before = Files.readAllBytes(file);
         var bytes = new java.io.ByteArrayOutputStream();
         var consent = new java.util.concurrent.atomic.AtomicBoolean();
-        int exit = ImageConnectionCommand.check(dir, () -> {
-            assertNotEquals("bad", scenario);
-            assertTrue(bytes.toString().contains("Threads ID 42 and Facebook Page ID 73"));
-            if (scenario.equals("revoked")) assertDoesNotThrow(() -> { Files.writeString(config, OWNER); });
-            if (scenario.equals("eof")) return null;
-            if (scenario.equals("deny")) return "no";
-            consent.set(true);
-            return "CHECK";
-        }, new java.io.PrintStream(bytes), (settings, guard) -> {
-            assertTrue(consent.get());
-            assertNotEquals("revoked", scenario);
-            guard.run();
-            if (scenario.equals("offline")) throw new IllegalStateException("raw-secret");
-            return new ThreadsApiClient.ImageConnection("IDENTITIES_VERIFIED",
-                    ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE, true, true, null);
-        });
-        int expected = switch (scenario) {
-            case "CHECK" -> 0;
-            case "deny", "eof" -> 1;
-            case "bad" -> 2;
-            default -> 3;
-        };
+        int exit = ImageConnectionCommand.check(
+                dir,
+                () -> {
+                    assertNotEquals("bad", scenario);
+                    assertTrue(bytes.toString().contains("Threads ID 42 and Facebook Page ID 73"));
+                    if (scenario.equals("revoked")) {
+                        assertDoesNotThrow(() -> {
+                            Files.writeString(config, OWNER);
+                        });
+                    }
+                    if (scenario.equals("eof")) {
+                        return null;
+                    }
+                    if (scenario.equals("deny")) {
+                        return "no";
+                    }
+                    consent.set(true);
+                    return "CHECK";
+                },
+                new java.io.PrintStream(bytes),
+                (settings, guard) -> {
+                    assertTrue(consent.get());
+                    assertNotEquals("revoked", scenario);
+                    guard.run();
+                    if (scenario.equals("offline")) {
+                        throw new IllegalStateException("raw-secret");
+                    }
+                    return new ThreadsApiClient.ImageConnection(
+                            "IDENTITIES_VERIFIED",
+                            ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE,
+                            true,
+                            true,
+                            null);
+                });
+        int expected =
+                switch (scenario) {
+                    case "CHECK" -> 0;
+                    case "deny", "eof" -> 1;
+                    case "bad" -> 2;
+                    default -> 3;
+                };
         assertEquals(expected, exit);
         assertTrue(bytes.toString().contains(exit == 0 ? "IDENTITIES_VERIFIED stage=COMPLETE" : "stage="));
         assertFalse(bytes.toString().contains("token") || bytes.toString().contains("raw-secret"));
@@ -206,13 +265,15 @@ class DesktopImportTest {
         assertFalse(Files.exists(dir.resolve("image-publication.json")));
     }
 
-    @Test void firstStartAndRestart() throws Exception {
+    @Test
+    void firstStartAndRestart() throws Exception {
         expect("42");
         run();
         var original = Files.readAllBytes(file);
         assertEquals(OWNER, Files.readString(config));
-        for (var path : new Path[]{file, config, file.resolveSibling("token.json.lock"),
-                file.resolveSibling("token.json.maintenance.lock")}) {
+        for (var path : new Path[] {
+            file, config, file.resolveSibling("token.json.lock"), file.resolveSibling("token.json.maintenance.lock")
+        }) {
             assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(path)));
         }
         run();
@@ -228,7 +289,8 @@ class DesktopImportTest {
         mock.verify();
     }
 
-    @Test void wrongOwnerPreservesInputAndAllowsRetry() throws Exception {
+    @Test
+    void wrongOwnerPreservesInputAndAllowsRetry() throws Exception {
         expect("43");
         var failure = assertThrows(Failure.class, this::run);
         assertFalse(failure.toString().contains("synthetic-store-token"));
@@ -259,7 +321,8 @@ class DesktopImportTest {
         assertFalse(Files.exists(file));
     }
 
-    @Test void rejectsUnsafeFiles() throws Exception {
+    @Test
+    void rejectsUnsafeFiles() throws Exception {
         Files.setPosixFilePermissions(config, PosixFilePermissions.fromString("rw-r--r--"));
         assertThrows(IOException.class, this::run);
         Files.setPosixFilePermissions(config, PosixFilePermissions.fromString("rw-------"));
@@ -268,7 +331,8 @@ class DesktopImportTest {
         assertFalse(Files.exists(file));
     }
 
-    @Test void noOverwriteIfConfigurationChangesDuringVerification() throws Exception {
+    @Test
+    void noOverwriteIfConfigurationChangesDuringVerification() throws Exception {
         mock.expect(anything()).andRespond(request -> {
             Files.writeString(config, OWNER);
             return withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON).createResponse(request);
@@ -280,7 +344,8 @@ class DesktopImportTest {
         mock.verify();
     }
 
-    @Test void onlyOneImporter() throws Exception {
+    @Test
+    void onlyOneImporter() throws Exception {
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         mock.expect(anything()).andRespond(request -> {
@@ -294,7 +359,10 @@ class DesktopImportTest {
         });
         expectScopes();
         try (var pool = Executors.newSingleThreadExecutor()) {
-            var first = pool.submit(() -> { run(); return true; });
+            var first = pool.submit(() -> {
+                run();
+                return true;
+            });
             try {
                 assertTrue(started.await(5, TimeUnit.SECONDS));
                 assertThrows(IOException.class, this::run);

@@ -26,16 +26,32 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 import ru.letenkov.threadsmcp.token.TokenMaintenance.Result;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.springframework.test.web.client.ExpectedCount.manyTimes;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.*;
-import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.*;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.BLOCKED;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.PENDING;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.READY;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.REAUTHORIZE;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.RETRY_AT;
+import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.DONE;
+import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.INVALID_COMMAND;
+import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.OWNER_CHECK_FAILED;
+import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.STORE_UNAVAILABLE;
+import static ru.letenkov.threadsmcp.token.TokenMaintenance.Result.WRITE_UNCONFIRMED;
 
 @EnabledOnOs({OS.LINUX, OS.MAC})
 @Timeout(30)
@@ -43,11 +59,20 @@ class TokenMaintenanceTest {
     private static final Instant NOW = Instant.parse("2026-02-26T00:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private static final RenewalSnapshot.Policy POLICY = new RenewalSnapshot.Policy(7, Duration.ofHours(6));
-    private static final TokenState ORIGINAL = new TokenState("synthetic-original", TokenState.Kind.LONG,
-            NOW.minus(Duration.ofDays(54)), NOW.plus(Duration.ofDays(6)), NOW.minus(Duration.ofDays(52)),
+    private static final TokenState ORIGINAL = new TokenState(
+            "synthetic-original",
+            TokenState.Kind.LONG,
+            NOW.minus(Duration.ofDays(54)),
+            NOW.plus(Duration.ofDays(6)),
+            NOW.minus(Duration.ofDays(52)),
             Set.of("threads_basic"));
-    private static final TokenState NEW = new TokenState("synthetic-replacement", TokenState.Kind.LONG,
-            NOW.minusSeconds(30), NOW.plus(Duration.ofDays(59)), null, null);
+    private static final TokenState NEW = new TokenState(
+            "synthetic-replacement",
+            TokenState.Kind.LONG,
+            NOW.minusSeconds(30),
+            NOW.plus(Duration.ofDays(59)),
+            null,
+            null);
 
     private final Map<String, String> env = new HashMap<>();
     private final AtomicInteger calls = new AtomicInteger();
@@ -59,25 +84,32 @@ class TokenMaintenanceTest {
     private TokenState expected = ORIGINAL;
     private Runnable duringVerification = () -> {};
 
-    @BeforeEach void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(temp.toRealPath().resolve("private"),
+    @BeforeEach
+    void setup(@TempDir Path temp) throws IOException {
+        var dir = Files.createDirectory(
+                temp.toRealPath().resolve("private"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         file = dir.resolve("token.json");
         guard = dir.resolve("token.json.maintenance.lock");
         env.put("THREADS_TOKEN_STORAGE_PATH", file.toString());
         env.put("THREADS_USER_ID", "42");
-        try (var store = legacy()) { store.save(ORIGINAL); }
+        try (var store = legacy()) {
+            store.save(ORIGINAL);
+        }
         reader = new RenewalReader(file, "42", POLICY);
         var builder = RestClient.builder();
         var mock = MockRestServiceServer.bindTo(builder).build();
-        mock.expect(manyTimes(), requestTo("https://graph.threads.net/v1.0/me?fields=id")).andRespond(request -> {
-            calls.incrementAndGet();
-            assertTrue(("Bearer " + expected.accessToken()).equals(request.getHeaders().getFirst("Authorization")));
-            assertThrows(IOException.class, this::legacy);
-            assertThrows(IOException.class, () -> RenewalCoordinator.open(file, "42", POLICY, CLOCK));
-            duringVerification.run();
-            return withSuccess("{\"id\":\"" + owner + "\"}", MediaType.APPLICATION_JSON).createResponse(request);
-        });
+        mock.expect(manyTimes(), requestTo("https://graph.threads.net/v1.0/me?fields=id"))
+                .andRespond(request -> {
+                    calls.incrementAndGet();
+                    assertTrue(("Bearer " + expected.accessToken())
+                            .equals(request.getHeaders().getFirst("Authorization")));
+                    assertThrows(IOException.class, this::legacy);
+                    assertThrows(IOException.class, () -> RenewalCoordinator.open(file, "42", POLICY, CLOCK));
+                    duringVerification.run();
+                    return withSuccess("{\"id\":\"" + owner + "\"}", MediaType.APPLICATION_JSON)
+                            .createResponse(request);
+                });
         client = ManagedFixture.sharedClient("42", CLOCK, () -> fail("No bootstrap"), builder.build());
     }
 
@@ -115,8 +147,12 @@ class TokenMaintenanceTest {
     @ParameterizedTest
     @ValueSource(strings = {"migrate", "rollback", "recover"})
     void isolatedCommand(String command, @TempDir Path temp) throws Exception {
-        var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp", System.getProperty("java.class.path"), TokenMaintenanceTest.class.getName(), command);
+        var builder = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp",
+                System.getProperty("java.class.path"),
+                TokenMaintenanceTest.class.getName(),
+                command);
         builder.environment().clear();
         builder.directory(temp.toRealPath().toFile());
         var process = builder.start();
@@ -135,7 +171,9 @@ class TokenMaintenanceTest {
     public static void main(String[] args) throws IOException {
         var fixture = new TokenMaintenanceTest();
         fixture.setup(Path.of(""));
-        if (!args[0].equals("migrate")) assertEquals(DONE, fixture.run("migrate"));
+        if (!args[0].equals("migrate")) {
+            assertEquals(DONE, fixture.run("migrate"));
+        }
         if (args[0].equals("recover")) {
             fixture.phase(BLOCKED);
             fixture.replacement();
@@ -143,7 +181,8 @@ class TokenMaintenanceTest {
         System.err.println(fixture.run(args));
     }
 
-    @Test void roundTripPreservesAllMetadataAndRejectsDuplicateCommands() throws IOException {
+    @Test
+    void roundTripPreservesAllMetadataAndRejectsDuplicateCommands() throws IOException {
         var key = Files.getAttribute(file.resolveSibling("token.json.lock"), "unix:fileKey");
         assertFalse(Files.exists(guard));
         assertEquals(DONE, run("migrate"));
@@ -157,14 +196,17 @@ class TokenMaintenanceTest {
         }
         assertEquals(DONE, run("rollback"));
         assertEquals(STORE_UNAVAILABLE, run("rollback"));
-        try (var old = legacy()) { assertEquals(ORIGINAL, old.load().orElseThrow()); }
+        try (var old = legacy()) {
+            assertEquals(ORIGINAL, old.load().orElseThrow());
+        }
         assertEquals(key, Files.getAttribute(file.resolveSibling("token.json.lock"), "unix:fileKey"));
         assertEquals(2, calls.get());
         assertEquals(DONE, run("migrate"));
         assertEquals(ORIGINAL, reader.load().token());
     }
 
-    @Test void rollbackUsesLiveGenerationEvenWithOldBackupAndBootstrap() throws IOException {
+    @Test
+    void rollbackUsesLiveGenerationEvenWithOldBackupAndBootstrap() throws IOException {
         Files.copy(file, file.resolveSibling("token.json.bak"));
         assertEquals(DONE, run("migrate"));
         try (var writer = RenewalCoordinator.open(file, "42", POLICY, CLOCK)) {
@@ -174,11 +216,15 @@ class TokenMaintenanceTest {
         expected = NEW;
         env.put("THREADS_ACCESS_TOKEN", ORIGINAL.accessToken());
         assertEquals(DONE, run("rollback"));
-        try (var old = legacy()) { assertEquals(NEW, old.load().orElseThrow()); }
+        try (var old = legacy()) {
+            assertEquals(NEW, old.load().orElseThrow());
+        }
     }
 
     @ParameterizedTest
-    @EnumSource(value = RenewalSnapshot.Phase.class, names = {"PENDING", "BLOCKED", "REAUTHORIZE"})
+    @EnumSource(
+            value = RenewalSnapshot.Phase.class,
+            names = {"PENDING", "BLOCKED", "REAUTHORIZE"})
     void unresolvedOperationsRequireFreshVerifiedRecovery(RenewalSnapshot.Phase state) throws IOException {
         assertEquals(DONE, run("migrate"));
         phase(state);
@@ -195,34 +241,44 @@ class TokenMaintenanceTest {
         assertEquals(STORE_UNAVAILABLE, run("recover"));
         assertEquals(ready, reader.load());
         assertEquals(DONE, run("rollback"));
-        try (var old = legacy()) { assertEquals(NEW, old.load().orElseThrow()); }
+        try (var old = legacy()) {
+            assertEquals(NEW, old.load().orElseThrow());
+        }
     }
 
-    @Test void sharedGuardCannotAuthorizeRollbackEvenForWriter() throws IOException {
+    @Test
+    void sharedGuardCannotAuthorizeRollbackEvenForWriter() throws IOException {
         assertEquals(DONE, run("migrate"));
         var source = new TokenFile(file, "42");
         var snapshot = reader.load();
         try (var shared = TokenLock.maintenance(source, true);
-             var store = new FileTokenStore(source, shared, FileTokenStore.ATOMIC)) {
+                var store = new FileTokenStore(source, shared, FileTokenStore.ATOMIC)) {
             assertTrue(store.tryWriter());
             assertThrows(IOException.class, () -> store.rollback(snapshot, CLOCK));
         }
         assertEquals(snapshot, reader.load());
     }
 
-    @Test void migrationRequiresKnownOriginAndUnexpiredToken() throws IOException {
-        for (var state : new TokenState[]{
-                new TokenState("synthetic", TokenState.Kind.LONG, null, ORIGINAL.expiresAt(), null, null),
-                new TokenState("synthetic", TokenState.Kind.LONG, ORIGINAL.issuedAt(), null, null, null),
-                new TokenState("synthetic", TokenState.Kind.LONG, ORIGINAL.issuedAt(), NOW, null, null)}) {
-            try (var store = legacy()) { store.save(state); }
+    @Test
+    void migrationRequiresKnownOriginAndUnexpiredToken() throws IOException {
+        for (var state : new TokenState[] {
+            new TokenState("synthetic", TokenState.Kind.LONG, null, ORIGINAL.expiresAt(), null, null),
+            new TokenState("synthetic", TokenState.Kind.LONG, ORIGINAL.issuedAt(), null, null, null),
+            new TokenState("synthetic", TokenState.Kind.LONG, ORIGINAL.issuedAt(), NOW, null, null)
+        }) {
+            try (var store = legacy()) {
+                store.save(state);
+            }
             assertEquals(STORE_UNAVAILABLE, run("migrate"));
-            try (var store = legacy()) { assertEquals(state, store.load().orElseThrow()); }
+            try (var store = legacy()) {
+                assertEquals(state, store.load().orElseThrow());
+            }
         }
         assertEquals(0, calls.get());
     }
 
-    @Test void refusesToClearARetryDeadline() throws IOException {
+    @Test
+    void refusesToClearARetryDeadline() throws IOException {
         assertEquals(DONE, run("migrate"));
         phase(RETRY_AT);
         var retry = reader.load();
@@ -243,8 +299,10 @@ class TokenMaintenanceTest {
             case "missing" -> env.remove("THREADS_ACCESS_TOKEN");
             case "short" -> env.put("THREADS_TOKEN_KIND", "short");
             case "same" -> env.put("THREADS_ACCESS_TOKEN", ORIGINAL.accessToken());
-            case "older" -> env.put("THREADS_TOKEN_ISSUED_AT", ORIGINAL.issuedAt().toString());
-            case "future" -> env.put("THREADS_TOKEN_ISSUED_AT", NOW.plusSeconds(1).toString());
+            case "older" -> env.put(
+                    "THREADS_TOKEN_ISSUED_AT", ORIGINAL.issuedAt().toString());
+            case "future" -> env.put(
+                    "THREADS_TOKEN_ISSUED_AT", NOW.plusSeconds(1).toString());
             case "expired" -> env.put("THREADS_TOKEN_EXPIRES_AT", NOW.toString());
             case "invalid" -> env.put("THREADS_TOKEN_ISSUED_AT", "private-markerZ");
             case "offset" -> env.put("THREADS_TOKEN_ISSUED_AT", "2026-02-25T00:00:00+01:00");
@@ -255,7 +313,8 @@ class TokenMaintenanceTest {
         assertEquals(1, calls.get());
     }
 
-    @Test void mismatchesCannotOverwriteTheStore() throws IOException {
+    @Test
+    void mismatchesCannotOverwriteTheStore() throws IOException {
         var original = Files.readAllBytes(file);
         owner = "43";
         assertEquals(OWNER_CHECK_FAILED, run("migrate"));
@@ -274,7 +333,8 @@ class TokenMaintenanceTest {
         assertEquals(3, calls.get());
     }
 
-    @Test void runningV1AndV2ProcessesPreventMaintenance() throws Exception {
+    @Test
+    void runningV1AndV2ProcessesPreventMaintenance() throws Exception {
         try (var old = legacy()) {
             assertEquals(STORE_UNAVAILABLE, run("migrate"));
             assertEquals(0, calls.get());
@@ -295,26 +355,34 @@ class TokenMaintenanceTest {
     @ParameterizedTest
     @ValueSource(strings = {"migrate", "rollback", "recover"})
     void interruptedReplacementNeverReplaysTheCommand(String command) throws IOException {
-        if (!command.equals("migrate")) assertEquals(DONE, run("migrate"));
+        if (!command.equals("migrate")) {
+            assertEquals(DONE, run("migrate"));
+        }
         if (command.equals("recover")) {
             phase(PENDING);
             replacement();
         }
         var original = Files.readAllBytes(file);
         var moves = new AtomicInteger();
-        for (boolean after : new boolean[]{false, true}) {
+        for (boolean after : new boolean[] {false, true}) {
             var maintenance = new TokenMaintenance(client, CLOCK, (from, to) -> {
                 moves.incrementAndGet();
-                if (after) FileTokenStore.ATOMIC.move(from, to);
+                if (after) {
+                    FileTokenStore.ATOMIC.move(from, to);
+                }
                 throw new IOException("private-marker");
             });
-            assertEquals(WRITE_UNCONFIRMED, maintenance.run(new String[]{command}, env));
-            if (!after) assertArrayEquals(original, Files.readAllBytes(file));
+            assertEquals(WRITE_UNCONFIRMED, maintenance.run(new String[] {command}, env));
+            if (!after) {
+                assertArrayEquals(original, Files.readAllBytes(file));
+            }
         }
         assertEquals(2, moves.get());
         assertEquals(STORE_UNAVAILABLE, run(command));
         if (command.equals("rollback")) {
-            try (var old = legacy()) { assertEquals(ORIGINAL, old.load().orElseThrow()); }
+            try (var old = legacy()) {
+                assertEquals(ORIGINAL, old.load().orElseThrow());
+            }
         } else {
             assertEquals(expected, reader.load().token());
             assertEquals(READY, reader.load().phase());
@@ -324,7 +392,8 @@ class TokenMaintenanceTest {
         }
     }
 
-    @Test void replacementDuringOwnerCheckCannotBeOverwritten() throws IOException {
+    @Test
+    void replacementDuringOwnerCheckCannotBeOverwritten() throws IOException {
         duringVerification = () -> {
             try {
                 Files.writeString(file, "{}");
@@ -336,7 +405,8 @@ class TokenMaintenanceTest {
         assertEquals("{}", Files.readString(file));
     }
 
-    @Test void corruptOrMissingV2GuardIsNeverRecreated() throws IOException {
+    @Test
+    void corruptOrMissingV2GuardIsNeverRecreated() throws IOException {
         assertEquals(DONE, run("migrate"));
         Files.delete(guard);
         assertEquals(STORE_UNAVAILABLE, run("migrate"));
@@ -347,7 +417,8 @@ class TokenMaintenanceTest {
         assertEquals(1, calls.get());
     }
 
-    @Test void rejectsArgumentsWithoutOpeningAStore() {
+    @Test
+    void rejectsArgumentsWithoutOpeningAStore() {
         assertEquals(INVALID_COMMAND, run());
         assertEquals(INVALID_COMMAND, run("recover", "private-marker"));
         assertEquals(INVALID_COMMAND, run("unknown"));

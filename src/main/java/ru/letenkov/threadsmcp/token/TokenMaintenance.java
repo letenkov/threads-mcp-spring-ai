@@ -15,7 +15,14 @@ import static ru.letenkov.threadsmcp.token.TokenFile.invalid;
 
 /** Local, explicit maintenance commands. No MCP registration or automatic startup migration. */
 final class TokenMaintenance {
-    enum Result { DONE, INVALID_COMMAND, INVALID_SETTINGS, STORE_UNAVAILABLE, OWNER_CHECK_FAILED, WRITE_UNCONFIRMED }
+    enum Result {
+        DONE,
+        INVALID_COMMAND,
+        INVALID_SETTINGS,
+        STORE_UNAVAILABLE,
+        OWNER_CHECK_FAILED,
+        WRITE_UNCONFIRMED
+    }
 
     private final ThreadsApiClient client;
     private final Clock clock;
@@ -32,7 +39,9 @@ final class TokenMaintenance {
     }
 
     Result run(String[] args, Map<String, String> env) {
-        if (args.length != 1) return Result.INVALID_COMMAND;
+        if (args.length != 1) {
+            return Result.INVALID_COMMAND;
+        }
         String command = args[0];
         if (!command.equals("migrate") && !command.equals("rollback") && !command.equals("recover")) {
             return Result.INVALID_COMMAND;
@@ -42,7 +51,9 @@ final class TokenMaintenance {
             var policy = new RenewalSnapshot.Policy(
                     Integer.parseInt(env.getOrDefault("THREADS_TOKEN_REFRESH_THRESHOLD_DAYS", "7")),
                     Duration.parse(env.getOrDefault("THREADS_TOKEN_REFRESH_CHECK_INTERVAL", "PT6H")));
-            if (command.equals("migrate")) FileTokenStore.prepareMigration(source);
+            if (command.equals("migrate")) {
+                FileTokenStore.prepareMigration(source);
+            }
             RenewalCoordinator.maintain(source, replace, store -> {
                 if (command.equals("migrate")) {
                     var current = store.load().orElseThrow(TokenFile::invalid);
@@ -52,7 +63,9 @@ final class TokenMaintenance {
                 }
                 var current = new RenewalReader(source, policy).load();
                 if (command.equals("rollback")) {
-                    if (current.phase() != READY) throw invalid();
+                    if (current.phase() != READY) {
+                        throw invalid();
+                    }
                     verify(current.token(), source.ownerId);
                     store.rollback(current, clock);
                 } else {
@@ -85,15 +98,24 @@ final class TokenMaintenance {
     }
 
     private static TokenState replacement(Map<String, String> env) throws IOException {
-        if (!"long".equalsIgnoreCase(env.get("THREADS_TOKEN_KIND"))) throw invalid();
-        var token = new TokenState(env.get("THREADS_ACCESS_TOKEN"), TokenState.Kind.LONG,
-                utc(env.get("THREADS_TOKEN_ISSUED_AT")), utc(env.get("THREADS_TOKEN_EXPIRES_AT")), null, null);
+        if (!"long".equalsIgnoreCase(env.get("THREADS_TOKEN_KIND"))) {
+            throw invalid();
+        }
+        var token = new TokenState(
+                env.get("THREADS_ACCESS_TOKEN"),
+                TokenState.Kind.LONG,
+                utc(env.get("THREADS_TOKEN_ISSUED_AT")),
+                utc(env.get("THREADS_TOKEN_EXPIRES_AT")),
+                null,
+                null);
         TokenFile.validate(token);
         return token;
     }
 
     private static Instant utc(String value) throws IOException {
-        if (value == null || !value.endsWith("Z")) throw invalid();
+        if (value == null || !value.endsWith("Z")) {
+            throw invalid();
+        }
         return Instant.parse(value);
     }
 }

@@ -31,9 +31,14 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         this.clock = clock;
     }
 
-    public synchronized TokenLifecycleService start(ThreadsApiClient client, ThreadsProperties api,
-            TokenLifecycleProperties settings, Function<String, String> environment) {
-        if (lifecycle != null) throw new IllegalStateException("Token provider already started");
+    public synchronized TokenLifecycleService start(
+            ThreadsApiClient client,
+            ThreadsProperties api,
+            TokenLifecycleProperties settings,
+            Function<String, String> environment) {
+        if (lifecycle != null) {
+            throw new IllegalStateException("Token provider already started");
+        }
         try {
             var stored = store.load();
             var state = stored.orElseGet(() -> bootstrap(client, api, settings, environment));
@@ -41,7 +46,9 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                 throw new IllegalStateException("Threads token expired. Reauthorize and replace the saved token");
             }
             client.verifyTokenOwner(state);
-            if (stored.isEmpty()) store.save(state);
+            if (stored.isEmpty()) {
+                store.save(state);
+            }
             active.set(state);
             lifecycle = new TokenLifecycleService(settings, clock, client, store, active);
             return lifecycle;
@@ -52,39 +59,52 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         }
     }
 
-    private TokenState bootstrap(ThreadsApiClient client, ThreadsProperties api, TokenLifecycleProperties settings,
-                                 Function<String, String> environment) {
+    private TokenState bootstrap(
+            ThreadsApiClient client,
+            ThreadsProperties api,
+            TokenLifecycleProperties settings,
+            Function<String, String> environment) {
         if (api.accessToken() == null || api.accessToken().isBlank() || settings.kind() == TokenState.Kind.UNKNOWN) {
             throw new IllegalStateException("No stored token. Provide THREADS_ACCESS_TOKEN and THREADS_TOKEN_KIND");
         }
         if (settings.kind() == TokenState.Kind.SHORT) {
             String secret = environment.apply("THREADS_APP_SECRET");
-            if (secret == null || secret.isBlank()) throw new IllegalStateException("Exchange requires THREADS_APP_SECRET");
-            return client.exchangeShortLivedToken(ThreadsTokenProvider.environment(api, settings.kind()).current(), secret);
+            if (secret == null || secret.isBlank()) {
+                throw new IllegalStateException("Exchange requires THREADS_APP_SECRET");
+            }
+            return client.exchangeShortLivedToken(
+                    ThreadsTokenProvider.environment(api, settings.kind()).current(), secret);
         }
         String issued = environment.apply("THREADS_TOKEN_ISSUED_AT");
         String expires = environment.apply("THREADS_TOKEN_EXPIRES_AT");
         try {
             Instant issuedAt = issued == null ? null : Instant.parse(issued);
             Instant expiresAt = expires == null ? null : Instant.parse(expires);
-            if (issuedAt != null && issuedAt.isAfter(clock.instant())) throw new IllegalArgumentException();
+            if (issuedAt != null && issuedAt.isAfter(clock.instant())) {
+                throw new IllegalArgumentException();
+            }
             return new TokenState(api.accessToken(), settings.kind(), issuedAt, expiresAt, null, null);
         } catch (java.time.DateTimeException | IllegalArgumentException ex) {
             throw new IllegalStateException("Invalid Threads token timestamps. Use confirmed UTC instants");
         }
     }
 
-    @Override public TokenState current() {
+    @Override
+    public TokenState current() {
         var service = lifecycle;
-        if (service == null || service.reauthorizationRequired()) throw new Failure(NOT_AUTHORIZED);
+        if (service == null || service.reauthorizationRequired()) {
+            throw new Failure(NOT_AUTHORIZED);
+        }
         return active.get();
     }
 
-    @Override public void authorizationRejected(TokenState snapshot) {
+    @Override
+    public void authorizationRejected(TokenState snapshot) {
         lifecycle.authorizationRejected(snapshot);
     }
 
-    @Override public void close() throws IOException {
+    @Override
+    public void close() throws IOException {
         store.close();
     }
 
@@ -92,7 +112,8 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
     public static final class Shared implements ThreadsTokenProvider, AutoCloseable {
         public static Shared open(TokenLifecycleProperties settings, String owner, Clock clock) throws IOException {
             var policy = new RenewalSnapshot.Policy(settings.refreshThresholdDays(), settings.refreshCheckInterval());
-            return RenewalCoordinator.open(Path.of(settings.storagePath()), owner, policy, clock).tokens();
+            return RenewalCoordinator.open(Path.of(settings.storagePath()), owner, policy, clock)
+                    .tokens();
         }
 
         public void startRenewal(ThreadsApiClient client, boolean desktop) throws IOException {
@@ -100,7 +121,8 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             session.startRenewal(client);
         }
 
-        @Override public void close() throws IOException {
+        @Override
+        public void close() throws IOException {
             session.close();
         }
 
@@ -114,7 +136,13 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         // Keep disk equality separate from the verified per-generation view used by requests.
         private TokenState verified;
         private FutureTask<TokenState> verification;
-        private enum Status { UNVERIFIED, VERIFIED, REJECTED }
+
+        private enum Status {
+            UNVERIFIED,
+            VERIFIED,
+            REJECTED
+        }
+
         private Status status = Status.UNVERIFIED;
 
         Shared(RenewalCoordinator session, String owner, Clock clock) {
@@ -124,13 +152,17 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         }
 
         synchronized void start(ThreadsApiClient client) {
-            if (this.client != null) throw new IllegalStateException("Token provider already started");
+            if (this.client != null) {
+                throw new IllegalStateException("Token provider already started");
+            }
             this.client = Objects.requireNonNull(client);
         }
 
         // Called under the provider monitor. Phase changes alone preserve the request identity.
         private void reload() {
-            if (client == null) throw new Failure(NOT_AUTHORIZED);
+            if (client == null) {
+                throw new Failure(NOT_AUTHORIZED);
+            }
             RenewalSnapshot snapshot;
             try {
                 snapshot = session.snapshot();
@@ -138,7 +170,9 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                 throw new Failure(NOT_AUTHORIZED);
             }
             var token = snapshot.token();
-            if (snapshot.generation() < generation) throw new Failure(NOT_AUTHORIZED);
+            if (snapshot.generation() < generation) {
+                throw new Failure(NOT_AUTHORIZED);
+            }
             if (snapshot.generation() > generation) {
                 if (candidate != null && candidate.accessToken().equals(token.accessToken())) {
                     throw new Failure(NOT_AUTHORIZED);
@@ -159,12 +193,15 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             }
         }
 
-        @Override public TokenState current() {
+        @Override
+        public TokenState current() {
             for (int attempt = 0; attempt < 3; attempt++) {
                 FutureTask<TokenState> check;
                 synchronized (this) {
                     reload();
-                    if (status == Status.VERIFIED) return verified;
+                    if (status == Status.VERIFIED) {
+                        return verified;
+                    }
                     if (verification == null) {
                         var token = candidate;
                         verification = new FutureTask<>(() -> verifyCandidate(token));
@@ -180,14 +217,20 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
                     Thread.currentThread().interrupt();
                     throw new Failure(UPSTREAM_ERROR);
                 } catch (ExecutionException error) {
-                    if (error.getCause() instanceof Error fatal) throw fatal;
+                    if (error.getCause() instanceof Error fatal) {
+                        throw fatal;
+                    }
                     var failure = error.getCause() instanceof Failure known ? known : new Failure(UPSTREAM_ERROR);
                     synchronized (this) {
                         if (verification == check) {
                             verification = null;
                             var code = failure.problem.code();
-                            if (code == NOT_AUTHORIZED || code == PERMISSION_DENIED) status = Status.REJECTED;
-                            if (code == NOT_AUTHORIZED) session.reject(generation);
+                            if (code == NOT_AUTHORIZED || code == PERMISSION_DENIED) {
+                                status = Status.REJECTED;
+                            }
+                            if (code == NOT_AUTHORIZED) {
+                                session.reject(generation);
+                            }
                         }
                     }
                     throw failure;
@@ -212,15 +255,18 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
         boolean verifies(RenewalSnapshot state) {
             var active = current();
             synchronized (this) {
-                return generation == state.generation() && candidate.equals(state.token()) && verified == active
+                return generation == state.generation()
+                        && candidate.equals(state.token())
+                        && verified == active
                         && status == Status.VERIFIED;
             }
         }
 
         // The writer already verified this candidate. Publish only after a confirmed atomic move.
         synchronized void commitVerified(RenewalSnapshot pending, RenewalSnapshot next) throws IOException {
-            if (generation != pending.generation() || status != Status.VERIFIED
-                    || !candidate.equals(pending.token())) throw TokenFile.invalid();
+            if (generation != pending.generation() || status != Status.VERIFIED || !candidate.equals(pending.token())) {
+                throw TokenFile.invalid();
+            }
             session.commit(pending, next);
             generation = next.generation();
             candidate = next.token();
@@ -228,7 +274,8 @@ public final class ManagedTokenProvider implements ThreadsTokenProvider, AutoClo
             verification = null;
         }
 
-        @Override public synchronized void authorizationRejected(TokenState snapshot) {
+        @Override
+        public synchronized void authorizationRejected(TokenState snapshot) {
             // Each generation keeps the exact object that ThreadsApiClient used for the request.
             if (snapshot == verified) {
                 status = Status.REJECTED;
