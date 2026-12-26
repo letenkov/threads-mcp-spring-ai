@@ -119,6 +119,19 @@ class PackageValidation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing developers/developer/name"):
                 package(self.jar, self.root)
 
+    def test_local_versions_and_stable_tags(self):
+        pom = self.root / "pom.xml"
+        with patch("package_plugins.POM", pom):
+            for version in ("1.2", "1.2.3-rc.1", "v1.2.3", "１.2.3", "1.2.3-SNAPSHOT-SNAPSHOT"):
+                with self.subTest(version=version):
+                    pom.write_text(f"<project><version>{version}</version></project>")
+                    with self.assertRaisesRegex(ValueError, "invalid project version"):
+                        project_version()
+            pom.write_text("<project><version>1.2.3-SNAPSHOT</version></project>")
+            self.assertEqual(project_version(), "1.2.3-SNAPSHOT")
+            with self.assertRaisesRegex(ValueError, "stable release tag mismatch"):
+                project_version("v1.2.3")
+
     def test_stable_release_uses_direct_project_version(self):
         pom = self.root / "pom.xml"
         pom.write_text("<project><parent><version>9.9.9</version></parent>"

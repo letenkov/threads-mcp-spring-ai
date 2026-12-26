@@ -23,7 +23,7 @@ class ScopeTests(unittest.TestCase):
 
     def test_other_tags_and_branches_keep_full_verification(self):
         for ref in ("tags/nightly", "tags/vnext", "tags/v1.2", "tags/v1.2.3-rc.1",
-                    "tags/v1.2.3/test", "tags/1.2.3", "heads/v1.2.3"):
+                    "tags/v1.2.3-SNAPSHOT", "tags/v１.2.3", "tags/v1.2.3/test", "tags/1.2.3", "heads/v1.2.3"):
             with self.subTest(ref=ref):
                 self.assertEqual(scope("push", "refs/" + ref, None), "full")
 

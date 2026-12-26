@@ -8,12 +8,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote
 
+from release_version import PROJECT_VERSION, STABLE_VERSION, matches_release
+
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_TOOLS = "scripts/public_tools.txt"
 REQUIRED = ("PRIVACY.md", "PRIVACY.ru.md", "SECURITY.md", "LICENSE")
 REPO = "letenkov/threads-mcp-spring-ai"
 URL = f"https://github.com/{REPO}"
-VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
 PENDING = re.compile(
     r"\b(unreleased|in testing|pending before release|draft release notes|test ZIP|"
     r"на проверке|в тестировании|в разработке|в следующей версии|тестов\w* ZIP|"
@@ -162,13 +163,13 @@ def validate(files, docs, tag=None, catalog_dir=None):
         require("docs/README.md", f"](../{policy})")
 
     pom = ET.fromstring(docs["pom.xml"]).findtext("{*}version", "")
-    releases = re.findall(rf"^## ({VERSION}) — \d{{4}}-\d{{2}}-\d{{2}}$", docs.get("CHANGELOG.md", ""), re.M)
+    releases = re.findall(rf"^## ({STABLE_VERSION}) — \d{{4}}-\d{{2}}-\d{{2}}$", docs.get("CHANGELOG.md", ""), re.M)
     if not releases:
         return errors + ["CHANGELOG.md: missing dated release"]
     # Development snapshots still point users at the last stable downloads.
     version = releases[0] if pom.endswith("-SNAPSHOT") else pom
     current = "v" + version
-    if not re.fullmatch(VERSION + r"(?:-SNAPSHOT)?", pom) or (tag is not None and (tag != current or pom != version)):
+    if not re.fullmatch(PROJECT_VERSION, pom) or (tag is not None and not matches_release(pom, tag)):
         errors.append(f"pom.xml: invalid stable release {tag} for {pom}")
     if releases[0] != version:
         errors.append(f"CHANGELOG.md: first dated release must be {version}")
@@ -221,16 +222,16 @@ def validate(files, docs, tag=None, catalog_dir=None):
             # Local build commands use the Maven version. Published assets use the dated release.
             if path in ("docs/development/building.md", "docs/development/testing.md",
                         "docs/en/images.md", "docs/ru/images.md"):
-                local_zip = rf"(?<![^\s`])target/desktop-import/threads-mcp-({VERSION}(?:-SNAPSHOT)?)\.zip\b"
+                local_zip = rf"(?<![^\s`])target/desktop-import/threads-mcp-({PROJECT_VERSION})\.zip\b"
                 if any(v != pom for v in re.findall(local_zip, line)):
                     errors.append(f"{path}:{number}: local ZIP must match {pom}")
                 line = re.sub(local_zip, "", line)
             # Scope version checks to current references, preserving rollback and history.
             refs = re.findall(rf"(?:releases/(?:tag|download)/v|archive/refs/tags/v|"
-                              rf"badge/release-v|threads-mcp-| · v|^\*\*v)({VERSION}(?:-SNAPSHOT)?)", line)
+                              rf"badge/release-v|threads-mcp-| · v|^\*\*v)({PROJECT_VERSION})", line)
             if path in ("README.md", "README.ru.md") or (
                     path == "docs/README.md" and line.startswith("[v")):
-                refs.extend(re.findall(rf"\bv({VERSION})", line))
+                refs.extend(re.findall(rf"\bv({STABLE_VERSION})", line))
             if any(ref != version for ref in refs):
                 errors.append(f"{path}:{number}: stale version, expected {current}")
     return errors

@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 
-from check_release_docs import VERSION
+from release_version import STABLE_TAG
 
 ROOT_DOCS = {"README.md", "README.ru.md", "AGENTS.md", "CHANGELOG.md",
              "CONTRIBUTING.md", "SECURITY.md"}
@@ -28,7 +28,7 @@ def docs_only(event, ref, base, *, head="HEAD", cwd=None):
 
 def scope(event, ref, base):
     # A stable release uses the same ref as the tag push. Only the push is cheap.
-    if event == "push" and re.fullmatch(rf"refs/tags/v{VERSION}", ref):
+    if event == "push" and re.fullmatch(rf"refs/tags/{STABLE_TAG}", ref):
         return "tag"
     return "docs" if docs_only(event, ref, base) else "full"
 

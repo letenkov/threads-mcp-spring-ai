@@ -297,6 +297,11 @@ configuration and order expectations so unexpected requests fail the test.
 See the [v0.8.1 verification report](v0.8.1-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
+CI, release documentation checks and plugin packaging share the
+[version rules](../../scripts/release_version.py). A stable release tag
+must match the project version exactly, for example `v0.8.1` for `0.8.1`.
+Local builds also accept a `-SNAPSHOT` suffix.
+
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
 published stable releases. Pushes to other branches use the pull request
 run. A new revision cancels the previous run for that PR. To test a branch

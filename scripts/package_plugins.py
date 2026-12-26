@@ -13,6 +13,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
 
+from release_version import PROJECT_VERSION, matches_release
+
 JAR = "threads-mcp-spring-ai.jar"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/"
 POM = Path(__file__).resolve().parents[1] / "pom.xml"
@@ -31,9 +33,9 @@ def manifest(kind, **fields):
 
 def project_version(tag=None):
     version = ET.parse(POM).findtext("{*}version")
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-SNAPSHOT)?", version or ""):
+    if not re.fullmatch(PROJECT_VERSION, version or ""):
         raise ValueError("pom.xml: invalid project version")
-    if tag is not None and (tag != "v" + version or version.endswith("-SNAPSHOT")):
+    if tag is not None and not matches_release(version, tag):
         raise ValueError("pom.xml: stable release tag mismatch")
     return version
 
