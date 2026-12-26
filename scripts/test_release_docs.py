@@ -249,6 +249,7 @@ class ReleaseCommandTests(unittest.TestCase):
     def test_refuse_before_publication(self):
         for responses in [
             [{"workflow_runs": []}],
+            [{"workflow_runs": [{"head_sha": "other", "conclusion": "success"}]}],
             [{"workflow_runs": [{"head_sha": self.sha, "conclusion": "failure"}]}],
             [self.runs, [{"ref": "refs/tags/v1.2.3"}]],
             [self.runs, [], {"object": {"sha": "changed"}}],

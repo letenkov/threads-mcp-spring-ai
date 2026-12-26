@@ -8,6 +8,10 @@
 - Check the configured Threads profile and Facebook Page from a terminal with [`--check-image-connection`](docs/en/images.md#connection-check) before selecting an image.
 - [v0.8.1 implementation plan](docs/development/v0.8.1-plan.md) for CLI diagnostics, README coverage and release builds.
 
+### Changed
+
+- Stable version tag pushes now check the version and documentation without rebuilding. Publishing the release still runs the full test suite and compares two clean builds before uploading assets.
+
 ### Fixed
 
 - Maven now uses UTC for packaging so the host time zone no longer changes JAR timestamps, plugin ZIPs or their checksums.

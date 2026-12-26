@@ -293,15 +293,25 @@ published stable releases. Pushes to other branches use the pull request
 run. A new revision cancels the previous run for that PR. To test a branch
 without a PR after the workflow is on main, use **Run workflow**.
 
-Every run checks release documentation, tracked environment filenames and
-the Python and Node.js suites. For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
+Every eligible run checks release documentation and tracked environment
+filenames. A push of a stable version tag (`vX.Y.Z`) checks that the tag matches
+the POM and release documentation at that commit, then stops. It skips the
+Python and Node.js test suites, the Java jobs and all uploads. This also applies
+to a tag pushed without a release. To run full verification on that tag without
+publishing, use **Run workflow**.
+
+All other eligible runs include the Python and Node.js suites.
+For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
 compares both trees, including deleted paths and both sides of renames.
 Changes confined to Markdown under `docs/`, the listed root documents,
 `website/` and `.github/workflows/website.yml` can skip Java.
 The site workflow checks the static build and Chromium independently on changes
 to the site or its content sources. Only the main branch can deploy to Pages.
 Plugin skills, mixed changes, empty diffs and missing bases require full CI.
-Tags, manual dispatch and stable releases always use full CI.
+Other tag pushes (including `vX.Y.Z-rc.1`), manual dispatch and stable
+`release.published` events use full CI. Drafts and prereleases do not trigger
+release builds. An independent push of a prerelease tag still follows the
+tag rules. Only a published stable release can upload files.
 
 Three Java 21 jobs run concurrently. Two run `StdioTest` and
 `StdioHandoffTest` in isolation. The packaging job runs `clean verify`
@@ -416,7 +426,9 @@ for a stable version runs verification again at the event commit. The tag must
 match `vX.Y.Z` and the project version. Only the dependent publication job has
 `contents: write`. It downloads the artifact by ID from that same run, checks
 the release ID and tag commit, and compares existing files before uploading
-anything. A tag push alone only runs verification.
+anything. A stable tag push and publication can appear as two workflow runs
+for the same commit. Only the release run builds the assets. The two clean
+builds inside that run remain mandatory for the reproducibility check.
 
 The job downloads all four [release assets](https://docs.github.com/en/rest/releases/assets)
 after upload and verifies the bytes and both checksums. If interrupted, rerun
@@ -431,8 +443,7 @@ After the four assets pass verification, a separate read-only job in the
 upstream repository writes an advisory [M8ven report](../../scripts/m8ven_report.py)
 to the GitHub Actions run summary. It sends the public repository URL and
 full release SHA to the [score endpoint](https://m8ven.ai/docs/mcp-api)
-once without credentials. Pull requests, branch pushes and tag pushes
-only exercise the report through local fixtures.
+once without credentials. Other events never request a live rating.
 
 The report compares the current trust grade with the fixed v0.6.1 baseline
 (B, commit `2396b43`). Compare summaries across releases for other changes.
