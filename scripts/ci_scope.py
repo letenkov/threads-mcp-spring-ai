@@ -17,7 +17,9 @@ def docs_only(event, ref, base, *, head="HEAD", cwd=None):
     if diff.returncode or not diff.stdout:
         return False
     paths = os.fsdecode(diff.stdout).rstrip("\0").split("\0")
-    return all(p in ROOT_DOCS or (p.startswith("docs/") and p.endswith(".md"))
+    return all(p in ROOT_DOCS or p.startswith("website/")
+               or p == ".github/workflows/website.yml"
+               or (p.startswith("docs/") and p.endswith(".md"))
                for p in paths)
 
 

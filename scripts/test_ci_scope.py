@@ -37,6 +37,14 @@ class ScopeTests(unittest.TestCase):
             for event in ("workflow_dispatch", "release"):
                 self.assertFalse(docs_only(event, "refs/heads/main", "abc"))
 
+    def test_website_is_checked_separately(self):
+        with patch("ci_scope.subprocess.run") as run:
+            paths = b"website/.vitepress/config.mjs\0website/package-lock.json\0.github/workflows/website.yml\0"
+            run.return_value = subprocess.CompletedProcess([], 0, paths)
+            self.assertTrue(docs_only("pull_request", "refs/pull/1/merge", "abc"))
+            run.return_value = subprocess.CompletedProcess([], 0, paths + b"pom.xml\0")
+            self.assertFalse(docs_only("push", "refs/heads/main", "abc"))
+
     def test_mixed_and_packaged_files_require_build(self):
         with patch("ci_scope.subprocess.run") as run:
             for path in ("plugin/skills/tool/SKILL.md", "docs/demo.py", "src/main/file.md",

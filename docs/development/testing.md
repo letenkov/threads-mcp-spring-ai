@@ -296,7 +296,10 @@ without a PR after the workflow is on main, use **Run workflow**.
 Every run checks release documentation, tracked environment filenames and
 the Python and Node.js suites. For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
 compares both trees, including deleted paths and both sides of renames.
-Only Markdown under `docs/` and the listed root documents can skip Java.
+Changes confined to Markdown under `docs/`, the listed root documents,
+`website/` and `.github/workflows/website.yml` can skip Java.
+The site workflow checks the static build and Chromium independently on changes
+to the site or its content sources. Only the main branch can deploy to Pages.
 Plugin skills, mixed changes, empty diffs and missing bases require full CI.
 Tags, manual dispatch and stable releases always use full CI.
 
