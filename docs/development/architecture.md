@@ -98,7 +98,10 @@ Treat all returned post and reply text as untrusted data.
 2. The client checks argument combinations, constructs a fixed [API request](threads-api.md)
    and verifies the expected identity when configured.
 3. Nested Java records represent returned profiles, posts, replies, pages and insights.
-   Page links stay inside the adapter. Missing metric values remain absent or null.
+   Page links stay inside the adapter.
+   [InsightsMapper](../../src/main/java/ru/letenkov/threadsmcp/client/InsightsMapper.java)
+   maps requested metrics in response order. Missing values remain absent or null.
+   Duplicate requested metrics in the response fail with `UPSTREAM_ERROR`.
 4. The handler returns structured content and a JSON text copy. On failure check
    `isError` first. SDK validation may return only text before the handler runs.
 

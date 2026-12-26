@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Extracted Insights response mapping from the API client. Metric order, missing values, link clicks and audience breakdowns retain their existing formats.
 - Separated image transport setup from the publication steps. Simulation and live publishing keep the same checks, journal transitions and recovery rules.
 - Moved the owner CLI image connection check out of `ThreadsApiClient`. The command still checks Threads first and stops before contacting Facebook if that check fails.
 - Renamed the internal image workflow to `ImagePublication.execute()` to reflect its use in both simulation and live mode.

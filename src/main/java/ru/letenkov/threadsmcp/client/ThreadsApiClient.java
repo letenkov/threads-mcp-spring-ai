@@ -7,7 +7,6 @@ import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -522,7 +521,7 @@ public final class ThreadsApiClient {
     public record Value(Long value, String endTime) {}
 
     private static final long FIRST_INSIGHT = 1712991600L;
-    private static final String DEMOGRAPHICS = "follower_demographics";
+    static final String DEMOGRAPHICS = "follower_demographics";
     private static final Set<String> BREAKDOWNS = Set.of("country", "city", "age", "gender");
     private static final Set<String> ACCOUNT =
             Set.of("views", "likes", "replies", "reposts", "quotes", "clicks", "followers_count", DEMOGRAPHICS);
@@ -579,97 +578,8 @@ public final class ThreadsApiClient {
         if (until != null) {
             uri.queryParam("until", until);
         }
-        var items = new ArrayList<Insight>();
-        var seen = new HashSet<String>();
-        for (var row : data(checked(uri.build().toUri()))) {
-            String name = required(row, "name");
-            if (!metrics.contains(name)) {
-                continue;
-            }
-            if (!seen.add(name)) {
-                throw new Failure(UPSTREAM_ERROR);
-            }
-            items.add(insight(name, row, breakdown));
-        }
-        return new Insights(target, threadId, since, until, List.copyOf(items));
-    }
-
-    private static Insight insight(String name, JsonNode node, String breakdown) {
-        var series = node.path("values");
-        List<Value> values = series.isArray()
-                ? series.valueStream()
-                        .map(v -> new Value(count(v), field(v, "end_time")))
-                        .toList()
-                : null;
-        var total = node.path("total_value");
-        return new Insight(
-                name,
-                field(node, "period"),
-                values,
-                count(total),
-                "clicks".equals(name) ? linkTotals(node.path("link_total_values")) : null,
-                DEMOGRAPHICS.equals(name) ? breakdowns(total, breakdown) : null);
-    }
-
-    private static List<Breakdown> breakdowns(JsonNode total, String requested) {
-        if (total.isMissingNode() || total.isNull()) {
-            return null;
-        }
-        if (!total.isObject()) {
-            throw new Failure(UPSTREAM_ERROR);
-        }
-        var groups = total.path("breakdowns");
-        if (groups.isMissingNode() || groups.isNull()) {
-            return null;
-        }
-        if (!groups.isArray()) {
-            throw new Failure(UPSTREAM_ERROR);
-        }
-        return groups.valueStream()
-                .map(group -> {
-                    String key = dimension(group.path("dimension_keys"));
-                    var results = group.path("results");
-                    if (!key.equals(requested) || !results.isArray()) {
-                        throw new Failure(UPSTREAM_ERROR);
-                    }
-                    return new Breakdown(
-                            List.of(key),
-                            results.valueStream()
-                                    .map(row -> new DimensionResult(
-                                            List.of(dimension(row.path("dimension_values"))), count(row)))
-                                    .toList());
-                })
-                .toList();
-    }
-
-    private static String dimension(JsonNode array) {
-        if (!array.isArray() || array.size() != 1 || !array.get(0).isString()) {
-            throw new Failure(UPSTREAM_ERROR);
-        }
-        return array.get(0).asString();
-    }
-
-    private static List<LinkTotalValue> linkTotals(JsonNode links) {
-        if (links.isMissingNode() || links.isNull()) {
-            return null;
-        }
-        if (!links.isArray()) {
-            throw new Failure(UPSTREAM_ERROR);
-        }
-        return links.valueStream()
-                .map(row -> new LinkTotalValue(required(row, "link_url"), count(row)))
-                .toList();
-    }
-
-    private static Long count(JsonNode node) {
-        var n = node.path("value");
-        if (n.isMissingNode() || n.isNull()) {
-            return null;
-        }
-        if (!n.isIntegralNumber() || !n.canConvertToLong()) {
-            throw new Failure(UPSTREAM_ERROR);
-        }
-        return n.asLong();
+        var rows = data(checked(uri.build().toUri()));
+        return new Insights(target, threadId, since, until, InsightsMapper.map(rows, metrics, breakdown));
     }
 
     private <T> Page<T> page(
@@ -719,11 +629,11 @@ public final class ThreadsApiClient {
         return node.get("data");
     }
 
-    private static String field(JsonNode node, String key) {
+    static String field(JsonNode node, String key) {
         return node.path(key).isString() ? node.get(key).asString() : null;
     }
 
-    private static String required(JsonNode node, String key) {
+    static String required(JsonNode node, String key) {
         String value = field(node, key);
         if (value == null || value.isBlank()) {
             throw new Failure(UPSTREAM_ERROR);
