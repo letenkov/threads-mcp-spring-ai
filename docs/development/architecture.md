@@ -31,9 +31,10 @@ and [acceptance plan](v0.6.0-plan.md) cover the optional Desktop integration.
 
 The [Desktop preview](../en/images.md) connects the local snapshot reader to
 two optional Desktop tools through DesktopImages. They share the text form guard
-and PublishingService caption validation. Live mode also registers a read-only
-identity check. It shares the permission guard and identity requests with
-publication and does not enter the draft or journal workflow.
+and PublishingService caption validation. In v0.8.1-SNAPSHOT both image modes register the same two tools.
+[ImageConnectionCommand](../../src/main/java/ru/letenkov/threadsmcp/token/ImageConnectionCommand.java)
+runs before Spring startup with separate terminal consent. It uses the same
+identity requests without drafts or journals. Publication checks both IDs independently.
 After approval, PublishingService passes the single-use PNG to
 [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
 The default image path constructs a local fixture. Explicit live mode pins the verified

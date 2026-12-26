@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.8.0
 
-Images · [Image connection checks and recovery](images.md). Never repeat a post or deletion after an incomplete result.
+[CLI connection check](images.md#connection-check) · In v0.8.1-SNAPSHOT the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
 
 ## Desktop publishing
 

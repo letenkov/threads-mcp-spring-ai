@@ -1,6 +1,6 @@
 # Desktop images
 
-[Русский](../ru/images.md) · [v0.8.0 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
+[Русский](../ru/images.md) · [Tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
@@ -21,13 +21,13 @@ facebook.page-access-token=synthetic-page-credential-123
 
 4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
 
-| Desktop configuration | v0.8.0 |
+| Desktop configuration | v0.8.1-SNAPSHOT |
 |---|---:|
 | Read only | 8 |
 | Text posts | 9 |
 | Text posts and replies | 10 |
 | Image simulation, without / with replies | 11 / 12 |
-| Live images including the connection check, without / with replies | 12 / 13 |
+| Live images, without / with replies | 11 / 12 |
 
 ## Try the simulation
 
@@ -75,13 +75,15 @@ The command checks Threads first, then Facebook, stopping at the first failure. 
 | 2 | Extra arguments, unavailable terminal or invalid settings |
 | 3 | Check failed. Inspect `stage` and `reason` if present |
 
-### Through MCP in v0.8.0
+`IDENTITIES_VERIFIED` means both IDs matched. For `IDENTITY_CHECK_FAILED`, inspect `stage`. At `THREADS_PROFILE` the Page was never queried. At `FACEBOOK_PAGE` Threads passed. A reason such as `IDENTITY_MISMATCH` indicates a different account. Never share credentials or retry a post for diagnosis.
 
-In live mode ask “Call `threads_check_image_connection` once without arguments. I authorize reading the Threads profile and Facebook Page. Show the result and stop.” Check both IDs in the form. After consent the server checks Threads first, then Facebook. It stops on the first failure. The check never reads an image, creates a draft or changes the publication journal.
+### Moving from v0.8.0
 
-- `IDENTITIES_VERIFIED` confirms both IDs. It does not test upload, publication or deletion permissions.
-- For `IDENTITY_CHECK_FAILED`, check `stage`. At `THREADS_PROFILE` the Page has not been queried. At `FACEBOOK_PAGE` the Threads profile has passed.
-- `diagnostic.reason` distinguishes conditions such as `IDENTITY_MISMATCH` and `TLS_BEFORE_SEND`. The diagnostic fields `httpStatus` and `apiErrorCode` may be null. Never share credentials or retry publication for diagnosis.
+In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In the snapshot the two modes have identical tool names.
+
+Replace saved calls to `threads_check_image_connection` with the terminal check above. From the unpacked plugin root use `java -jar server/threads-mcp-spring-ai.jar --check-image-connection`. The owner confirms in the terminal. Publishing independently checks both IDs again before upload.
+
+If a workflow still requires the old MCP tool, disable the snapshot, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
 
 ## Live image publishing
 

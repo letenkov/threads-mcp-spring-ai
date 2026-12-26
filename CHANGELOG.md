@@ -7,6 +7,10 @@
 - Check the configured Threads profile and Facebook Page from a terminal with [`--check-image-connection`](docs/en/images.md#connection-check) before selecting an image.
 - [v0.8.1 implementation plan](docs/development/v0.8.1-plan.md) for CLI diagnostics, README coverage and release builds.
 
+### Removed
+
+- Removed `threads_check_image_connection` from Desktop MCP. [Migrate saved checks to the owner CLI](docs/en/images.md#connection-check). Live publication still verifies both identities before upload.
+
 ## 0.8.0 — 2026-12-26
 
 ### Added

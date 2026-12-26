@@ -33,11 +33,8 @@ class ToolConfiguration {
             if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
             var tools = new DesktopTools(permissions, publishing);
             if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
-            images.filter(DesktopImages::registered).ifPresent(service -> {
-                var imageTools = new ImageTools(permissions, service, tools.waiting);
-                beans.add(imageTools);
-                if (service.live()) beans.add(new ImageTools.Connection(imageTools));
-            });
+            images.filter(DesktopImages::registered).ifPresent(service ->
+                    beans.add(new ImageTools(permissions, service, tools.waiting)));
             if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
         });
         writes.ifPresent(beans::add);

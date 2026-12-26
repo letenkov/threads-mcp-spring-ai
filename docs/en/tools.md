@@ -1,6 +1,6 @@
 # Tool reference
 
-Experimental · [Desktop images](images.md). Simulation enables `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. Live mode adds `threads_check_image_connection()`.
+Experimental · [Desktop images](images.md). In v0.8.1-SNAPSHOT both simulation and live mode use `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. [CLI connection check](images.md#connection-check).
 
 [Documentation](../README.md) · [Русский](../ru/tools.md) · v0.8.0 · [30 example prompts for ChatGPT Desktop](examples.md)
 
@@ -392,11 +392,9 @@ both. The four hints describe expected effects. They do not grant permission
 or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
-To check the active mode without calling a tool, inspect `tools/list`.
-The default catalog has eight read tools.
-With images enabled, twelve tools can
-mean simulation with replies or live mode without replies. Look for
-`threads_check_image_connection`, which is available only in live mode.
+The default catalog has eight read tools. With posts, replies and images enabled,
+both modes expose 12 tools in v0.8.1-SNAPSHOT. In `tools/list`, check the title of
+`threads_publish_image` to distinguish simulation from live publishing.
 Before submitting an [image](images.md), verify the preview's `mode`, path,
 account, Page and caption. Stop if anything is missing or unexpected.
 See [what the client receives](../../PRIVACY.md).

@@ -529,8 +529,11 @@ LiveImageExchangeTest uses in-memory streams and dummy credentials to exercise
 HTTP framing, audience isolation, guard revocation and response limits.
 The ZIP check uses synthetic live settings and denies each consent in turn.
 It must never accept all three choices in live mode or create a live journal.
-The live-only identity tool rejects extra arguments. ZIP tests decline its form
-and check registration with and without replies. Fixture tests verify GET order,
+ZIP tests require the same image tool names in simulation and live mode, with
+11 tools without replies and 12 with replies. Check titles and all four hints.
+The default catalog has eight read tools. The owner CLI runs outside MCP.
+ImageRehearsalTest changes each identity after a successful check and requires
+zero uploads. Fixture tests verify GET order,
 early termination, numeric Graph errors, redaction and missing HTTP status.
 A live post requires separate owner approval. Verify the Page, source, post,
 cleanup and recheck, then check availability again after 24–48 hours.

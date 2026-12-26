@@ -91,7 +91,6 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
     expected_result = 'ALREADY_SIMULATED' if repeat else 'SIMULATED_ONLY'
     journal = store / 'image-simulation.json'
     original = journal.read_bytes() if journal.exists() else None
-    diagnostic = 'threads_check_image_connection'
     prepare, publish = 'threads_prepare_image', 'threads_publish_image'
     with subprocess.Popen(['java', '-Duser.home=' + str(root), *args], cwd=root,
                           env={'HOME': str(root), 'PATH': os.environ['PATH']},
@@ -114,10 +113,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             if answer is not None:
                 assert msg.get('method') == 'elicitation/create', str(msg)[:250]
                 form = msg['params']
-                if name == diagnostic:
-                    assert 'Только чтение' in form['message'] and str(file) not in form['message']
-                else:
-                    assert str(file) in form['message']
+                assert str(file) in form['message']
                 if name == publish:
                     assert ('РЕАЛЬНАЯ ПУБЛИКАЦИЯ' in form['message']) == live
                 schema = form['requestedSchema']
@@ -168,8 +164,6 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                 extras.add('threads_reply_to_thread')
             if count >= 11:
                 extras.update((prepare, publish))
-            if live:
-                extras.add(diagnostic)
             listing = check_catalog(receive()['result'], extras, live=live)
             tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count
@@ -182,10 +176,6 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                 read = dict(read=True)
                 yes = dict(upload=True, publish=True, delete=True)
                 if live:
-                    assert not tools[diagnostic].get('properties') and tools[diagnostic]['additionalProperties'] is False
-                    call(diagnostic, {'url': 'invalid'}, 'INVALID_ARGUMENT')
-                    call(diagnostic, {}, 'NOT_CONFIRMED', {'identity': False})
-                    call(diagnostic, {}, 'DECLINED', {'identity': True}, action='decline')
                     for key in yes:
                         draft = call(prepare, path, 'PREVIEW_ONLY', read)
                         call(publish, draft, 'NOT_CONFIRMED', dict(yes, **{key: False}))
@@ -292,8 +282,8 @@ def main():
             images(root, server, post, 11)
             images(root, server, both, 12, repeat=True)
             images(root, server, both, 12, repeat=True, rotate=True)
-            images(root, server, post, 12, live=True)
-            images(root, server, both, 13, live=True)
+            images(root, server, post, 11, live=True)
+            images(root, server, both, 12, live=True)
             images(root, server, both, 12, forms=False)
             images(root, server, both, 10, invalid=True)
             images(root, server, '', 8)

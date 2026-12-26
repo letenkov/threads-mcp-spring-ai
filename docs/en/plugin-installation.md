@@ -1,6 +1,6 @@
 # Install Threads MCP on Windows, macOS and Linux
 
-[Desktop images](images.md) require separate settings. Image simulation leaves text publishing live.
+[Desktop images](images.md) require separate settings. Image simulation leaves text publishing live. In v0.8.1-SNAPSHOT, use the [CLI connection check](images.md#connection-check).
 
 [Русский](../ru/plugin-installation.md) · [Documentation](../README.md) · [30 example prompts for ChatGPT Desktop](examples.md)
 

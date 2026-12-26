@@ -42,14 +42,6 @@ public final class DesktopImages implements AutoCloseable {
 
     public boolean registered() { return startup != null; }
 
-    public synchronized ThreadsApiClient.ImageConnection checkConnection(Consumer<String> consent) {
-        check();
-        if (!live()) throw new Failure(WRITE_DISABLED);
-        consent.accept("Threads ID " + startup.account() + " · Facebook Page ID " + startup.page());
-        check();
-        return client.checkImageConnection(startup, this::check);
-    }
-
     private void check() {
         if (startup == null || revoked || !startup.equals(current.get())) {
             close();
