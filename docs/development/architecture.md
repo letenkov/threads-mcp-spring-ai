@@ -85,6 +85,17 @@ attestation starts a fresh 24-hour window. It never resumes the transport.
 
 ## Startup and registration
 
+[OwnerCommands](../../src/main/java/ru/letenkov/threadsmcp/OwnerCommands.java)
+handles inspection, reconciliation and the image connection check before
+Desktop import or Spring startup. The connection check takes priority anywhere
+in the arguments and rejects extra arguments. Other commands must come first.
+
+[TokenProviderFactory](../../src/main/java/ru/letenkov/threadsmcp/TokenProviderFactory.java)
+checks the explicit Desktop launch flag and the shared storage setting before
+selecting environment, exclusive file or shared file access. Shared access
+requires read-only STDIO. The factory checks this restriction before any
+Desktop import and opens the shared store after a successful import.
+
 [ThreadsMcpApplication](../../src/main/java/ru/letenkov/threadsmcp/ThreadsMcpApplication.java)
 binds [ThreadsProperties](../../src/main/java/ru/letenkov/threadsmcp/config/ThreadsProperties.java)
 under `threads.api` and creates the production client. The properties validate the

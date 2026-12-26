@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Separated owner command dispatch and token provider setup from Spring startup. Existing command exit codes and transport restrictions are unchanged.
 - Migrated input validation to Spring AI’s generic MCP server customizer. Invalid tool arguments still return a generic error without echoing the input.
 - Updated PNG previews to use the four-argument MCP ImageContent constructor. The serialized response is unchanged.
 - Separated Desktop tool selection from MCP schema and hint handling. Image publication and simulation keep their existing response formats and recovery messages.

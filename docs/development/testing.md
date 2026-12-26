@@ -580,6 +580,16 @@ lock, modifying the data or entering the callback.
 Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImagePublicationTest test`.
 The crash tests start child JVMs with synthetic data and stop each child immediately before or after a fixture mutation. A second JVM tries the same submission with a different Page. Tests also inject a failed atomic replacement, malformed and oversized files, changed permissions, and a clock at the 24-hour boundary. No disk is filled. The ZIP check above rotates a synthetic credential during the form and inspects the journal after process exit. See [manual recovery](../en/images.md#interrupted-simulations).
 
+## Owner commands and token provider selection
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=OwnerCommandsTest,TokenLifecyclePropertiesTest test`.
+The command tests launch child JVMs with a temporary home, no credentials,
+no interactive console and a deliberately invalid Spring web application type.
+They check exit codes, diagnostics on stderr and empty stdout. In these cases
+the image connection check exits with 2. Inspection and reconciliation can
+report an error and exit with 0. Check stderr before assuming success.
+The configuration tests reject conflicting shared STDIO settings before opening storage.
+
 ## Live image adapter checks
 
 LiveImageExchangeTest uses in-memory streams and dummy credentials to exercise

@@ -58,15 +58,43 @@ class TokenLifecyclePropertiesTest {
         assertEquals("fixture", provider.current().accessToken());
     }
 
-    @Test
-    void desktopImportRequiresExplicitLaunchEvenWithSharedStorage() throws IOException {
-        var options = bind(
+    private TokenLifecycleProperties sharedSettings() throws IOException {
+        return bind(
                 "threads.token.management-enabled=true",
                 "threads.token.auto-refresh-enabled=true",
                 "threads.token.shared-enabled=true",
                 "threads.token.storage-type=file",
                 "threads.token.storage-path="
                         + java.nio.file.Path.of("token.json").toAbsolutePath());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "spring.main.web-application-type=servlet",
+                "spring.ai.mcp.server.stdio=false",
+                "spring.ai.mcp.server.enabled=false",
+                "threads.write-enabled=true",
+                "threads.bootstrap.smoke-enabled=true"
+            })
+    void incompatibleSharedModeFailsBeforeOpeningStorage(String override) throws IOException {
+        var settings = sharedSettings();
+        var env = new MockEnvironment()
+                .withProperty("threads.token.shared-enabled", "true")
+                .withProperty("spring.main.web-application-type", "none")
+                .withProperty("spring.ai.mcp.server.stdio", "true")
+                .withProperty("spring.ai.mcp.server.enabled", "true");
+        var pair = override.split("=", 2);
+        env.setProperty(pair[0], pair[1]);
+        var api = new ThreadsProperties("", "42", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
+        var failure = assertThrows(IllegalStateException.class, () -> new ThreadsMcpApplication()
+                .threadsTokenProvider(api, settings, env, Optional.empty()));
+        assertEquals("Shared tokens require read-only STDIO without ping or bootstrap", failure.getMessage());
+    }
+
+    @Test
+    void desktopImportRequiresExplicitLaunchEvenWithSharedStorage() throws IOException {
+        var options = sharedSettings();
         var api = new ThreadsProperties("", "42", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30));
         var env = new MockEnvironment().withProperty("threads.desktop-import", "true");
         var failure = assertThrows(IllegalStateException.class, () -> new ThreadsMcpApplication()
