@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.8.0](releases/v0.8.0.md)**
+**Current release · Текущая версия — [v0.8.1](releases/v0.8.1.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.8.1](releases/v0.8.1.md) · Tooling & Documentation
+
+Check image connections from the terminal. Both README files list every public tool. Release builds use UTC for packaging and skip duplicate builds on stable tag pushes.
+
+Проверка подключения для изображений перенесена в терминал. В обоих README перечислены все публичные инструменты. При сборке используется UTC. Отправка стабильного тега больше не запускает повторную полную сборку.
+
+[Implementation plan · План](development/v0.8.1-plan.md) · [Verification report · Отчёт о проверках](development/v0.8.1-review.md)
 
 ### [v0.8.0](releases/v0.8.0.md) · Advanced Analytics
 
@@ -123,7 +131,6 @@ Later version numbers are provisional.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| [v0.8.1](development/v0.8.1-plan.md) | **Tooling & Documentation.** Move image connection checks to the CLI, verify README coverage, make builds reproducible across environments and avoid duplicate release builds. | **Инструменты и документация.** Перенести диагностику изображений в CLI, проверять полноту README, обеспечить воспроизводимость сборок и убрать повторную сборку при публикации. |
 | v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
 

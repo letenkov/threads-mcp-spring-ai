@@ -1,6 +1,6 @@
 # Connect a Threads account
 
-[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.8.0
+[Documentation](../README.md) · [Русский](../ru/meta-setup.md) · v0.8.1
 
 If you only want to check installation, use the [credential-free test](getting-started.md).
 For live data you need a Threads profile and a **Threads user access token** for that profile.
@@ -26,7 +26,7 @@ Start with the first row. Add the permissions for the actions you actually use i
 | Publish text | `threads_content_publish` |
 | Respond to a post or comment | `threads_content_publish` and `threads_manage_replies` |
 
-The v0.8.0 Desktop ZIP also needs `threads_read_replies` for replies so it can check the target.
+The v0.8.1 Desktop ZIP also needs `threads_read_replies` for replies so it can check the target.
 
 For the original six tools use the first three rows. Keep [publishing](publishing.md) disabled during setup. Granting app permissions and enabling tools in the server are separate steps.
 
@@ -55,6 +55,6 @@ See [Meta's authorization guide](https://developers.facebook.com/documentation/t
 ## Choose a renewal mode
 
 Manual mode works with the released JAR. For [managed tokens](configuration.md#managed-tokens)
-in v0.8.0, verify the token type with the issuer. Keep the issue
+in v0.8.1, verify the token type with the issuer. Keep the issue
 and expiry times for a long-lived token. If you cannot confirm the type, stay
 in manual mode. The server does not handle browser sign-in or restore revoked grants.

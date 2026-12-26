@@ -1,6 +1,6 @@
 # First call without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/getting-started.md) · v0.8.0
+[Documentation](../README.md) · [Русский](../ru/getting-started.md) · v0.8.1
 
 [Installation](installation.md)
 

@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.8.0 server](../releases/v0.8.0.md) uses Spring AI WebMVC with
+The [v0.8.1 server](../releases/v0.8.1.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -31,7 +31,7 @@ and [acceptance plan](v0.6.0-plan.md) cover the optional Desktop integration.
 
 The [Desktop preview](../en/images.md) connects the local snapshot reader to
 two optional Desktop tools through DesktopImages. They share the text form guard
-and PublishingService caption validation. In v0.8.1-SNAPSHOT both image modes register the same two tools.
+and PublishingService caption validation. In v0.8.1 both image modes register the same two tools.
 [ImageConnectionCommand](../../src/main/java/ru/letenkov/threadsmcp/token/ImageConnectionCommand.java)
 runs before Spring startup with separate terminal consent. It uses the same
 identity requests without drafts or journals. Publication checks both IDs independently.
@@ -135,7 +135,7 @@ the [protocol tests](testing.md) and expected catalogs together.
 
 <a id="token-lifecycle-in-v060"></a>
 
-## Token lifecycle in v0.8.0
+## Token lifecycle in v0.8.1
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -178,9 +178,9 @@ remain internal and require exclusive access to both locks.
 
 <a id="threads-mcp-desktop-plugin-for-v060"></a>
 
-### Threads MCP desktop plugin for v0.8.0
+### Threads MCP desktop plugin for v0.8.1
 
-The [release](../releases/v0.8.0.md) includes a local `threads-mcp` plugin.
+The [release](../releases/v0.8.1.md) includes a local `threads-mcp` plugin.
 The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes eight read tools by default.
 The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch

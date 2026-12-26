@@ -1,6 +1,6 @@
 # Install Threads MCP on Windows, macOS and Linux
 
-[Desktop images](images.md) require separate settings. Image simulation leaves text publishing live. In v0.8.1-SNAPSHOT, use the [CLI connection check](images.md#connection-check).
+[Desktop images](images.md) require separate settings. Image simulation leaves text publishing live. In v0.8.1, use the [CLI connection check](images.md#connection-check).
 
 [Русский](../ru/plugin-installation.md) · [Documentation](../README.md) · [30 example prompts for ChatGPT Desktop](examples.md)
 
@@ -10,12 +10,12 @@ Run `java -version` to check.
 
 | Choose a setup | Availability | Credentials |
 |---|---|---|
-| [Standalone JAR](#1-first-run-with-a-threads-token) | v0.8.0. Manual setup on macOS, Linux and Windows. Windows remains untested. | Token in the process environment |
-| [Local ZIP](#2-first-launch-of-the-private-zip) | v0.8.0. Offline checks passed. Previous version tested on macOS. Linux installation pending. Native Windows unsupported. | Numeric ID and long-lived token in a private file on first use |
+| [Standalone JAR](#1-first-run-with-a-threads-token) | v0.8.1. Manual setup on macOS, Linux and Windows. Windows remains untested. | Token in the process environment |
+| [Local ZIP](#2-first-launch-of-the-private-zip) | v0.8.1. Offline checks passed. Previous version tested on macOS. Linux installation pending. Native Windows unsupported. | Numeric ID and long-lived token in a private file on first use |
 
-For the v0.8.0 ZIP, see [Desktop permissions](#desktop-publishing-permissions) and [publishing](publishing.md).
+For the v0.8.1 ZIP, see [Desktop permissions](#desktop-publishing-permissions) and [publishing](publishing.md).
 
-By default, the v0.8.0 ZIP exposes eight read tools in local Codex sessions without a tunnel.
+By default, the v0.8.1 ZIP exposes eight read tools in local Codex sessions without a tunnel.
 If you already use managed storage, [check the format](shared-stdio.md)
 before changing anything. Use a separate OS account and token only if
 testing a fresh install alongside an existing store.
@@ -95,8 +95,8 @@ bash -c 'IFS= read -rs -p "Threads access token: " THREADS_ACCESS_TOKEN && print
 Use Java 21, the Codex CLI, `unzip` and local POSIX storage.
 Download both files from the same release into `~/Downloads`.
 
-- [threads-mcp-0.8.0.zip](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.0/threads-mcp-0.8.0.zip)
-- [threads-mcp-0.8.0.zip.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.0/threads-mcp-0.8.0.zip.sha256)
+- [threads-mcp-0.8.1.zip](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.1/threads-mcp-0.8.1.zip)
+- [threads-mcp-0.8.1.zip.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.1/threads-mcp-0.8.1.zip.sha256)
 
 For an installed `threads-mcp` plugin, [follow the update steps](#update-or-roll-back-the-plugin).
 
@@ -141,7 +141,7 @@ file to `~/Downloads`. Run the entire block and stop on error.
 ```bash
 bash <<'SETUP'
 set -eu
-archive="$HOME/Downloads/threads-mcp-0.8.0.zip"
+archive="$HOME/Downloads/threads-mcp-0.8.1.zip"
 root="$HOME/.local/share/threads-mcp-local"
 read -r expected _ < "$archive.sha256"
 case "$(uname -s)" in
@@ -292,8 +292,8 @@ and [connect the local marketplace](#connect-the-plugin) once. Check that
 the source is `threads-mcp@threads-mcp-local`. Keep only one copy enabled.
 
 1. Keep the current ZIP and checksum. Verify the replacement in its own
-   directory with `shasum -a 256 -c threads-mcp-0.8.0.zip.sha256` on macOS
-   or `sha256sum -c threads-mcp-0.8.0.zip.sha256` on Linux. Use the actual
+   directory with `shasum -a 256 -c threads-mcp-0.8.1.zip.sha256` on macOS
+   or `sha256sum -c threads-mcp-0.8.1.zip.sha256` on Linux. Use the actual
    filename for your build. Stop on any error.
 2. Close all sessions using the account and stop their Java processes.
    Leave `~/.threads-mcp/` intact. A compatible v2 store needs only
@@ -307,7 +307,7 @@ the source is `threads-mcp@threads-mcp-local`. Keep only one copy enabled.
    ```bash
    bash <<'UPDATE'
    set -eu
-   archive="threads-mcp-0.8.0.zip"
+   archive="threads-mcp-0.8.1.zip"
    root="$HOME/.local/share/threads-mcp-local"
    dest="$root/plugins/threads-mcp"
    test -f "$dest/plugin.json"
@@ -337,7 +337,7 @@ the whole file or edit timestamps to force renewal.
 
 ## Desktop publishing permissions
 
-The v0.8.0 ZIP uses the same
+The v0.8.1 ZIP uses the same
 `threads-mcp` name and private files as the local installation. Disable
 conflicting registrations first. **Permissions from a preview carry over.**
 Keep your user ID and edit each flag at most once in `~/.threads-mcp/config.properties`.

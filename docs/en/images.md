@@ -4,7 +4,7 @@
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.8.1-SNAPSHOT.zip`
+Local build — `target/desktop-import/threads-mcp-0.8.1.zip`
 
 ## Enable the preview
 
@@ -21,7 +21,7 @@ facebook.page-access-token=synthetic-page-credential-123
 
 4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
 
-| Desktop configuration | v0.8.1-SNAPSHOT |
+| Desktop configuration | v0.8.1 |
 |---|---:|
 | Read only | 8 |
 | Text posts | 9 |
@@ -56,7 +56,7 @@ This reads the existing journal without starting the server. No operation resume
 
 ## Connection check
 
-### From a terminal in v0.8.1-SNAPSHOT
+### From a terminal in v0.8.1
 
 After starting Desktop with publishing enabled and images in `live` mode, open a terminal in the JAR directory.
 
@@ -79,11 +79,11 @@ The command checks Threads first, then Facebook, stopping at the first failure. 
 
 ### Moving from v0.8.0
 
-In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In the snapshot the two modes have identical tool names.
+In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In v0.8.1 the two modes have identical tool names.
 
 Replace saved calls to `threads_check_image_connection` with the terminal check above. From the unpacked plugin root use `java -jar server/threads-mcp-spring-ai.jar --check-image-connection`. The owner confirms in the terminal. Publishing independently checks both IDs again before upload.
 
-If a workflow still requires the old MCP tool, disable the snapshot, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
+If a workflow still requires the old MCP tool, disable v0.8.1, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
 
 ## Live image publishing
 

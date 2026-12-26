@@ -1,8 +1,8 @@
 # Tool reference
 
-Experimental · [Desktop images](images.md). In v0.8.1-SNAPSHOT both simulation and live mode use `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. [CLI connection check](images.md#connection-check).
+Experimental · [Desktop images](images.md). In v0.8.1 both simulation and live mode use `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. [CLI connection check](images.md#connection-check).
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.8.0 · [30 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.8.1 · [30 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
@@ -323,7 +323,7 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
 ## Write access by client
 
 The examples below show standalone JAR responses. The v0.4.0 ZIP and HTTP
-offer reads only. The v0.8.0 ZIP requires a separate [Desktop confirmation](publishing.md)
+offer reads only. The v0.8.1 ZIP requires a separate [Desktop confirmation](publishing.md)
 for each post or reply. It returns an operation ID and may also return a permalink.
 Desktop replies additionally require `threads_read_replies`.
 
@@ -393,7 +393,7 @@ or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
 The default catalog has eight read tools. With posts, replies and images enabled,
-both modes expose 12 tools in v0.8.1-SNAPSHOT. In `tools/list`, check the title of
+both modes expose 12 tools in v0.8.1. In `tools/list`, check the title of
 `threads_publish_image` to distinguish simulation from live publishing.
 Before submitting an [image](images.md), verify the preview's `mode`, path,
 account, Page and caption. Stop if anything is missing or unexpected.
