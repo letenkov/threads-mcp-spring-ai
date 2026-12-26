@@ -123,30 +123,11 @@ Later version numbers are provisional.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
+| [v0.8.1](development/v0.8.1-plan.md) | **Tooling & Documentation.** Move image connection checks to the CLI, verify README coverage, make builds reproducible across environments and avoid duplicate release builds. | **Инструменты и документация.** Перенести диагностику изображений в CLI, проверять полноту README, обеспечить воспроизводимость сборок и убрать повторную сборку при публикации. |
 | v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
 
 ## Deferred work · Отложенные задачи
-
-**Image connection diagnostics after v0.8.0 · Диагностика подключения после v0.8.0**
-
-Replace the live Desktop tool `threads_check_image_connection` with the owner command `java -jar threads-mcp-spring-ai.jar --check-image-connection`. Keep the existing tool in v0.8.0.
-
-- After owner confirmation, verify the Threads profile and Facebook Page using local credentials. Stop on the first failure and report the stage without exposing secrets. Do not read an image, upload, publish or change the journal.
-- Keep both identity checks in `threads_publish_image` before upload. Test that either mismatch blocks the upload.
-- Update the Desktop skill, both language guides, release notes and catalog tests. With the current feature set, expect eight default reads and at most 12 Desktop tools instead of 13.
-
-После v0.8.0 заменить инструмент Desktop `threads_check_image_connection` в режиме live командой владельца `java -jar threads-mcp-spring-ai.jar --check-image-connection`. В v0.8.0 сохранить инструмент.
-
-- После подтверждения владельца проверить профиль Threads и страницу Facebook с локальными учётными данными. При первой ошибке остановиться и указать этап без раскрытия секретов. Не читать изображение, не загружать файлы, не публиковать и не менять журнал.
-- Сохранить обе проверки в `threads_publish_image` перед загрузкой. Тестами подтвердить, что несовпадение любого ID блокирует загрузку.
-- Обновить навык Desktop, инструкции на обоих языках, примечания к выпуску и тесты каталога. При текущем наборе функций останутся восемь инструментов чтения по умолчанию и максимум 12 инструментов Desktop вместо 13.
-
-**README tool coverage after v0.8.8 · Полнота README после v0.8.8**
-
-Both [English](../README.md) and [Russian](../README.ru.md) tables list 10 of 13 public tools in v0.7.0. Document `threads_prepare_image` and `threads_publish_image` for [Desktop images](en/images.md) in simulation and live mode. Include `threads_check_image_connection` only while the live catalog exposes it. After migration, link to the CLI guide. Add a pre-release check of both tables against the combined `tools/list` results for supported configurations. Distinguish default reads and exclude `threads_bootstrap_ping`.
-
-В таблицах [README.md](../README.md) и [README.ru.md](../README.ru.md) перечислены 10 из 13 публичных инструментов v0.7.0. Описать `threads_prepare_image` и `threads_publish_image` для [изображений в Desktop](ru/images.md) в режимах имитации и live. Указывать `threads_check_image_connection` только пока он доступен в каталоге live. После переноса дать ссылку на инструкцию CLI. Добавить в проверку перед выпуском сверку обеих таблиц с объединёнными результатами `tools/list` для поддерживаемых конфигураций. Отдельно обозначить инструменты чтения по умолчанию. Исключить `threads_bootstrap_ping`.
 
 **Video.** Both [Facebook draft experiments](research/chatgpt-desktop-media-publishing.md) ended with `ERROR` and reason `UNKNOWN`. Resume when a new delivery method or testable hypothesis is available. Object storage remains reserved for Enterprise and Cloud.
 

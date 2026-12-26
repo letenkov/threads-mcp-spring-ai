@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- [v0.8.1 implementation plan](docs/development/v0.8.1-plan.md) for CLI diagnostics, README coverage and release builds.
+
 ## 0.8.0 — 2026-12-26
 
 ### Added
