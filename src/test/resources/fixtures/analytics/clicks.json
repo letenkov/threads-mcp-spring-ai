@@ -1,0 +1,56 @@
+[
+  {
+    "name": "two-links",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks", "likes"], "since": 1726358400, "until": 1726444800},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": [{"link_url": "https://example.org/a", "value": 0}, {"link_url": "https://example.org/b", "value": 7}]}, {"name": "likes", "period": "day", "total_value": {"value": 5}}]},
+    "items": [{"metric": "clicks", "period": "day", "values": null, "totalValue": null, "linkTotalValues": [{"linkUrl": "https://example.org/a", "value": 0}, {"linkUrl": "https://example.org/b", "value": 7}]}, {"metric": "likes", "period": "day", "values": null, "totalValue": 5}]
+  },
+  {
+    "name": "empty-links",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": []}]},
+    "items": [{"metric": "clicks", "period": "day", "values": null, "totalValue": null, "linkTotalValues": []}]
+  },
+  {
+    "name": "missing-links",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day"}]},
+    "items": [{"metric": "clicks", "period": "day", "values": null, "totalValue": null}]
+  },
+  {
+    "name": "null-links",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": null}]},
+    "items": [{"metric": "clicks", "period": "day", "values": null, "totalValue": null}]
+  },
+  {
+    "name": "missing-count",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": [{"link_url": "https://example.org/c"}]}]},
+    "items": [{"metric": "clicks", "period": "day", "values": null, "totalValue": null, "linkTotalValues": [{"linkUrl": "https://example.org/c", "value": null}]}]
+  },
+  {
+    "name": "missing-metric",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": []},
+    "items": []
+  },
+  {
+    "name": "missing-link",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": [{"value": 1}]}]},
+    "error": "UPSTREAM_ERROR"
+  },
+  {
+    "name": "wrong-count-type",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": [{"link_url": "https://example.org/c", "value": "0"}]}]},
+    "error": "UPSTREAM_ERROR"
+  },
+  {
+    "name": "wrong-list-type",
+    "arguments": {"target": "ACCOUNT", "metrics": ["clicks"]},
+    "upstream": {"data": [{"name": "clicks", "period": "day", "link_total_values": {}}]},
+    "error": "UPSTREAM_ERROR"
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "name": "dated-followers",
+    "arguments": {"target": "ACCOUNT", "metrics": ["followers_count"], "since": 1726358400, "until": 1726444800},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "mixed-dated-followers",
+    "arguments": {"target": "ACCOUNT", "metrics": ["views", "followers_count"], "since": 1726358400, "until": 1726444800},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "account-shares",
+    "arguments": {"target": "ACCOUNT", "metrics": ["shares"]},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "post-clicks",
+    "arguments": {"target": "POST", "metrics": ["clicks"], "threadId": "123"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "post-dates",
+    "arguments": {"target": "POST", "metrics": ["shares"], "threadId": "123", "since": 1726358400, "until": 1726444800},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "post-breakdown",
+    "arguments": {"target": "POST", "metrics": ["shares"], "threadId": "123", "breakdown": "country"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "post-demographics",
+    "arguments": {"target": "POST", "metrics": ["follower_demographics"], "threadId": "123", "breakdown": "age"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "missing-breakdown",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"]},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "unsupported-breakdown",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "language"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "multiple-breakdowns",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "city,age"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "unexpected-breakdown",
+    "arguments": {"target": "ACCOUNT", "metrics": ["views"], "breakdown": "city"},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "dated-demographics",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "gender", "since": 1726358400, "until": 1726444800},
+    "error": "INVALID_ARGUMENT"
+  },
+  {
+    "name": "mixed-demographics",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics", "views"], "breakdown": "country"},
+    "error": "INVALID_ARGUMENT"
+  }
+]

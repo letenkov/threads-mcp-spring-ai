@@ -4,6 +4,7 @@
 
 ### Added
 
+- Documented the proposed v0.8.0 analytics contract and added synthetic examples for link clicks, follower counts, demographics and post shares.
 - Six example prompts in English and Russian for keyword and topic tag search, browsing more results, and following up on mentions.
 
 ## 0.7.0 — 2026-12-26

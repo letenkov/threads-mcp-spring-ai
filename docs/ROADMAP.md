@@ -115,7 +115,7 @@ Later version numbers are provisional.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.8.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
+| [v0.8.0](development/v0.8.0-plan.md) | **Advanced Analytics.** Add link clicks by URL, post shares and follower demographics. Validate date ranges and distinguish missing data from zero. | **Расширенная аналитика.** Добавить переходы по ссылкам, метрику `shares` и демографию подписчиков. Проверять периоды и отличать пропуски от нулей. |
 | v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
 
