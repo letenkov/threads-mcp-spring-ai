@@ -1,5 +1,6 @@
 package ru.letenkov.threadsmcp.client;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import ru.letenkov.threadsmcp.token.ImageJournal;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -398,7 +399,9 @@ public final class ThreadsApiClient {
     }
 
     public record Insights(String target, String threadId, Long since, Long until, List<Insight> items) {}
-    public record Insight(String metric, String period, List<Value> values, Long totalValue) {}
+    public record Insight(String metric, String period, List<Value> values, Long totalValue,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) List<LinkTotalValue> linkTotalValues) {}
+    public record LinkTotalValue(String linkUrl, Long value) {}
     public record Value(Long value, String endTime) {}
 
     private static final long FIRST_INSIGHT = 1712991600L;
@@ -413,6 +416,7 @@ public final class ThreadsApiClient {
                 || (!account && (since != null || until != null))
                 || metrics == null || metrics.isEmpty() || metrics.size() > allowed.size()
                 || metrics.stream().anyMatch(m -> m == null || !allowed.contains(m))
+                || (since != null && metrics.contains("followers_count"))
                 || metrics.stream().distinct().count() != metrics.size()) throw new Failure(INVALID_ARGUMENT);
 
         long now = Instant.now().getEpochSecond();
@@ -439,7 +443,14 @@ public final class ThreadsApiClient {
         var series = node.path("values");
         List<Value> values = series.isArray() ? series.valueStream()
                 .map(v -> new Value(count(v), field(v, "end_time"))).toList() : null;
-        return new Insight(name, field(node, "period"), values, count(node.path("total_value")));
+        return new Insight(name, field(node, "period"), values, count(node.path("total_value")),
+                "clicks".equals(name) ? linkTotals(node.path("link_total_values")) : null);
+    }
+
+    private static List<LinkTotalValue> linkTotals(JsonNode links) {
+        if (links.isMissingNode() || links.isNull()) return null;
+        if (!links.isArray()) throw new Failure(UPSTREAM_ERROR);
+        return links.valueStream().map(row -> new LinkTotalValue(required(row, "link_url"), count(row))).toList();
     }
 
     private static Long count(JsonNode node) {

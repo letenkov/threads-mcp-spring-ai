@@ -405,8 +405,18 @@ class StdioTest {
             var detail = call("thread", post, false);
             assertEquals("Привет", detail.get("text").asString());
             assertEquals("post_author", detail.get("username").asString());
-            var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views")), false);
-            assertEquals(1, account.get("items").size());
+            assertEquals("INVALID_ARGUMENT", call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("views", "followers_count"), "since", 1726358400, "until", 1726444800),
+                    true).get("code").asString());
+            var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views", "clicks")), false);
+            assertEquals(2, account.get("items").size());
+            assertFalse(account.at("/items/0").has("linkTotalValues"));
+            var links = account.at("/items/1/linkTotalValues");
+            assertEquals(2, links.size());
+            assertEquals("https://example.org/a", links.at("/0/linkUrl").asString());
+            assertEquals(0, links.at("/0/value").asInt(-1));
+            assertEquals("https://example.org/b", links.at("/1/linkUrl").asString());
+            assertEquals(7, links.at("/1/value").asInt());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
             var insights = call("insights", Map.of("target","POST","threadId","123","metrics",List.of("likes")), false);
             assertEquals(1, insights.get("items").size());

@@ -4,8 +4,13 @@
 
 ### Added
 
+- Account insights now return per-link click counts in `linkTotalValues` when Threads supplies them. URLs include their original query parameters.
 - Documented the proposed v0.8.0 analytics contract and added synthetic examples for link clicks, follower counts, demographics and post shares.
 - Six example prompts in English and Russian for keyword and topic tag search, browsing more results, and following up on mentions.
+
+### Fixed
+
+- Reject date ranges for `followers_count` before contacting Threads, including requests that mix follower counts with other metrics.
 
 ## 0.7.0 — 2026-12-26
 

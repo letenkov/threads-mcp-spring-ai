@@ -1,17 +1,23 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.io.IOException;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
@@ -189,10 +195,76 @@ class ThreadsApiClientTest {
         mock.verify();
     }
 
+    static List<Arguments> accountCases() throws IOException {
+        var cases = new ArrayList<Arguments>();
+        for (String file : List.of("clicks", "followers", "invalid-arguments")) {
+            var resource = new ClassPathResource("fixtures/analytics/" + file + ".json");
+            for (var row : JsonMapper.shared().readTree(resource.getContentAsByteArray())) {
+                String name = row.get("name").asString();
+                if (file.equals("invalid-arguments") && !name.endsWith("dated-followers")) continue;
+                cases.add(Arguments.of(name, row));
+            }
+        }
+        return cases;
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("accountCases")
+    void accountContract(String name, JsonNode row) {
+        var args = row.get("arguments");
+        var metrics = args.get("metrics").valueStream().map(JsonNode::asString).toList();
+        Long since = args.has("since") ? args.get("since").asLong() : null;
+        Long until = args.has("until") ? args.get("until").asLong() : null;
+        if (row.has("upstream")) {
+            String dates = since == null ? "" : "&since=" + since + "&until=" + until;
+            mock.expect(requestTo(BASE + "me/threads_insights?metric=" + String.join(",", metrics) + dates))
+                    .andExpect(header("Authorization", "Bearer " + TOKEN))
+                    .andRespond(withSuccess(row.get("upstream").toString(), MediaType.APPLICATION_JSON));
+        }
+        String target = args.get("target").asString();
+        if (row.has("error")) {
+            var error = assertThrows(Failure.class, () -> api.insights(target, null, metrics, since, until));
+            assertEquals(row.get("error").asString(), error.problem.code().name());
+        } else {
+            var result = api.insights(target, null, metrics, since, until);
+            var json = JsonMapper.shared();
+            assertEquals(row.get("items"), json.readTree(json.writeValueAsString(result.items())));
+        }
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"  \"", "42", "null"})
+    void rejectsInvalidLinkUrls(String link) {
+        mock.expect(requestTo(BASE + "me/threads_insights?metric=clicks"))
+                .andRespond(withSuccess("""
+                        {"data":[{"name":"clicks","link_total_values":[{"link_url":%s,"value":1}]}]}
+                        """.formatted(link), MediaType.APPLICATION_JSON));
+        var error = assertThrows(Failure.class,
+                () -> api.insights("ACCOUNT", null, List.of("clicks"), null, null));
+        assertEquals(Code.UPSTREAM_ERROR, error.problem.code());
+        mock.verify();
+    }
+
+    @Test void preservesRepeatedLinksAndIndependentTotal() {
+        mock.expect(requestTo(BASE + "me/threads_insights?metric=clicks,followers_count"))
+                .andRespond(withSuccess("""
+                        {"data":[{"name":"clicks","total_value":{"value":9},"link_total_values":[
+                          {"link_url":"https://example.org/?q=a%20b&x=1","value":2},
+                          {"link_url":"https://example.org/?q=a%20b&x=1","value":3}]}]}
+                        """, MediaType.APPLICATION_JSON));
+        var item = api.insights("ACCOUNT", null, List.of("clicks", "followers_count"), null, null).items().getFirst();
+        assertEquals(9L, item.totalValue());
+        String url = "https://example.org/?q=a%20b&x=1";
+        assertEquals(List.of(new ThreadsApiClient.LinkTotalValue(url, 2L),
+                new ThreadsApiClient.LinkTotalValue(url, 3L)), item.linkTotalValues());
+        mock.verify();
+    }
+
     @Test void insightRangesAndMissingMetrics() {
-        fixture("me/threads_insights?metric=views,likes,followers_count&since=1726358400&until=1726617600", "account");
+        fixture("me/threads_insights?metric=views,likes,quotes&since=1726358400&until=1726617600", "account");
         fixture("123/insights?metric=likes,views", "insights");
-        var account = api.insights("ACCOUNT", null, List.of("views","likes","followers_count"),
+        var account = api.insights("ACCOUNT", null, List.of("views","likes","quotes"),
                 1726358400L, 1726617600L);
         assertEquals(1726358400L, account.since());
         assertEquals(1726617600L, account.until());
