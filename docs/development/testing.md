@@ -564,6 +564,12 @@ source never reaches container creation and keeps its reason after cleanup.
 
 ## Image simulation recovery
 
+Run `./mvnw -o -B --no-transfer-progress -Dtest=PublishJournalTest,ImageJournalTest,ImageCrashTest,RenewalCoordinatorTest test`
+to check journal contention, interrupted writes and token writer handoff.
+Both journal suites remove the lock from a synthetic journal and verify that
+the next attempt returns `PUBLISH_STATE_UNAVAILABLE` without recreating the
+lock, modifying the data or entering the callback.
+
 Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImagePublicationTest test`.
 The crash tests start child JVMs with synthetic data and stop each child immediately before or after a fixture mutation. A second JVM tries the same submission with a different Page. Tests also inject a failed atomic replacement, malformed and oversized files, changed permissions, and a clock at the 24-hour boundary. No disk is filled. The ZIP check above rotates a synthetic credential during the form and inspects the journal after process exit. See [manual recovery](../en/images.md#interrupted-simulations).
 

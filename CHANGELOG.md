@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Shared file locking and durable writes across the text, simulated image and live image journals. Each keeps its own lock, file format and recovery rules.
 - Separated image comparison from snapshot decoding and consolidated consent checks. PNG matching and JPEG tolerances are unchanged.
 - Extracted Insights response mapping from the API client. Metric order, missing values, link clicks and audience breakdowns retain their existing formats.
 - Separated image transport setup from the publication steps. Simulation and live publishing keep the same checks, journal transitions and recovery rules.

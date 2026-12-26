@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,6 +36,19 @@ class ImageJournalTest {
         dir = temp.toRealPath();
         file = dir.resolve("image-simulation.json");
         journal = new ImageJournal(dir, Clock.systemUTC());
+    }
+
+    @Test
+    void missingGuardNeverReinitializesAnExistingJournal() throws Exception {
+        journal.locked(true, session -> null);
+        byte[] before = Files.readAllBytes(file);
+        Path guard = dir.resolve("image-simulation.lock");
+        Files.delete(guard);
+
+        var failure = assertThrows(Failure.class, () -> journal.locked(true, session -> fail()));
+        assertEquals(PUBLISH_STATE_UNAVAILABLE, failure.problem.code());
+        assertTrue(Files.notExists(guard));
+        assertArrayEquals(before, Files.readAllBytes(file));
     }
 
     @Test

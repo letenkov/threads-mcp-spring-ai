@@ -62,6 +62,13 @@ token state at entry, after forms and before each exchange. The macOS APFS
 reader uses JNA to access Darwin file descriptors. The Linux reader requires
 a Java SecureDirectoryStream. Both reject unavailable access methods.
 
+[JournalFile](../../src/main/java/ru/letenkov/threadsmcp/token/JournalFile.java)
+handles file access for text posts and replies, simulated images and live images.
+Each journal has its own persistent lock and JSON file. If only one of the pair
+exists, opening the journal fails. The writer checks the previous contents before
+atomic replacement, syncs the directory and reads the new file back under the lock.
+Each journal validates its own records and decides when recovery is possible.
+
 [ImageJournal](../../src/main/java/ru/letenkov/threadsmcp/token/ImageJournal.java)
 locks a separate file per mode across processes after consent. It writes a
 reservation, then records each intent and result using atomic replacement and

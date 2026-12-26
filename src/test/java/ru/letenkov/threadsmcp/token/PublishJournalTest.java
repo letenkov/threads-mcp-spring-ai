@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -50,6 +51,19 @@ class PublishJournalTest {
         file = dir.resolve("publish.json");
         lock = dir.resolve("publish.lock");
         journal = new PublishJournal(dir, NOW);
+    }
+
+    @Test
+    void missingGuardNeverReinitializesAnExistingJournal() throws Exception {
+        journal.locked(true, session -> null);
+        byte[] before = Files.readAllBytes(file);
+        Path guard = dir.resolve("publish.lock");
+        Files.delete(guard);
+
+        var failure = assertThrows(Failure.class, () -> journal.locked(true, session -> fail()));
+        assertEquals(PUBLISH_STATE_UNAVAILABLE, failure.problem.code());
+        assertTrue(Files.notExists(guard));
+        assertArrayEquals(before, Files.readAllBytes(file));
     }
 
     @Test
