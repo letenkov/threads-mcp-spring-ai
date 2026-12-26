@@ -330,6 +330,10 @@ tag rules. Only a published stable release can upload files.
 Three Java 21 jobs run concurrently. Two run `StdioTest` and
 `StdioHandoffTest` in isolation. The packaging job runs `clean verify`
 with just those classes excluded. Keep the matrix and exclusions in sync.
+The same job runs `ArchitectureTest` during the test phase and both
+Spotless and Checkstyle during `verify`. Run `./mvnw -Dtest=ArchitectureTest verify`
+for a focused local check. See the [Java style guide](java-code-style.md)
+for formatting commands and the scope of the checks.
 The first build runs with `TZ=UTC`. The second runs with `TZ=Europe/Moscow`
 and uses `-DskipTests clean package` in a separate directory.
 Both builds must produce byte-identical JARs, ZIPs and SHA-256 files.
