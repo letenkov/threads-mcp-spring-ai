@@ -1,10 +1,10 @@
 # Desktop images
 
-[Русский](../ru/images.md) · [v0.6.1 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
+[Русский](../ru/images.md) · [v0.6.2 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-`target/desktop-import/threads-mcp-0.6.1.zip`
+`target/desktop-import/threads-mcp-0.6.2.zip`
 
 ## Enable the preview
 

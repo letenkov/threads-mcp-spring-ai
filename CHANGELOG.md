@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-26
+
 ### Added
 
-- Added a bilingual documentation site with search, copyable prompts, localized author credits and metadata, a sitemap and automated accessibility checks.
-- Build and test the documentation site independently and deploy the tested output from main to GitHub Pages.
-- Report the M8ven trust grade for the exact release commit in the GitHub Actions summary after asset verification. Compare it with v0.6.1 without blocking publication.
+- A bilingual documentation site with search, copyable prompts, localized author credits and metadata, a sitemap and automated accessibility checks.
+- A separate GitHub Actions workflow builds and tests the site before deploying it from main to GitHub Pages.
+- The GitHub Actions summary compares the M8ven trust grade for the release commit with the v0.6.1 baseline after asset verification. The result does not block publication.
 
 ## 0.6.1 — 2026-12-26
 

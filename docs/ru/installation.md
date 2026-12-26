@@ -1,6 +1,6 @@
 # Установка Threads MCP
 
-[Документация](../README.md) · [English](../en/installation.md) · v0.6.1
+[Документация](../README.md) · [English](../en/installation.md) · v0.6.2
 
 [Главная](../../README.ru.md) · [Быстрый старт](getting-started.md)
 
@@ -35,8 +35,8 @@ Java в архив не входит.
 
 Сохраните оба файла одного релиза в отдельной папке. Оставьте исходные имена.
 
-- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.6.1/threads-mcp-spring-ai.jar)
-- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.6.1/threads-mcp-spring-ai.jar.sha256)
+- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.6.2/threads-mcp-spring-ai.jar)
+- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.6.2/threads-mcp-spring-ai.jar.sha256)
 
 Откройте терминал в этой папке. Выполните команду для своей системы.
 
@@ -57,7 +57,7 @@ sha256sum -c threads-mcp-spring-ai.jar.sha256
 хеш с первым значением из файла контрольной суммы без учёта регистра. Windows не проверялась.
 
 > [!IMPORTANT]
-> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.1).
+> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.6.2).
 
 ## Подключите клиент
 

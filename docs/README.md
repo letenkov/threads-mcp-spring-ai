@@ -2,13 +2,15 @@
 
 [English overview](../README.md) · [Обзор на русском](../README.ru.md)
 
+[Documentation website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Сайт документации](https://letenkov.github.io/threads-mcp-spring-ai/ru/)
+
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.6.1 · Release notes · Описание релиза](releases/v0.6.1.md) ·
+[v0.6.2 · Release notes · Описание релиза](releases/v0.6.2.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.6.1-review.md)
+[Verification report · Отчёт о проверках](development/v0.6.2-review.md)
 
 ## Start here · Начало работы
 
@@ -39,6 +41,7 @@
 
 ## Development · Разработка
 
+- [План v0.6.2](development/v0.6.2-plan.md) · [Проверки v0.6.2](development/v0.6.2-review.md)
 - [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md) · [Проверки v0.6.1](development/v0.6.1-review.md)
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
@@ -62,6 +65,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.6.2 | [Documentation Website](releases/v0.6.2.md) | [Verification report](development/v0.6.2-review.md) |
 | v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |
 | v0.6.0 | [Desktop Image Publishing](releases/v0.6.0.md) | [Verification report](development/v0.6.0-review.md) |
 | v0.5.0 | [Confirmed Desktop Publishing](releases/v0.5.0.md) | [Verification report](development/v0.5.0-review.md) |

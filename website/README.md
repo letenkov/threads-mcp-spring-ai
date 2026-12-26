@@ -1,8 +1,8 @@
 # Threads MCP documentation site
 
-Local bilingual VitePress prototype. [Design](DESIGN.md) · [Plan and review](development/implementation-plan.md)
+[English](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Русский](https://letenkov.github.io/threads-mcp-spring-ai/ru/) · VitePress. [Design](DESIGN.md) · [Plan and review](development/implementation-plan.md)
 
-Run from this directory with Node.js and npm. The prototype was tested on Node.js 26.
+Run from this directory with Node.js and npm. The site was tested on Node.js 26.
 
 ```sh
 npm ci
