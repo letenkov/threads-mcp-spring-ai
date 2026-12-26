@@ -441,7 +441,7 @@ For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-ch
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1-SNAPSHOT.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -493,7 +493,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1-SNAPSHOT.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 

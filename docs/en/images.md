@@ -4,7 +4,7 @@
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.8.0.zip`
+Local build — `target/desktop-import/threads-mcp-0.8.1-SNAPSHOT.zip`
 
 ## Enable the preview
 
@@ -55,6 +55,27 @@ java -jar server/threads-mcp-spring-ai.jar --inspect-image-simulations
 This reads the existing journal without starting the server. No operation resumes automatically. A phase ending in ING indicates intent, with no confirmed outcome for that step. Missing confirmation can block duplicates indefinitely. After review, only the owner may append `--acknowledge <operationId>` to the inspection command in a terminal and type `ACK <operationId>` with the actual UUID. This removes one unfinished simulation record only. Confirmed synthetic posts stay protected for at least 24 hours. Any new attempt needs a fresh preview and consent.
 
 ## Connection check
+
+### From a terminal in v0.8.1-SNAPSHOT
+
+After starting Desktop with publishing enabled and images in `live` mode, open a terminal in the JAR directory.
+
+```sh
+java -jar threads-mcp-spring-ai.jar --check-image-connection
+```
+
+Review the expected Threads profile and Facebook Page IDs. Type `CHECK` to allow both reads or press Enter to cancel. The command uses `~/.threads-mcp`, accepts no token arguments and never refreshes credentials. It needs no image and leaves the publication journal untouched.
+
+The command checks Threads first, then Facebook, stopping at the first failure. It writes the result and stage to stderr. Matching IDs do not establish upload, publication or deletion permissions.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Both IDs matched |
+| 1 | Cancelled or end of input |
+| 2 | Extra arguments, unavailable terminal or invalid settings |
+| 3 | Check failed. Inspect `stage` and `reason` if present |
+
+### Through MCP in v0.8.0
 
 In live mode ask “Call `threads_check_image_connection` once without arguments. I authorize reading the Threads profile and Facebook Page. Show the result and stop.” Check both IDs in the form. After consent the server checks Threads first, then Facebook. It stops on the first failure. The check never reads an image, creates a draft or changes the publication journal.
 

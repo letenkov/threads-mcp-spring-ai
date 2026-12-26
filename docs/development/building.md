@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Install the release JAR](../en/installation.md)
 
-The current source builds `0.8.0`. The latest stable download is
+The current source builds `0.8.1-SNAPSHOT`. The latest stable download is
 [v0.8.0](../releases/v0.8.0.md). Maven supplies the JAR manifest, MCP server
 version and plugin package version. Run `python3 -B scripts/check_release_docs.py`
 without a release tag during development. A snapshot cannot pass the tagged release check.

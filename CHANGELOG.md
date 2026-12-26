@@ -4,6 +4,7 @@
 
 ### Added
 
+- Check the configured Threads profile and Facebook Page from a terminal with [`--check-image-connection`](docs/en/images.md#connection-check) before selecting an image.
 - [v0.8.1 implementation plan](docs/development/v0.8.1-plan.md) for CLI diagnostics, README coverage and release builds.
 
 ## 0.8.0 — 2026-12-26

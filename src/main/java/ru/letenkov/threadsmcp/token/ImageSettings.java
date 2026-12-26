@@ -9,8 +9,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.*;
 
-import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
-
 /** Immutable configuration. Only live mode retains credentials, excluded from serialization. */
 public record ImageSettings(Path directory, String account, String page, String revision,
         @com.fasterxml.jackson.annotation.JsonIgnore String pageToken,
@@ -18,7 +16,7 @@ public record ImageSettings(Path directory, String account, String page, String 
     public boolean live() { return pageToken != null; }
     @Override public String toString() { return "ImageSettings[redacted]"; }
 
-    static ImageSettings read(Path dir, String owner, TokenLifecycleProperties lifecycle) {
+    static ImageSettings read(Path dir, String owner, RenewalSnapshot.Policy policy) {
         try {
             byte[] bytes = new TokenFile(dir.resolve("images.properties"), owner).read();
             if (bytes == null) return null;
@@ -29,7 +27,6 @@ public record ImageSettings(Path directory, String account, String page, String 
                 Arrays.fill(bytes, (byte) 0);
             }
             if (settings == null) return null;
-            var policy = new RenewalSnapshot.Policy(lifecycle.refreshThresholdDays(), lifecycle.refreshCheckInterval());
             var state = new RenewalReader(dir.resolve("token.json"), owner, policy).load();
             // Imported Desktop tokens can have unknown scopes. No remote permission is inferred.
             if (!state.usable(Clock.systemUTC()) || state.phase() == RenewalSnapshot.Phase.REAUTHORIZE

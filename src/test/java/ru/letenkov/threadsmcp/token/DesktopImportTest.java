@@ -159,6 +159,53 @@ class DesktopImportTest {
         mock.verify();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"CHECK", "deny", "eof", "revoked", "bad", "offline"})
+    void ownerImageDiagnostic(String scenario) throws Exception {
+        Files.writeString(config, INPUT + "threads.publish-enabled=true\n");
+        mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
+                .andRespond(withSuccess("{\"id\":\"42\"}", MediaType.APPLICATION_JSON));
+        mock.expect(requestTo("https://graph.threads.net/debug_token?input_token=synthetic-store-token"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
+        run();
+        mock.verify();
+        var dir = config.getParent();
+        var images = Files.createFile(dir.resolve("images.properties"), TokenFile.privateMode());
+        Files.writeString(images, "images.enabled=true\nimages.directory=" + dir.getParent().resolve("Missing")
+                + "\nimages.mode=live\nfacebook.page-id=73\nfacebook.page-access-token=private-fixture-token-123\n");
+        if (scenario.equals("bad")) Files.writeString(images, "invalid");
+        var before = Files.readAllBytes(file);
+        var bytes = new java.io.ByteArrayOutputStream();
+        var consent = new java.util.concurrent.atomic.AtomicBoolean();
+        int exit = ImageConnectionCommand.check(dir, () -> {
+            assertNotEquals("bad", scenario);
+            assertTrue(bytes.toString().contains("Threads ID 42 and Facebook Page ID 73"));
+            if (scenario.equals("revoked")) assertDoesNotThrow(() -> { Files.writeString(config, OWNER); });
+            if (scenario.equals("eof")) return null;
+            if (scenario.equals("deny")) return "no";
+            consent.set(true);
+            return "CHECK";
+        }, new java.io.PrintStream(bytes), (settings, guard) -> {
+            assertTrue(consent.get());
+            assertNotEquals("revoked", scenario);
+            guard.run();
+            if (scenario.equals("offline")) throw new IllegalStateException("raw-secret");
+            return new ThreadsApiClient.ImageConnection("IDENTITIES_VERIFIED",
+                    ru.letenkov.threadsmcp.client.ImageRehearsal.Stage.COMPLETE, true, true, null);
+        });
+        int expected = switch (scenario) {
+            case "CHECK" -> 0;
+            case "deny", "eof" -> 1;
+            case "bad" -> 2;
+            default -> 3;
+        };
+        assertEquals(expected, exit);
+        assertTrue(bytes.toString().contains(exit == 0 ? "IDENTITIES_VERIFIED stage=COMPLETE" : "stage="));
+        assertFalse(bytes.toString().contains("token") || bytes.toString().contains("raw-secret"));
+        assertArrayEquals(before, Files.readAllBytes(file));
+        assertFalse(Files.exists(dir.resolve("image-publication.json")));
+    }
+
     @Test void firstStartAndRestart() throws Exception {
         expect("42");
         run();

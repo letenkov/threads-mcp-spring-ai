@@ -175,6 +175,16 @@ class ImageRehearsalTest {
     }
 
     @ParameterizedTest @EnumSource(value = Step.class, names = {"PAGE","PROFILE"})
+    void connectionStopsAtFirstWrongIdentity(Step step) {
+        replace(step, json(Map.of("id","9","username","other")));
+        var result = checkConnection();
+        assertEquals(step == PROFILE ? List.of(PROFILE) : List.of(PROFILE, PAGE),
+                calls.stream().map(Request::step).toList());
+        assertEquals(step == PROFILE ? Stage.THREADS_PROFILE : Stage.FACEBOOK_PAGE, result.stage());
+        assertEquals(ImageDiagnostic.Reason.IDENTITY_MISMATCH, result.diagnostic().reason());
+    }
+
+    @ParameterizedTest @EnumSource(value = Step.class, names = {"PAGE","PROFILE"})
     void wrongIdentity(Step step) {
         replace(step, json(Map.of("id","9","username","other")));
         var result = run();
