@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added a local bilingual documentation prototype with search and copyable prompts from the existing guides.
 - Report the M8ven trust grade for the exact release commit in the GitHub Actions summary after asset verification. Compare it with v0.6.1 without blocking publication.
 
 ## 0.6.1 — 2026-12-26

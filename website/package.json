@@ -1,0 +1,19 @@
+{
+  "name": "threads-mcp-docs",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "prepare-docs": "node scripts/prepare.mjs",
+    "dev": "npm run prepare-docs && vitepress dev",
+    "build": "npm run prepare-docs && vitepress build",
+    "preview": "vitepress preview",
+    "test": "node --test scripts/test*.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "playwright": "^1.66.1",
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.48"
+  }
+}
