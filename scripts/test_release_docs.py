@@ -6,7 +6,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from check_release_docs import URL, snapshot, validate
+from check_release_docs import PUBLIC_TOOLS, URL, snapshot, validate
 from create_release import prepare
 
 
@@ -17,6 +17,7 @@ def fixture():
     notes = f"docs/releases/{tag}.md"
     report = f"docs/development/{tag}-review.md"
     docs = {
+        PUBLIC_TOOLS: "threads_get_profile\nthreads_get_thread\n",
         "pom.xml": f"<project><version>{version}</version></project>",
         "CHANGELOG.md": f"## Unreleased\n\n## {version} — 2026-01-01",
         "docs/README.md": f"(releases/{tag}.md) (development/{tag}-review.md)\n\n## History\n| {tag} |",
@@ -34,11 +35,101 @@ def fixture():
         docs["docs/README.md"] += f" [Privacy](../{policy})"
         for page in ("tools", "configuration", "publishing", "troubleshooting"):
             docs[f"docs/{lang}/{page}.md"] = f"# Tools\n{tag}\nRollback to v1.0.0"
+        page = f"docs/{lang}/tools.md"
+        header = "Tool" if lang == "en" else "Инструмент"
+        docs[readme] += f"\n\n| Task | {header} | Access |\n|---|---|---|"
+        for name in docs[PUBLIC_TOOLS].splitlines():
+            docs[page] += f"\n## `{name}`"
+            docs[readme] += f"\n| Read | [`{name}`]({page}#{name}) | Read |"
         for page, file in (("installation", "threads-mcp-spring-ai.jar"),
                            ("plugin-installation", f"threads-mcp-{version}.zip")):
             url = f"{URL}/releases/download/{tag}/{file}"
             docs[f"docs/{lang}/{page}.md"] = f"[File]({url}) [Checksum]({url}.sha256)"
     return docs
+
+
+class ToolTableTests(unittest.TestCase):
+    def setUp(self):
+        self.docs = fixture()
+        self.path = "README.ru.md"
+        self.row = self.docs[self.path].splitlines()[-1]
+
+    def check_error(self, name, reason):
+        errors = validate(set(self.docs), self.docs)
+        self.assertTrue(any(e.startswith(self.path + ":") and name in e and reason in e for e in errors), errors)
+
+    def test_missing_even_if_mentioned_outside_table(self):
+        self.docs[self.path] = self.docs[self.path].replace(self.row, "\nUse `threads_get_thread` here.")
+        self.check_error("threads_get_thread", "missing")
+
+    def test_code_sample_is_not_a_table(self):
+        self.docs[self.path] = "```md\n" + self.docs[self.path] + "\n```"
+        self.check_error("threads_get_thread", "missing")
+
+    def test_extra_tool(self):
+        self.docs[self.path] += "\n" + self.row.replace("threads_get_thread", "threads_bootstrap_ping")
+        self.check_error("threads_bootstrap_ping", "unexpected")
+
+    def test_duplicate(self):
+        self.docs[self.path] += "\n" + self.row
+        self.check_error("threads_get_thread", "duplicate")
+
+    def test_translations_disagree(self):
+        self.docs[self.path] = self.docs[self.path].replace("threads_get_thread", "threads_get_threads")
+        self.check_error("threads_get_threads", "unexpected")
+        self.check_error("threads_get_thread", "missing")
+
+    def test_valid_but_wrong_target(self):
+        for target in ("docs/en/tools.md#threads_get_thread", "docs/ru/tools.md#threads_get_profile"):
+            with self.subTest(target=target):
+                self.docs[self.path] = fixture()[self.path].replace("docs/ru/tools.md#threads_get_thread", target)
+                self.check_error("threads_get_thread", "must link")
+
+    def test_target_heading_removed(self):
+        page = "docs/ru/tools.md"
+        self.docs[page] = self.docs[page].replace("## `threads_get_thread`", "## Other")
+        self.check_error("threads_get_thread", "broken local link")
+
+    def test_missing_access(self):
+        self.docs[self.path] = self.docs[self.path].replace(" | Read |", " | |")
+        self.check_error("threads_get_thread", "missing task or access")
+
+    def test_bad_inventory(self):
+        for value in ("", "threads_bootstrap_ping", "threads_get_thread\nthreads_get_thread"):
+            with self.subTest(value=value):
+                self.docs[PUBLIC_TOOLS] = value
+                self.assertTrue(any(error.startswith(PUBLIC_TOOLS + ":")
+                                    for error in validate(set(self.docs), self.docs)))
+
+    def test_image_sections(self):
+        self.docs[PUBLIC_TOOLS] += "threads_prepare_image\nthreads_publish_image\n"
+        for lang, path, preview, publish in (
+                ("en", "README.md", "enable-the-preview", "live-image-publishing"),
+                ("ru", "README.ru.md", "включение", "реальная-публикация")):
+            page = f"docs/{lang}/images.md"
+            self.docs[page] = f"## {preview}\n## {publish}"
+            for name, anchor in (("threads_prepare_image", preview), ("threads_publish_image", publish)):
+                self.docs[path] += f"\n| Image | [`{name}`]({page}#{anchor}) | Desktop |"
+        self.assertEqual(validate(set(self.docs), self.docs), [])
+        self.docs[self.path] = self.docs[self.path].replace("#включение", "#реальная-публикация")
+        self.check_error("threads_prepare_image", "must link")
+
+    def test_require_every_report_and_match_union(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def errors():
+                return validate(set(self.docs), self.docs, catalog_dir=root)
+            for client in ("http", "stdio"):
+                (root / f"{client}-tools.txt").write_text("threads_get_profile\n")
+            self.assertIn("desktop-tools.txt", str(errors()))
+            desktop = root / "desktop-tools.txt"
+            desktop.write_text("")
+            self.assertIn("desktop-tools.txt", str(errors()))
+            desktop.write_text("threads_get_thread\n")
+            self.assertEqual(errors(), [])
+            desktop.write_text("threads_extra\n")
+            self.assertIn("threads_extra", str(errors()))
+            self.assertIn("threads_get_thread", str(errors()))
 
 
 class DocumentationTests(unittest.TestCase):

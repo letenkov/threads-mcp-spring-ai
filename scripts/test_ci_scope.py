@@ -48,7 +48,7 @@ class ScopeTests(unittest.TestCase):
     def test_mixed_and_packaged_files_require_build(self):
         with patch("ci_scope.subprocess.run") as run:
             for path in ("plugin/skills/tool/SKILL.md", "docs/demo.py", "src/main/file.md",
-                         "pom.xml", ".github/workflows/ci.yml", "scripts/check_release_docs.py"):
+                         "pom.xml", "scripts/public_tools.txt", ".github/workflows/ci.yml", "scripts/check_release_docs.py"):
                 with self.subTest(path=path):
                     run.return_value = subprocess.CompletedProcess([], 0, (path + "\0docs/new.md\0").encode())
                     self.assertFalse(docs_only("push", "refs/heads/main", "abc"))

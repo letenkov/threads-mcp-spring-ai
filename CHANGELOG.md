@@ -4,6 +4,7 @@
 
 ### Added
 
+- CI checks both README tool tables and localized links on documentation changes. Full builds also compare the public list with HTTP, STDIO and Desktop tool catalogs.
 - Check the configured Threads profile and Facebook Page from a terminal with [`--check-image-connection`](docs/en/images.md#connection-check) before selecting an image.
 - [v0.8.1 implementation plan](docs/development/v0.8.1-plan.md) for CLI diagnostics, README coverage and release builds.
 

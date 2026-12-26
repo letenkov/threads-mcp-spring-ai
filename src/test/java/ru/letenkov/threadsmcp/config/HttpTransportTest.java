@@ -266,7 +266,11 @@ class HttpTransportTest {
             assertEquals(401, sendWithHeaders(list, null, null, session, List.of("invalid")).statusCode());
             assertEquals(400, sendWithHeaders(null, owner, null, session, List.of("invalid")).statusCode());
             assertEquals(200, sendWithHeaders(list, owner, null, session, List.of()).statusCode());
-            assertCatalog(rpc(list, owner).path("result"));
+            var catalog = rpc(list, owner).path("result");
+            assertCatalog(catalog);
+            // Only public names from the authenticated fixture, never the full response.
+            Files.write(Path.of("target", "http-tools.txt"), catalog.path("tools").valueStream()
+                    .map(tool -> tool.path("name").asString()).sorted().toList());
             String call = """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
                     """;

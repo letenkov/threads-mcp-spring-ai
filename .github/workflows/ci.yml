@@ -119,10 +119,12 @@ jobs:
           build "$RUNNER_TEMP/second" "$RUNNER_TEMP/second-assets" package -DskipTests
           diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
       - name: MCP STDIO smoke test without credentials
-        run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+        run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
       - name: Check Desktop tool catalogs and confirmation with offline fixtures
         timeout-minutes: 5
-        run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
+        run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
+      - name: Compare both README tables with HTTP, STDIO and Desktop tools/list
+        run: python3 -B scripts/check_release_docs.py --ref "$GITHUB_SHA" --catalog-dir target
       - name: Transfer verified files within this release run
         if: github.event_name == 'release'
         id: bundle

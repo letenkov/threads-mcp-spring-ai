@@ -349,6 +349,26 @@ policies, SECURITY.md and LICENSE even without a tag. Both root READMEs
 must link to the corresponding policy, security instructions and license.
 The documentation index must link to both policies.
 
+The same check compares both root README tables with [the public tool list](../../scripts/public_tools.txt)
+from the checked revision. Each tool must appear once in the middle column of a
+three-column table headed `Tool` or `Инструмент`, with a task, access conditions
+and a link to the matching localized section. Prose and code samples do not count.
+Run `python3 -B scripts/check_release_docs.py` for Markdown changes. No Java is required.
+
+When adding or removing a public tool, update the list, both tables and the
+transport fixtures together. A change to the list triggers the full build.
+The HTTP test saves names from an authenticated local session. The STDIO and
+Desktop checks collect names across configurations, excluding the diagnostic
+ping run. The final check requires all three reports and compares their union
+with the same list. To reproduce it after a clean Maven verify, run
+
+```sh
+python3 -B scripts/package_plugins.py
+python3 -B scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
+python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
+python3 -B scripts/check_release_docs.py --catalog-dir target
+```
+
 Review the complete current documentation in both languages before tagging.
 Check defaults, permissions, tool names, CLI examples, recovery, platform
 support and test results against the actual candidate. Keep older release

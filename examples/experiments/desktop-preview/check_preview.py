@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from package_preview import HERE, SKILL, JAR, NAME, OUTPUT, ROOT, VERSION
 from package_plugins import payload, validate
-from smoke_stdio import check_catalog
+from smoke_stdio import check_catalog, save_catalog
 
 
 def check(directory, server, flags, writes, version, standard):
@@ -66,6 +66,7 @@ def check(directory, server, flags, writes, version, standard):
             assert proc.wait(timeout=10) == 0
             assert not (store / 'publish.json').exists()
             print('PASS', len(tools), 'tools, no publication')
+            return {tool['name'] for tool in tools}
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -227,6 +228,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             assert len(records) == 2 and all(r['phase'] == 'COMPLETE' for r in records)
             assert all(value not in journal.read_text() for value in (secret, 'One', str(media), 'sig=', 'iVBOR'))
             print('PASS image tools', count, 'tools, forms', forms, 'invalid settings', invalid)
+            return set(tools)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -237,7 +239,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--standard', type=Path, help='Check a locally built threads-mcp ZIP instead')
     parser.add_argument('--images', action='store_true', help='Check local previews and simulated image posts in a development ZIP')
+    parser.add_argument('--catalog-out', type=Path, help='Save the combined public Desktop tool names')
     options = parser.parse_args()
+    if options.catalog_out and not options.images:
+        parser.error('--catalog-out requires --images')
     package = options.standard
     if options.images and not package:
         parser.error('--images requires --standard')
@@ -270,23 +275,23 @@ def main():
         (store / 'token.json').write_text(json.dumps(state))
         for lock in ('token.json.lock', 'token.json.maintenance.lock'):
             (store / lock).touch()
-        check(root, server, '', [], version, options.standard)
+        public = check(root, server, '', [], version, options.standard)
         post = 'threads.publish-enabled=true\n'
-        check(root, server, post, ['threads_create_thread'], version, options.standard)
-        check(root, server, post + 'threads.reply-enabled=true\n', ['threads_create_thread', 'threads_reply_to_thread'], version, options.standard)
+        public.update(check(root, server, post, ['threads_create_thread'], version, options.standard))
+        public.update(check(root, server, post + 'threads.reply-enabled=true\n', ['threads_create_thread', 'threads_reply_to_thread'], version, options.standard))
 
         if options.images:
             both = post + 'threads.reply-enabled=true\n'
             state['scopes'].append('threads_content_publish')
             (store / 'token.json').write_text(json.dumps(state))
-            images(root, server, post, 11)
-            images(root, server, both, 12, repeat=True)
-            images(root, server, both, 12, repeat=True, rotate=True)
-            images(root, server, post, 11, live=True)
-            images(root, server, both, 12, live=True)
-            images(root, server, both, 12, forms=False)
-            images(root, server, both, 10, invalid=True)
-            images(root, server, '', 8)
+            public.update(images(root, server, post, 11))
+            public.update(images(root, server, both, 12, repeat=True))
+            public.update(images(root, server, both, 12, repeat=True, rotate=True))
+            public.update(images(root, server, post, 11, live=True))
+            public.update(images(root, server, both, 12, live=True))
+            public.update(images(root, server, both, 12, forms=False))
+            public.update(images(root, server, both, 10, invalid=True))
+            public.update(images(root, server, '', 8))
             journal = store / 'image-simulation.json'
             original = journal.read_bytes()
             result = subprocess.run(['java', '-Duser.home=' + str(root), '-jar', str(root / 'server' / JAR),
@@ -296,6 +301,7 @@ def main():
             assert all(e['operationId'] in result.stderr for e in json.loads(original)['operations'])
             assert journal.read_bytes() == original
             print('PASS offline journal inspection')
+            save_catalog(options.catalog_out, public)
 
 
 if __name__ == '__main__':
