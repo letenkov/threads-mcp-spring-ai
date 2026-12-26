@@ -2,7 +2,7 @@
 
 Experimental · [Desktop images](images.md). Simulation enables `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. Live mode adds `threads_check_image_connection()`.
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.7.0 · [24 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.8.0 · [30 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
@@ -144,9 +144,23 @@ An empty result looks like this
 
 **Insights** · **Read** · `threads_basic` + `threads_manage_insights`
 
-Required `target` and `metrics`. Supply a nonempty array of unique names. Invalid combinations return `INVALID_ARGUMENT`. Both targets support `views`, `likes`, `replies`, `reposts`, `quotes`. Only `ACCOUNT` also supports `clicks`, `followers_count`.
+Required `target` and `metrics`. Supply a nonempty array of unique names. Invalid combinations return `INVALID_ARGUMENT`. Both targets support `views`, `likes`, `replies`, `reposts`, `quotes`. Only `ACCOUNT` also supports `clicks`, `followers_count` and `follower_demographics`.
 
 **ACCOUNT** excludes `threadId`. Optional `since` and `until` must be supplied together as Unix seconds with `1712991600 <= since < until <= now`. Omit both to use the provider’s range.
+
+- For `clicks`, each entry in `linkTotalValues` contains a `linkUrl` and a `value`. URLs may contain private parameters. Do not open them automatically. Missing breakdowns omit the field. Empty arrays and zeros are preserved.
+- Omit both dates whenever you include `followers_count`, even alongside other metrics. Read the current count from `totalValue`. Measuring growth requires a previous observation.
+- Request `follower_demographics` alone without dates. Choose one `breakdown` from `country`, `city`, `age`, `gender`. Meta requires at least 100 followers. Group values may not add up to the follower count. The reason is unknown.
+
+Example city request
+
+```json
+{"name":"threads_get_insights","arguments":{"target":"ACCOUNT","metrics":["follower_demographics"],"breakdown":"city"}}
+```
+
+In `items[].breakdowns[]`, `dimensionKeys` contains `["city"]`. Each entry in `results` provides the city in `dimensionValues` and the raw `value`. Do not assume percentages or infer audience history from the period `day`.
+
+Example account insights for the default date range
 
 ```json
 {
@@ -193,7 +207,7 @@ Required `target` and `metrics`. Supply a nonempty array of unique names. Invali
 }
 ```
 
-**POST** requires `threadId` and rejects `since` and `until`. Read `period`, `values` and `totalValue` as returned. Missing rows or null values do not mean zero.
+**POST** also supports `shares` separately from `reposts`. The request requires `threadId` and rejects `since` and `until`. Read `period`, `values` and `totalValue` as returned. Missing rows or null values do not mean zero.
 
 ```json
 {
@@ -309,7 +323,7 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
 ## Write access by client
 
 The examples below show standalone JAR responses. The v0.4.0 ZIP and HTTP
-offer reads only. The v0.7.0 ZIP requires a separate [Desktop confirmation](publishing.md)
+offer reads only. The v0.8.0 ZIP requires a separate [Desktop confirmation](publishing.md)
 for each post or reply. It returns an operation ID and may also return a permalink.
 Desktop replies additionally require `threads_read_replies`.
 

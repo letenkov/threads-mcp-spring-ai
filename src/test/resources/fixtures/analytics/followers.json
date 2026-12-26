@@ -1,0 +1,14 @@
+[
+  {
+    "name": "current-count",
+    "arguments": {"target": "ACCOUNT", "metrics": ["followers_count"]},
+    "upstream": {"data": [{"name": "followers_count", "period": "day", "total_value": {"value": 120}}]},
+    "items": [{"metric": "followers_count", "period": "day", "values": null, "totalValue": 120}]
+  },
+  {
+    "name": "missing-total",
+    "arguments": {"target": "ACCOUNT", "metrics": ["followers_count"]},
+    "upstream": {"data": [{"name": "followers_count", "period": "day"}]},
+    "items": [{"metric": "followers_count", "period": "day", "values": null, "totalValue": null}]
+  }
+]

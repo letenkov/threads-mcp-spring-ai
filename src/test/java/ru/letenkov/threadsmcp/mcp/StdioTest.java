@@ -386,6 +386,10 @@ class StdioTest {
             invalidSchema("threads_get_thread", Map.of("threadId","123","text","extra"));
             invalidSchema("threads_get_threads", Map.of("page",2));
             invalidSchema("threads_get_insights", Map.of("target","ACCOUNT","metrics",List.of("views"),"other",0));
+            invalidSchema("threads_get_insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", List.of("age")));
+            invalidSchema("threads_get_insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", "language"));
             invalidSchema("threads_get_replies", Map.of("threadId","123","other",0));
             invalidSchema("threads_get_conversation", Map.of("threadId","123","other",0));
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
@@ -405,11 +409,35 @@ class StdioTest {
             var detail = call("thread", post, false);
             assertEquals("Привет", detail.get("text").asString());
             assertEquals("post_author", detail.get("username").asString());
-            var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views")), false);
-            assertEquals(1, account.get("items").size());
+            assertEquals("INVALID_ARGUMENT", call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("views", "followers_count"), "since", 1726358400, "until", 1726444800),
+                    true).get("code").asString());
+            var account = call("insights", Map.of("target","ACCOUNT","metrics",List.of("views", "clicks")), false);
+            assertEquals(2, account.get("items").size());
+            assertFalse(account.at("/items/0").has("linkTotalValues"));
+            var links = account.at("/items/1/linkTotalValues");
+            assertEquals(2, links.size());
+            assertEquals("https://example.org/a", links.at("/0/linkUrl").asString());
+            assertEquals(0, links.at("/0/value").asInt(-1));
+            assertEquals("https://example.org/b", links.at("/1/linkUrl").asString());
+            assertEquals(7, links.at("/1/value").asInt());
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
-            var insights = call("insights", Map.of("target","POST","threadId","123","metrics",List.of("likes")), false);
-            assertEquals(1, insights.get("items").size());
+            assertFalse(account.at("/items/0").has("breakdowns"));
+            var demographics = call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", "city"), false);
+            var group = demographics.at("/items/0/breakdowns/0");
+            assertEquals("city", group.at("/dimensionKeys/0").asString());
+            assertEquals("Example City", group.at("/results/0/dimensionValues/0").asString());
+            assertEquals(0, group.at("/results/0/value").asInt(-1));
+            assertEquals("INVALID_ARGUMENT", call("insights", Map.of("target", "ACCOUNT",
+                    "metrics", List.of("shares")), true).get("code").asString());
+            var insights = call("insights", Map.of("target", "POST", "threadId", "123",
+                    "metrics", List.of("likes", "shares", "reposts")), false);
+            assertEquals(3, insights.get("items").size());
+            assertEquals("shares", insights.at("/items/1/metric").asString());
+            assertEquals(0, insights.at("/items/1/values/0/value").asInt(-1));
+            assertEquals("reposts", insights.at("/items/2/metric").asString());
+            assertEquals(4, insights.at("/items/2/values/0/value").asInt());
             assertEquals(7, insights.at("/items/0/values/0/value").asInt());
             assertEquals(1, call("replies",post,false).get("items").size());
             assertEquals(2, call("conversation",post,false).get("items").size());

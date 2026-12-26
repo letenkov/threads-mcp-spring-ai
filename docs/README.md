@@ -6,18 +6,18 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.7.0 · Release notes · Описание релиза](releases/v0.7.0.md) ·
+[v0.8.0 · Release notes · Описание релиза](releases/v0.8.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.7.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.8.0-review.md)
 
 ## Start here · Начало работы
 
 | English | Русский |
 |---|---|
 | [Desktop images](en/images.md) | [Изображения в Desktop](ru/images.md) |
-| [24 example prompts for ChatGPT Desktop](en/examples.md) | [24 примера запросов для ChatGPT Desktop](ru/examples.md) |
+| [30 example prompts for ChatGPT Desktop](en/examples.md) | [30 примеров запросов для ChatGPT Desktop](ru/examples.md) |
 | [Install Java and verify the JAR](en/installation.md) | [Установить Java и проверить JAR](ru/installation.md) |
 | [Try the server without an AI client](en/getting-started.md) | [Проверить сервер без AI-клиента](ru/getting-started.md) |
 | [Get a Threads user token](en/meta-setup.md) | [Получить токен Threads](ru/meta-setup.md) |
@@ -41,6 +41,7 @@
 
 ## Development · Разработка
 
+- [План v0.8.0 · Расширенная аналитика](development/v0.8.0-plan.md) · [Контракт MCP](development/advanced-analytics.md) · [Исследование Threads Insights](research/threads-insights.md) · [Проверки v0.8.0](development/v0.8.0-review.md)
 - [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md) · [Проверки v0.7.0](development/v0.7.0-review.md)
 - [План v0.6.2](development/v0.6.2-plan.md) · [Проверки v0.6.2](development/v0.6.2-review.md)
 - [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md) · [Проверки v0.6.1](development/v0.6.1-review.md)
@@ -66,6 +67,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.8.0 | [Advanced Analytics](releases/v0.8.0.md) | [Verification report](development/v0.8.0-review.md) |
 | v0.7.0 | [Search & Mentions](releases/v0.7.0.md) | [Verification report](development/v0.7.0-review.md) |
 | v0.6.2 | [Documentation Website](releases/v0.6.2.md) | [Verification report](development/v0.6.2-review.md) |
 | v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |

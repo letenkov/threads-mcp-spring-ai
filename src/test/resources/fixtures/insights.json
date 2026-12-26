@@ -1,1 +1,3 @@
-{"data":[{"name":"likes","period":"lifetime","values":[{"value":7}]},{"name":"views","period":"lifetime"}]}
+{"data":[{"name":"likes","period":"lifetime","values":[{"value":7}]},{"name":"views","period":"lifetime"},
+{"name":"shares","period":"lifetime","values":[{"value":0}]},
+{"name":"reposts","period":"lifetime","values":[{"value":4}]}]}

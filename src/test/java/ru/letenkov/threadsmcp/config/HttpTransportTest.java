@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 
 import com.nimbusds.jose.JWSAlgorithm;
@@ -95,6 +96,19 @@ class HttpTransportTest {
 
     private JsonNode rpc(String body, String token) throws Exception {
         return message(send(body, token, null));
+    }
+
+    private JsonNode readTool(String owner, int id, String name, Map<String, ?> arguments, boolean error)
+            throws Exception {
+        var json = JsonMapper.shared();
+        var request = Map.of("jsonrpc", "2.0", "id", id, "method", "tools/call",
+                "params", Map.of("name", name, "arguments", arguments));
+        var result = rpc(json.writeValueAsString(request), owner).get("result");
+        assertEquals(error, result.path("isError").asBoolean());
+        var body = result.get("structuredContent");
+        assertNotNull(body);
+        assertEquals(body, json.readTree(result.at("/content/0/text").asString()));
+        return body;
     }
 
     private JsonNode message(HttpResponse<String> response) {
@@ -276,6 +290,32 @@ class HttpTransportTest {
             var mentions = rpc(call.formatted("threads_get_mentions"), owner);
             assertTrue(mentions.at("/result/structuredContent/items").isArray());
             assertTrue(mentions.at("/result/structuredContent/items").isEmpty());
+            assertEquals("123", readTool(owner, 5, "threads_get_threads", Map.of(), false)
+                    .at("/items/0/id").asString());
+            assertEquals("123", readTool(owner, 6, "threads_get_thread", Map.of("threadId", "123"), false)
+                    .get("id").asString());
+            String insights = "threads_get_insights";
+            var invalid = readTool(owner, 7, insights, Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics")), true);
+            assertEquals("INVALID_ARGUMENT", invalid.get("code").asString());
+            var account = readTool(owner, 8, insights, Map.of("target", "ACCOUNT",
+                    "metrics", List.of("views", "clicks")), false);
+            assertEquals(12, account.at("/items/0/values/0/value").asInt());
+            assertFalse(account.at("/items/0").has("breakdowns"));
+            assertEquals("https://example.org/a", account.at("/items/1/linkTotalValues/0/linkUrl").asString());
+            assertEquals(0, account.at("/items/1/linkTotalValues/0/value").asInt(-1));
+            var demographics = readTool(owner, 9, insights, Map.of("target", "ACCOUNT",
+                    "metrics", List.of("follower_demographics"), "breakdown", "city"), false);
+            var group = demographics.at("/items/0/breakdowns/0");
+            assertEquals("city", group.at("/dimensionKeys/0").asString());
+            assertEquals("Example City", group.at("/results/0/dimensionValues/0").asString());
+            assertEquals(0, group.at("/results/0/value").asInt(-1));
+            var post = readTool(owner, 10, insights, Map.of("target", "POST", "threadId", "123",
+                    "metrics", List.of("shares", "reposts")), false);
+            assertEquals("shares", post.at("/items/0/metric").asString());
+            assertEquals(0, post.at("/items/0/values/0/value").asInt(-1));
+            assertEquals("reposts", post.at("/items/1/metric").asString());
+            assertEquals(4, post.at("/items/1/values/0/value").asInt());
             assertEquals(2, send(null, owner, null).statusCode() / 100);
             assertEquals(404, send(list, owner, null).statusCode());
             session = secondId;

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "distinct-counts",
+    "arguments": {"target": "POST", "metrics": ["shares", "reposts"], "threadId": "123"},
+    "upstream": {"data": [{"name": "shares", "period": "lifetime", "values": [{"value": 0}]}, {"name": "reposts", "period": "lifetime", "values": [{"value": 4}]}]},
+    "items": [{"metric": "shares", "period": "lifetime", "values": [{"value": 0, "endTime": null}], "totalValue": null}, {"metric": "reposts", "period": "lifetime", "values": [{"value": 4, "endTime": null}], "totalValue": null}]
+  },
+  {
+    "name": "missing-shares",
+    "arguments": {"target": "POST", "metrics": ["shares", "reposts"], "threadId": "123"},
+    "upstream": {"data": [{"name": "reposts", "period": "lifetime", "values": [{"value": 4}]}]},
+    "items": [{"metric": "reposts", "period": "lifetime", "values": [{"value": 4, "endTime": null}], "totalValue": null}]
+  },
+  {
+    "name": "empty-post",
+    "arguments": {"target": "POST", "metrics": ["shares", "reposts"], "threadId": "123"},
+    "upstream": {"data": []},
+    "items": []
+  }
+]

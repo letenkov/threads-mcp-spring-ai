@@ -6,7 +6,7 @@ This page describes the requests made by [ThreadsApiClient](../../src/main/java/
 for MCP tools and managed tokens. Use the [Meta collection](https://www.postman.com/meta/threads/collection/dht3nzz/threads-api)
 to cross-check upstream changes before changing fixtures or fields.
 
-## Search and mentions in v0.7.0
+## Search and mentions
 
 The [v0.7.0 contract](search-and-mentions.md) extends PostTools. Search uses
 `GET /keyword_search` with a separately encoded `q`, `search_mode` and `search_type`.
@@ -37,7 +37,7 @@ validated numeric IDs and encoded query values. Tools never take a URL or token.
 | `threads_get_profile` | GET `/me` | ID, username, name, biography and profile picture fields |
 | `threads_get_threads` | GET `/me/threads` | Post fields and pagination |
 | `threads_get_thread` | GET `/{threadId}` | Request post fields plus `username` in one call. Verify the returned ID. Missing, blank or non-string usernames map to `null` |
-| `threads_get_insights` | GET `/me/threads_insights` or `/{threadId}/insights` | Map the metrics array to `metric`. Date bounds only for ACCOUNT |
+| `threads_get_insights` | GET `/me/threads_insights` or `/{threadId}/insights` | Map the metrics array to `metric`. Date bounds only for ACCOUNT without `followers_count` or `follower_demographics`. Send `breakdown` only for a standalone demographics request. Only POST supports `shares`. See [analytics mapping](advanced-analytics.md) |
 | `threads_get_replies` | GET `/{threadId}/replies` | Direct replies and pagination |
 | `threads_get_conversation` | GET `/{threadId}/conversation` | Flattened discussion and pagination |
 | `threads_create_thread` | POST `/me/threads` | Form with `media_type=TEXT` and `text` |

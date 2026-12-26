@@ -1,5 +1,6 @@
 package ru.letenkov.threadsmcp.client;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import ru.letenkov.threadsmcp.token.ImageJournal;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -398,22 +399,42 @@ public final class ThreadsApiClient {
     }
 
     public record Insights(String target, String threadId, Long since, Long until, List<Insight> items) {}
-    public record Insight(String metric, String period, List<Value> values, Long totalValue) {}
+    public record Insight(String metric, String period, List<Value> values, Long totalValue,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) List<LinkTotalValue> linkTotalValues,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) List<Breakdown> breakdowns) {}
+    public record Breakdown(List<String> dimensionKeys, List<DimensionResult> results) {}
+    public record DimensionResult(List<String> dimensionValues, Long value) {}
+    public record LinkTotalValue(String linkUrl, Long value) {}
     public record Value(Long value, String endTime) {}
 
     private static final long FIRST_INSIGHT = 1712991600L;
+    private static final String DEMOGRAPHICS = "follower_demographics";
+    private static final Set<String> BREAKDOWNS = Set.of("country", "city", "age", "gender");
     private static final Set<String> ACCOUNT = Set.of("views", "likes", "replies", "reposts", "quotes",
-            "clicks", "followers_count");
-    private static final Set<String> POST = Set.of("views", "likes", "replies", "reposts", "quotes");
+            "clicks", "followers_count", DEMOGRAPHICS);
+    private static final Set<String> POST = Set.of("views", "likes", "replies", "reposts", "quotes", "shares");
 
     public Insights insights(String target, String threadId, List<String> metrics, Long since, Long until) {
+        return insights(target, threadId, metrics, since, until, null);
+    }
+
+    public Insights insights(String target, String threadId, List<String> metrics, Long since, Long until,
+                             String breakdown) {
         boolean account = "ACCOUNT".equals(target);
         Set<String> allowed = account ? ACCOUNT : POST;
         if ((!account && !"POST".equals(target)) || (account && threadId != null)
                 || (!account && (since != null || until != null))
                 || metrics == null || metrics.isEmpty() || metrics.size() > allowed.size()
                 || metrics.stream().anyMatch(m -> m == null || !allowed.contains(m))
+                || (since != null && metrics.contains("followers_count"))
                 || metrics.stream().distinct().count() != metrics.size()) throw new Failure(INVALID_ARGUMENT);
+
+        if (metrics.contains(DEMOGRAPHICS)) {
+            if (metrics.size() != 1 || since != null || until != null
+                    || breakdown == null || !BREAKDOWNS.contains(breakdown)) throw new Failure(INVALID_ARGUMENT);
+        } else if (breakdown != null) {
+            throw new Failure(INVALID_ARGUMENT);
+        }
 
         long now = Instant.now().getEpochSecond();
         if ((since == null) != (until == null) || (since != null && (since < FIRST_INSIGHT || since >= now))
@@ -422,6 +443,7 @@ public final class ThreadsApiClient {
 
         var uri = account ? path("me", "threads_insights") : path(validatedId(threadId), "insights");
         uri.queryParam("metric", String.join(",", metrics));
+        if (breakdown != null) uri.queryParam("breakdown", breakdown);
         if (since != null) uri.queryParam("since", since);
         if (until != null) uri.queryParam("until", until);
         var items = new ArrayList<Insight>();
@@ -430,16 +452,45 @@ public final class ThreadsApiClient {
             String name = required(row, "name");
             if (!metrics.contains(name)) continue;
             if (!seen.add(name)) throw new Failure(UPSTREAM_ERROR);
-            items.add(insight(name, row));
+            items.add(insight(name, row, breakdown));
         }
         return new Insights(target, threadId, since, until, List.copyOf(items));
     }
 
-    private static Insight insight(String name, JsonNode node) {
+    private static Insight insight(String name, JsonNode node, String breakdown) {
         var series = node.path("values");
         List<Value> values = series.isArray() ? series.valueStream()
                 .map(v -> new Value(count(v), field(v, "end_time"))).toList() : null;
-        return new Insight(name, field(node, "period"), values, count(node.path("total_value")));
+        var total = node.path("total_value");
+        return new Insight(name, field(node, "period"), values, count(total),
+                "clicks".equals(name) ? linkTotals(node.path("link_total_values")) : null,
+                DEMOGRAPHICS.equals(name) ? breakdowns(total, breakdown) : null);
+    }
+
+    private static List<Breakdown> breakdowns(JsonNode total, String requested) {
+        if (total.isMissingNode() || total.isNull()) return null;
+        if (!total.isObject()) throw new Failure(UPSTREAM_ERROR);
+        var groups = total.path("breakdowns");
+        if (groups.isMissingNode() || groups.isNull()) return null;
+        if (!groups.isArray()) throw new Failure(UPSTREAM_ERROR);
+        return groups.valueStream().map(group -> {
+            String key = dimension(group.path("dimension_keys"));
+            var results = group.path("results");
+            if (!key.equals(requested) || !results.isArray()) throw new Failure(UPSTREAM_ERROR);
+            return new Breakdown(List.of(key), results.valueStream().map(row ->
+                    new DimensionResult(List.of(dimension(row.path("dimension_values"))), count(row))).toList());
+        }).toList();
+    }
+
+    private static String dimension(JsonNode array) {
+        if (!array.isArray() || array.size() != 1 || !array.get(0).isString()) throw new Failure(UPSTREAM_ERROR);
+        return array.get(0).asString();
+    }
+
+    private static List<LinkTotalValue> linkTotals(JsonNode links) {
+        if (links.isMissingNode() || links.isNull()) return null;
+        if (!links.isArray()) throw new Failure(UPSTREAM_ERROR);
+        return links.valueStream().map(row -> new LinkTotalValue(required(row, "link_url"), count(row))).toList();
     }
 
     private static Long count(JsonNode node) {

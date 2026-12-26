@@ -1,0 +1,56 @@
+[
+  {
+    "name": "country",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "country"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["country"], "results": [{"dimension_values": ["XX"], "value": 5}]}]}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null, "breakdowns": [{"dimensionKeys": ["country"], "results": [{"dimensionValues": ["XX"], "value": 5}]}]}]
+  },
+  {
+    "name": "city",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "city"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["city"], "results": [{"dimension_values": ["Example City"], "value": 0}]}]}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null, "breakdowns": [{"dimensionKeys": ["city"], "results": [{"dimensionValues": ["Example City"], "value": 0}]}]}]
+  },
+  {
+    "name": "age",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "age"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["age"], "results": [{"dimension_values": ["25-34"], "value": 3}]}]}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null, "breakdowns": [{"dimensionKeys": ["age"], "results": [{"dimensionValues": ["25-34"], "value": 3}]}]}]
+  },
+  {
+    "name": "gender",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "gender"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["gender"], "results": [{"dimension_values": ["example"], "value": 2}]}]}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null, "breakdowns": [{"dimensionKeys": ["gender"], "results": [{"dimensionValues": ["example"], "value": 2}]}]}]
+  },
+  {
+    "name": "empty-groups",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "city"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": []}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null, "breakdowns": []}]
+  },
+  {
+    "name": "missing-groups",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "city"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {}}]},
+    "items": [{"metric": "follower_demographics", "period": "day", "values": null, "totalValue": null}]
+  },
+  {
+    "name": "wrong-dimension",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "age"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["country"], "results": [{"dimension_values": ["XX"], "value": 2}]}]}}]},
+    "error": "UPSTREAM_ERROR"
+  },
+  {
+    "name": "wrong-type",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "country"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["country"], "results": [{"dimension_values": ["XX"], "value": false}]}]}}]},
+    "error": "UPSTREAM_ERROR"
+  },
+  {
+    "name": "missing-dimension",
+    "arguments": {"target": "ACCOUNT", "metrics": ["follower_demographics"], "breakdown": "city"},
+    "upstream": {"data": [{"name": "follower_demographics", "period": "day", "total_value": {"breakdowns": [{"dimension_keys": ["city"], "results": [{"dimension_values": [], "value": 1}]}]}}]},
+    "error": "UPSTREAM_ERROR"
+  }
+]
