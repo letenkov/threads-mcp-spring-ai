@@ -1,12 +1,12 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.6.1
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.6.2
 
 Images · [Image connection checks and recovery](images.md). Never repeat a post or deletion after an incomplete result.
 
 ## Desktop publishing
 
-These codes apply to the [v0.6.1 ZIP](publishing.md). Check the plugin
+These codes apply to the [v0.6.2 ZIP](publishing.md). Check the plugin
 source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
 
 | Result | What to do |
@@ -19,7 +19,7 @@ source first. If you see a duplicate name during import, [update the existing pl
 | `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
 | `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
 
-For a confirmed uncertain operation, run the matching v0.6.1 JAR in a local
+For a confirmed uncertain operation, run the matching v0.6.2 JAR in a local
 terminal with `java -jar threads-mcp-spring-ai.jar --reconcile-publication OPERATION_ID`.
 Use the returned `operationId`, not the form number. Enter `FOUND <postId>`
 with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
@@ -29,7 +29,7 @@ updates the journal locally. A wrong decision can allow a duplicate.
 For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
 Keep tokens and raw responses private.
 
-## Local plugin for v0.6.1
+## Local plugin for v0.6.2
 
 | Symptom | Check |
 |---|---|
@@ -73,7 +73,7 @@ For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) inc
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
-## Managed tokens in v0.6.1
+## Managed tokens in v0.6.2
 
 | Symptom | Action |
 |---|---|

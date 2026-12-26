@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.6.1
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.6.2
 
 Images · [Configure images.properties and select a mode](images.md)
 
@@ -30,7 +30,7 @@ Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.6.1 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.6.1.zip).
+This optional macOS/Linux setup needs the [v0.6.2 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.6.2.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -56,7 +56,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.6.1 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.6.2 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 

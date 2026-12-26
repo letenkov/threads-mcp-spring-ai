@@ -4,9 +4,9 @@
 
 [Documentation](../README.md) · [Русский](../ru/publishing.md)
 
-## Desktop plugin · v0.6.1
+## Desktop plugin · v0.6.2
 
-The v0.6.1 ZIP starts with six read tools by default. Begin with
+The v0.6.2 ZIP starts with six read tools by default. Begin with
 [private file setup](plugin-installation.md#desktop-publishing-permissions).
 Use a trusted local client that supports MCP forms. HTTP remains read-only.
 
