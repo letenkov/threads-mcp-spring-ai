@@ -31,6 +31,15 @@ public final class ToolCatalog {
             flag(tool, "/annotations/idempotentHint", read);
             flag(tool, "/annotations/openWorldHint", !PING.equals(name));
             flag(tool, "/inputSchema/additionalProperties", false);
+            if ("threads_get_insights".equals(name)) {
+                var fields = tool.at("/inputSchema/properties");
+                assertEquals(Set.of("target", "threadId", "metrics", "since", "until", "breakdown"),
+                        fields.propertyNames());
+                assertEquals(Set.of("target", "metrics"), tool.at("/inputSchema/required").valueStream()
+                        .map(JsonNode::asString).collect(java.util.stream.Collectors.toSet()));
+                assertEquals("string", fields.at("/breakdown/type").asString());
+                assertEquals("string", fields.at("/metrics/items/type").asString());
+            }
             assertTrue(tool.path("title").asString().strip().contains(" "), name);
             assertEquals(tool.path("title"), tool.at("/annotations/title"), name);
         }

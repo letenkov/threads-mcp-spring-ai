@@ -14,6 +14,10 @@
 
 - Reject date ranges for `followers_count` before contacting Threads, including requests that mix follower counts with other metrics.
 
+### Changed
+
+- The HTTP and STDIO tests now compare text and structured insights. Desktop package checks cover the analytics schema and invalid requests without a Meta account.
+
 ## 0.7.0 — 2026-12-26
 
 ### Added

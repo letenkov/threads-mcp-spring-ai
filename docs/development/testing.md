@@ -424,10 +424,24 @@ and compare the selected account and post with Threads. Never publish Threads po
 A manual write requires separate approval for the exact text and target. Record
 what was actually verified and any untested platforms without exposing user data.
 
+## Analytics across clients
+
+The [analytics contract](advanced-analytics.md) uses the same eight read tools
+in STDIO and authenticated HTTP. Both tests compare the text JSON with
+`structuredContent`, including daily views, zero clicks, demographic groups
+and separate share and repost counts. Run the transport checks with
+`./mvnw -B --no-transfer-progress -Dtest=StdioTest#protocol,HttpTransportTest test`.
+HTTP uses a loopback server and fixture credentials.
+
+The standard Desktop ZIP check below verifies the optional `breakdown`
+argument and local rejection of three invalid requests. It does not confirm
+the installed Desktop version, a live account or access to demographics.
+For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-checks).
+
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.7.0.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0-SNAPSHOT.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -479,7 +493,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.7.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0-SNAPSHOT.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 

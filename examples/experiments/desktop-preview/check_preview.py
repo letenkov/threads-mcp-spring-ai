@@ -14,7 +14,7 @@ from package_plugins import payload, validate
 from smoke_stdio import check_catalog
 
 
-def check(directory, server, flags, writes, version):
+def check(directory, server, flags, writes, version, standard):
     store = directory / '.threads-mcp'
     (store / 'config.properties').write_text('threads.user-id=42\n' + flags)
     args = [arg.replace('${PLUGIN_ROOT}', str(directory)) for arg in server['args']]
@@ -38,6 +38,21 @@ def check(directory, server, flags, writes, version):
             send(method='notifications/initialized')
             send(id=2, method='tools/list', params={})
             tools = check_catalog(result(2), writes)
+            if standard:
+                insights = next(t for t in tools if t['name'] == 'threads_get_insights')
+                schema = insights['inputSchema']
+                assert set(schema['required']) == {'target', 'metrics'}
+                assert schema['properties']['breakdown']['type'] == 'string'
+                assert 'follower_demographics' in schema['properties']['metrics']['description']
+                # Invalid combinations must stop locally before any profile or insights request.
+                for number, arguments in enumerate((
+                        dict(target='ACCOUNT', metrics=['follower_demographics']),
+                        dict(target='ACCOUNT', metrics=['followers_count'], since=1726358400, until=1726444800),
+                        dict(target='ACCOUNT', metrics=['shares'])), 10):
+                    send(id=number, method='tools/call', params=dict(name=insights['name'], arguments=arguments))
+                    response = result(number)
+                    assert response['isError'] and response['structuredContent']['code'] == 'INVALID_ARGUMENT'
+                    assert json.loads(response['content'][0]['text']) == response['structuredContent']
             for number, name in enumerate(writes, 3):
                 args = {'text': 'offline'}
                 if name == 'threads_reply_to_thread':
@@ -264,10 +279,10 @@ def main():
         (store / 'token.json').write_text(json.dumps(state))
         for lock in ('token.json.lock', 'token.json.maintenance.lock'):
             (store / lock).touch()
-        check(root, server, '', [], version)
+        check(root, server, '', [], version, options.standard)
         post = 'threads.publish-enabled=true\n'
-        check(root, server, post, ['threads_create_thread'], version)
-        check(root, server, post + 'threads.reply-enabled=true\n', ['threads_create_thread', 'threads_reply_to_thread'], version)
+        check(root, server, post, ['threads_create_thread'], version, options.standard)
+        check(root, server, post + 'threads.reply-enabled=true\n', ['threads_create_thread', 'threads_reply_to_thread'], version, options.standard)
 
         if options.images:
             both = post + 'threads.reply-enabled=true\n'

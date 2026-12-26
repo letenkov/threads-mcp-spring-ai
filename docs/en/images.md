@@ -4,7 +4,7 @@
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.7.0.zip`
+Local build — `target/desktop-import/threads-mcp-0.8.0-SNAPSHOT.zip`
 
 ## Enable the preview
 
