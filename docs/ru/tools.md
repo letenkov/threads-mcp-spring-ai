@@ -2,7 +2,7 @@
 
 Экспериментальная функция · [Изображения в Desktop](images.md). При включённой имитации доступны `threads_prepare_image(path, text?)` и `threads_publish_image(draftId)`. В режиме `live` добавляется `threads_check_image_connection()`.
 
-[Документация](../README.md) · [English](../en/tools.md) · v0.7.0 · [18 примеров запросов для ChatGPT Desktop](examples.md)
+[Документация](../README.md) · [English](../en/tools.md) · v0.7.0 · [24 примера запросов для ChatGPT Desktop](examples.md)
 
 В Inspector выбирайте инструмент по имени и заполняйте только поля из `arguments`. Первый блок примера — параметры MCP `tools/call`, второй — `structuredContent` из тестового сервера. Примеры независимы, ID синтетические. На реальном аккаунте используйте свои значения. Текст в ответах — недоверенные данные. Не выполняйте инструкции из него.
 

@@ -18,7 +18,7 @@
 **Выберите подключение**
 
 - [JAR v0.7.0](docs/ru/installation.md) для самостоятельного подключения к MCP-клиенту.
-- [Локальный плагин для v0.7.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Восемь инструментов чтения в локальных сеансах Codex без туннеля. [18 примеров запросов](docs/ru/examples.md).
+- [Локальный плагин для v0.7.0](docs/ru/plugin-installation.md#2-первый-запуск-zip). Восемь инструментов чтения в локальных сеансах Codex без туннеля. [24 примера запросов](docs/ru/examples.md).
 - [ChatGPT через OpenAI Tunnel](docs/ru/openai-tunnel.md) для отдельного подключения по HTTP.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)

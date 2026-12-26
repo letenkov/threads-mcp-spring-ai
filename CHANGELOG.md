@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Six example prompts in English and Russian for keyword and topic tag search, browsing more results, and following up on mentions.
+
 ## 0.7.0 — 2026-12-26
 
 ### Added
