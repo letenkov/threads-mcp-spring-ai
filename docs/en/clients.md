@@ -1,6 +1,6 @@
 # Connect a local MCP client
 
-[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.7.0
 
 Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the following setups. The client starts a child process. Do not start a separate copy of the server.
 
@@ -16,9 +16,9 @@ codex mcp list
 codex mcp get threads
 ```
 
-3. In a new session ask to list tools for **threads** without calling them. Expect six read tools. With authorized access, ask for your profile only, verify the username, then request five posts.
+3. In a new session ask to list tools for **threads** without calling them. Expect eight read tools. With authorized access, ask for your profile only, verify the username, then request five posts.
 
-The CLI parsed both [Codex configurations](https://learn.chatgpt.com/docs/extend/mcp?surface=cli). Registration alone does not establish a successful tool call. These standalone JAR checks did not cover interactive publishing approval. See [Desktop plugin checks](../development/v0.6.2-review.md).
+The CLI parsed both [Codex configurations](https://learn.chatgpt.com/docs/extend/mcp?surface=cli). Registration alone does not establish a successful tool call. These standalone JAR checks did not cover interactive publishing approval. See [Desktop plugin checks](../development/v0.7.0-review.md).
 
 ### Requests to try after setup
 
@@ -52,4 +52,4 @@ Use double backslashes for Windows paths in JSON. If the client cannot find Java
 
 ## Compatibility
 
-The commands from all three examples produced six tools in isolated STDIO checks. Individual desktop apps such as Cursor, VS Code and Claude Desktop have not been verified. Their configuration formats may differ. For ChatGPT, see [OpenAI Tunnel](openai-tunnel.md).
+Earlier isolated STDIO checks covered the three example commands. Individual desktop apps such as Cursor, VS Code and Claude Desktop have not been verified. Their configuration formats may differ. For ChatGPT, see [OpenAI Tunnel](openai-tunnel.md).

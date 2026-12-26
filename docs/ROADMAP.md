@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.6.2](releases/v0.6.2.md)**
+**Current release · Текущая версия — [v0.7.0](releases/v0.7.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.7.0](releases/v0.7.0.md) · Search & Mentions
+
+Search public posts by keyword or topic tag and list mentions of the connected profile. Results depend on the app's access.
+
+Поиск публичных постов по словам или тегу темы и просмотр упоминаний подключённого профиля. Выдача зависит от прав приложения.
+
+[Implementation plan · План](development/v0.7.0-plan.md) · [Verification report · Отчёт о проверках](development/v0.7.0-review.md)
 
 ### [v0.6.2](releases/v0.6.2.md) · Documentation Website
 
@@ -101,13 +109,12 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-Next up is [Search & Mentions](development/v0.7.0-plan.md). Later version numbers are provisional.
+Later version numbers are provisional.
 
-Следующий этап — [поиск и упоминания](development/v0.7.0-plan.md). Номера последующих версий предварительные.
+Номера последующих версий предварительные.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.7.0 | **Search & Mentions.** Search public posts by keyword or topic tag and list mentions of the connected account. Check permissions, paging, empty results and denied access. | **Поиск и упоминания.** Находить публичные посты по ключевым словам или тегу темы и получать упоминания подключённого аккаунта. Проверить права, переход между страницами, пустую выдачу и отказ в доступе. |
 | v0.8.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
 | v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |

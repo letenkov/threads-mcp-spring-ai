@@ -6,7 +6,7 @@ This page describes the requests made by [ThreadsApiClient](../../src/main/java/
 for MCP tools and managed tokens. Use the [Meta collection](https://www.postman.com/meta/threads/collection/dht3nzz/threads-api)
 to cross-check upstream changes before changing fixtures or fields.
 
-## Search and mentions in the development build
+## Search and mentions in v0.7.0
 
 The [v0.7.0 contract](search-and-mentions.md) extends PostTools. Search uses
 `GET /keyword_search` with a separately encoded `q`, `search_mode` and `search_type`.

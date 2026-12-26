@@ -1,6 +1,6 @@
 # First call without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/getting-started.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/getting-started.md) · v0.7.0
 
 [Installation](installation.md)
 
@@ -24,7 +24,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
   --threads.write-enabled=false --method tools/list
 ```
 
-Look for six tools, including `threads_get_profile`. Compare the names with the
+Look for eight tools, including `threads_get_profile`. Compare the names with the
 [tool list](../../README.md#what-can-i-do). Startup logs on stderr are expected.
 
 ## 3. Check a profile call

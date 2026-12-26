@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.6.2 · Release notes · Описание релиза](releases/v0.6.2.md) ·
+[v0.7.0 · Release notes · Описание релиза](releases/v0.7.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.6.2-review.md)
+[Verification report · Отчёт о проверках](development/v0.7.0-review.md)
 
 ## Start here · Начало работы
 
@@ -41,7 +41,7 @@
 
 ## Development · Разработка
 
-- [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md)
+- [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md) · [Проверки v0.7.0](development/v0.7.0-review.md)
 - [План v0.6.2](development/v0.6.2-plan.md) · [Проверки v0.6.2](development/v0.6.2-review.md)
 - [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md) · [Проверки v0.6.1](development/v0.6.1-review.md)
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
@@ -66,6 +66,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.7.0 | [Search & Mentions](releases/v0.7.0.md) | [Verification report](development/v0.7.0-review.md) |
 | v0.6.2 | [Documentation Website](releases/v0.6.2.md) | [Verification report](development/v0.6.2-review.md) |
 | v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |
 | v0.6.0 | [Desktop Image Publishing](releases/v0.6.0.md) | [Verification report](development/v0.6.0-review.md) |

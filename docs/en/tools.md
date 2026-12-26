@@ -2,7 +2,7 @@
 
 Experimental · [Desktop images](images.md). Simulation enables `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. Live mode adds `threads_check_image_connection()`.
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.6.2 · [18 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.7.0 · [18 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
@@ -100,7 +100,7 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 
 > What are people saying about Spring AI on Threads? Show five recent posts with links.
 
-**Source build v0.7.0-SNAPSHOT only** · [Permissions](meta-setup.md) · `threads_keyword_search`
+[Permissions](meta-setup.md) · `threads_keyword_search`
 
 During testing, keyword and topic tag searches returned only posts by the connected profile. If you see only your own posts, check the app’s access level for `threads_keyword_search`. The cause remains unconfirmed.
 
@@ -120,7 +120,7 @@ under a topic tag.
 
 > Who mentioned me in the last week? Include links to the posts.
 
-**Source build v0.7.0-SNAPSHOT only** · [Permissions](meta-setup.md) · `threads_manage_mentions`
+[Permissions](meta-setup.md) · `threads_manage_mentions`
 
 An empty list means the API returned no mentions for this request. The profile may still have mentions elsewhere on Threads.
 
@@ -309,7 +309,7 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
 ## Write access by client
 
 The examples below show standalone JAR responses. The v0.4.0 ZIP and HTTP
-offer reads only. The v0.6.2 ZIP requires a separate [Desktop confirmation](publishing.md)
+offer reads only. The v0.7.0 ZIP requires a separate [Desktop confirmation](publishing.md)
 for each post or reply. It returns an operation ID and may also return a permalink.
 Desktop replies additionally require `threads_read_replies`.
 
@@ -379,8 +379,8 @@ or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
 To check the active mode without calling a tool, inspect `tools/list`.
-The default catalog has six reads in v0.6.2 and eight in 0.7.0-SNAPSHOT.
-With images enabled, ten tools in v0.6.2 or twelve in the snapshot can
+The default catalog has eight read tools.
+With images enabled, twelve tools can
 mean simulation with replies or live mode without replies. Look for
 `threads_check_image_connection`, which is available only in live mode.
 Before submitting an [image](images.md), verify the preview's `mode`, path,

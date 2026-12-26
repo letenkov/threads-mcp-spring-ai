@@ -1,6 +1,6 @@
 # Use MCP Inspector without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.7.0
 
 Use [Inspector](https://github.com/modelcontextprotocol/inspector) to start the local Java server and call a tool yourself. Use a trusted machine with Java 21, Node.js and npx. Commands below use a macOS/Linux shell. The CLI was tested on macOS. Browser steps are guidance and have not been independently verified.
 
@@ -15,7 +15,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 java -jar "$PWD/threads-mcp-spring
 ```
 
 1. Open the local link printed by Inspector. Keep the link and session token private. Do not expose the proxy to the network.
-2. Select **STDIO** and check the command and arguments. Click **Connect → Tools → List Tools**. Expect the [six read tools](tools.md).
+2. Select **STDIO** and check the command and arguments. Click **Connect → Tools → List Tools**. Expect the [eight read tools](tools.md).
 3. Select `threads_get_profile`, leave arguments empty and click **Run Tool**. Expect `NOT_AUTHORIZED`. This launch always disables credentials.
 4. Disconnect, then press Ctrl+C in the terminal. The browser belongs to Inspector. STDIO opens no HTTP port.
 

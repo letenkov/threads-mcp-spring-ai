@@ -4,9 +4,9 @@
 
 [Documentation](../README.md) · [Русский](../ru/publishing.md)
 
-## Desktop plugin · v0.6.2
+## Desktop plugin · v0.7.0
 
-The v0.6.2 ZIP starts with six read tools by default. Begin with
+The v0.7.0 ZIP starts with eight read tools by default. Begin with
 [private file setup](plugin-installation.md#desktop-publishing-permissions).
 Use a trusted local client that supports MCP forms. HTTP remains read-only.
 
@@ -16,7 +16,7 @@ Use a trusted local client that supports MCP forms. HTTP remains read-only.
 | Reply | Also set `threads.reply-enabled=true` | Post permissions plus `threads_read_replies` and `threads_manage_replies` |
 
 Keep the user ID in the file. Restart all local sessions after edits. Expect
-seven tools for posts or eight for posts and replies. Tool visibility alone
+nine tools for posts or ten for posts and replies. Tool visibility alone
 does not confirm [token permissions](meta-setup.md).
 
 ### Review before sending
