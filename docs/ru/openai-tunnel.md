@@ -1,12 +1,12 @@
 # Проверка Threads в ChatGPT через OpenAI Tunnel
 
-[Документация](../README.md) · [English](../en/openai-tunnel.md) · v0.6.2
+[Документация](../README.md) · [English](../en/openai-tunnel.md) · v0.7.0
 
 [Streamable HTTP](streamable-http.md)
 
 Для одного владельца и короткой проверки сборки из исходников. ChatGPT обращается
 через туннель к локальному `/mcp`. Публичный домен не нужен. Доступны только
-[шесть инструментов чтения](tools.md). В JAR v0.1.0 этого транспорта нет.
+[восемь инструментов чтения](tools.md). В JAR v0.1.0 этого транспорта нет.
 
 > **Доступ к аккаунту.** [Пример](../../examples/openai-tunnel.mjs) выдаёт временный JWT.
 > Клиент туннеля добавляет его к каждому запросу. Любой, кто может вызвать инструменты
@@ -28,7 +28,7 @@ tunnel-client --version
 node examples/openai-tunnel.mjs --check
 ```
 
-Ожидайте `PASS local /mcp, 6 reads` и `NOT_AUTHORIZED`. Локальный прокси проверяет
+Ожидайте `PASS local /mcp, 8 reads` (v0.7.0) и `NOT_AUTHORIZED`. Локальный прокси проверяет
 список инструментов и вызов профиля без токена Meta. Подключение к ChatGPT пока не требуется.
 
 ## 2. Подготовьте отдельный туннель

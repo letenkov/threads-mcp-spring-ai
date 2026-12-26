@@ -1,10 +1,10 @@
 # Desktop images
 
-[Русский](../ru/images.md) · [v0.6.2 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
+[Русский](../ru/images.md) · [v0.7.0 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-`target/desktop-import/threads-mcp-0.6.2.zip`
+Local build — `target/desktop-import/threads-mcp-0.7.0.zip`
 
 ## Enable the preview
 
@@ -19,7 +19,15 @@ facebook.page-id=73
 facebook.page-access-token=synthetic-page-credential-123
 ```
 
-4. Restart the server. Desktop lists 6 tools by default, 7 with posts and 8 with posts and replies. Simulation exposes 9 tools without replies and 10 with replies. Live mode adds a connection check for totals of 10 or 11. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
+4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
+
+| Desktop configuration | v0.7.0 |
+|---|---:|
+| Read only | 8 |
+| Text posts | 9 |
+| Text posts and replies | 10 |
+| Image simulation, without / with replies | 11 / 12 |
+| Live images including the connection check, without / with replies | 12 / 13 |
 
 ## Try the simulation
 

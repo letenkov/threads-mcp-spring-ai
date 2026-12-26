@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.6.2 · Release notes · Описание релиза](releases/v0.6.2.md) ·
+[v0.7.0 · Release notes · Описание релиза](releases/v0.7.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.6.2-review.md)
+[Verification report · Отчёт о проверках](development/v0.7.0-review.md)
 
 ## Start here · Начало работы
 
@@ -41,6 +41,7 @@
 
 ## Development · Разработка
 
+- [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md) · [Проверки v0.7.0](development/v0.7.0-review.md)
 - [План v0.6.2](development/v0.6.2-plan.md) · [Проверки v0.6.2](development/v0.6.2-review.md)
 - [План v0.6.1](development/v0.6.1-plan.md) · [Security & Compliance](development/security-compliance.md) · [Проверки v0.6.1](development/v0.6.1-review.md)
 - [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md) · [MIT License](../LICENSE)
@@ -52,7 +53,7 @@
 - [Ввод секретов в ChatGPT Desktop · проверка настроек локального плагина](research/chatgpt-desktop-plugin-credentials.md)
 - [План и журнал v0.4.0](development/v0.4.0-plan.md)
 - [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и приёмка P5](development/v0.5.0-plan.md) · [Проверки v0.5.0](development/v0.5.0-review.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
-- [Изображения v0.6.0 и видео v0.7.0 · исследования Desktop](research/chatgpt-desktop-media-publishing.md) · [Вложения из чата](research/chatgpt-desktop-file-inputs.md)
+- [Изображения v0.6.0 и эксперименты с видео · исследования Desktop](research/chatgpt-desktop-media-publishing.md) · [Вложения из чата](research/chatgpt-desktop-file-inputs.md)
 - [Выбор изображения вне фиксированной папки](research/chatgpt-desktop-file-selection.md) · [Доступ к локальному изображению · проект ADR 005](development/adr/005-desktop-media-access.md)
 - [Публикация изображений · проект ADR 006](development/adr/006-desktop-image-publishing.md) · [План v0.6.0 и критерии приёмки](development/v0.6.0-plan.md) · [Проверки v0.6.0](development/v0.6.0-review.md)
 - [Local image preview](en/images.md) · [Локальный предпросмотр](ru/images.md) · [Отчёт и ручная проверка](development/image-simulation-review.md)
@@ -65,6 +66,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.7.0 | [Search & Mentions](releases/v0.7.0.md) | [Verification report](development/v0.7.0-review.md) |
 | v0.6.2 | [Documentation Website](releases/v0.6.2.md) | [Verification report](development/v0.6.2-review.md) |
 | v0.6.1 | [Security & Compliance](releases/v0.6.1.md) | [Verification report](development/v0.6.1-review.md) |
 | v0.6.0 | [Desktop Image Publishing](releases/v0.6.0.md) | [Verification report](development/v0.6.0-review.md) |

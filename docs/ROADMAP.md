@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.6.2](releases/v0.6.2.md)**
+**Current release · Текущая версия — [v0.7.0](releases/v0.7.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.7.0](releases/v0.7.0.md) · Search & Mentions
+
+Search public posts by keyword or topic tag and list mentions of the connected profile. Results depend on the app's access.
+
+Поиск публичных постов по словам или тегу темы и просмотр упоминаний подключённого профиля. Выдача зависит от прав приложения.
+
+[Implementation plan · План](development/v0.7.0-plan.md) · [Verification report · Отчёт о проверках](development/v0.7.0-review.md)
 
 ### [v0.6.2](releases/v0.6.2.md) · Documentation Website
 
@@ -101,34 +109,25 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-[Media research · Исследование публикации медиа](research/chatgpt-desktop-media-publishing.md) ·
-[Local file access · Проект ADR 005](development/adr/005-desktop-media-access.md) ·
-[Image publishing · Проект ADR 006](development/adr/006-desktop-image-publishing.md) ·
-[Implementation plan · План v0.6.0](development/v0.6.0-plan.md)
+Later version numbers are provisional.
 
-Video delivery is the next research priority. Object storage remains reserved for Enterprise and Cloud.
-Version numbers after v0.7.0 are provisional.
-
-Следующий этап — исследование передачи видео. Объектные хранилища оставляем для Enterprise и Cloud.
-Номера версий после v0.7.0 предварительные.
+Номера последующих версий предварительные.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.7.0 | **Video.** Find a way to deliver a compatible MP4 without S3 or a tunnel. Verify processing, confirmed publication and playback. Both Facebook draft tests returned `ERROR` with reason `UNKNOWN`. | **Видео.** Найти способ передать совместимый MP4 без S3 и туннеля. Проверить обработку, публикацию с подтверждением и воспроизведение. Оба теста с черновиками Facebook завершились ошибкой `UNKNOWN`. |
-| v0.8.0 | **Search and mentions.** Check API availability and permissions. Verify pagination, empty results and denied access. | **Поиск и упоминания.** Уточнить доступность API и права. Проверить постраничную выдачу, пустые результаты и отказ в доступе. |
-| v0.9.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
-| v0.10.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
+| v0.8.0 | **More insights.** Confirm available metrics and time ranges with Meta. Test missing values separately from zeroes. | **Расширенная аналитика.** Уточнить доступные метрики и интервалы Meta. Проверить различие между отсутствующим значением и нулём. |
+| v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
 
-The standalone image experiment passed the immediate check after deletion.
-The delayed check and plugin integration are pending. Before release, verify
-that cancellation prevents upload, an uncertain result never triggers another
-post and a cleanup failure is reported separately from publication.
+## Deferred work · Отложенные задачи
 
-В отдельном эксперименте изображение осталось доступным сразу после удаления
-копии. Отложенная проверка и интеграция в плагин ещё впереди. До релиза проверим,
-что при отказе файл не отправляется, неизвестный исход не приводит к повторной
-публикации, а о сбое удаления копии пользователь узнаёт отдельно.
+**Video.** Both [Facebook draft experiments](research/chatgpt-desktop-media-publishing.md) ended with `ERROR` and reason `UNKNOWN`. Resume when a new delivery method or testable hypothesis is available. Object storage remains reserved for Enterprise and Cloud.
+
+**Видео.** Оба [эксперимента с черновиками Facebook](research/chatgpt-desktop-media-publishing.md) завершились ошибкой `UNKNOWN`. Вернёмся к видео при появлении нового способа передачи MP4 или проверяемой гипотезы. Объектные хранилища оставляем для Enterprise и Cloud.
+
+**Images.** The [v0.6.0 checks](development/v0.6.0-review.md) confirmed publication through the plugin and immediate availability after cleanup. The 24–48 hour check remains open.
+
+**Изображения.** В [v0.6.0](development/v0.6.0-review.md) проверили публикацию через плагин и доступность изображения сразу после удаления временной копии. Осталось проверить доступность через 24–48 часов.
 
 Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
 

@@ -67,15 +67,15 @@ class StdioTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {6, 7, 8})
+    @ValueSource(ints = {8, 9, 10})
     @EnabledOnOs({OS.MAC, OS.LINUX})
     @Timeout(75)
     void managedSession(int count, @TempDir Path temp) throws Exception {
         Path file = ManagedFixture.seed(temp);
         managedProcess(file, count, false, Map.of());
         var expected = new java.util.ArrayList<>(List.of("verify-old", "refresh", "verify-new"));
-        if (count == 8) expected.add("post");
-        if (count == 6) {
+        if (count == 10) expected.add("post");
+        if (count == 8) {
             managedProcess(file, count, true, Map.of());
             expected.add("verify-new");
         }
@@ -88,9 +88,9 @@ class StdioTest {
         try {
             initialize(child);
             assertCatalog(rpc("tools/list", Map.of()), switch (count) {
-                case 6 -> new String[0];
-                case 7 -> new String[]{"threads_bootstrap_ping"};
-                case 8 -> new String[]{"threads_create_thread", "threads_reply_to_thread"};
+                case 8 -> new String[0];
+                case 9 -> new String[]{"threads_bootstrap_ping"};
+                case 10 -> new String[]{"threads_create_thread", "threads_reply_to_thread"};
                 default -> throw new AssertionError(count);
             });
             if (!restart) {
@@ -99,7 +99,7 @@ class StdioTest {
             } else {
                 assertEquals("after", call("profile", Map.of(), false).path("username").asString());
             }
-            if (count == 8) {
+            if (count == 10) {
                 assertEquals("PUBLISH_OUTCOME_UNKNOWN",
                         invoke("threads_create_thread", Map.of("text", "test"), true).path("code").asString());
             }
@@ -112,7 +112,7 @@ class StdioTest {
     private static final Map<String, String> SHARED = Map.of("THREADS_TOKEN_SHARED_ENABLED", "true");
 
     @ParameterizedTest
-    @ValueSource(ints = {6, 7, 8, 0})
+    @ValueSource(ints = {8, 9, 10, 0})
     @EnabledOnOs({OS.MAC, OS.LINUX})
     @Timeout(75)
     void desktopCatalog(int count, @TempDir Path temp) throws Exception {
@@ -122,20 +122,20 @@ class StdioTest {
                 java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
                         java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
         String owner = "threads.user-id=42\n";
-        Files.writeString(config, owner + (count >= 7 ? "threads.publish-enabled=true\n" : "")
-                + (count == 8 || count == 0 ? "threads.reply-enabled=true\n" : ""));
+        Files.writeString(config, owner + (count >= 9 ? "threads.publish-enabled=true\n" : "")
+                + (count == 10 || count == 0 ? "threads.reply-enabled=true\n" : ""));
         try (var channel = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
              var writer = channel.lock()) {
             desktopSession(home, count, true);
-            if (count == 8) {
-                desktopSession(home, 8, false);
+            if (count == 10) {
+                desktopSession(home, 10, false);
                 assertEquals(owner, Files.readString(config));
-                desktopSession(home, 6, true);
+                desktopSession(home, 8, true);
             }
         }
         var events = dir.resolve("events");
         if (count == 0) assertFalse(Files.exists(events));
-        else assertEquals(java.util.Collections.nCopies(count == 8 ? 3 : 1, "verify-old"), Files.readAllLines(events));
+        else assertEquals(java.util.Collections.nCopies(count == 10 ? 3 : 1, "verify-old"), Files.readAllLines(events));
     }
 
     private void absentTool(String name, Map<String, String> arguments) throws Exception {
@@ -160,20 +160,23 @@ class StdioTest {
             String post = "threads_create_thread";
             String reply = "threads_reply_to_thread";
             assertCatalog(rpc("tools/list", Map.of()), switch (count) {
-                case 6 -> new String[0];
-                case 7 -> new String[]{post};
-                case 8 -> new String[]{post, reply};
+                case 8 -> new String[0];
+                case 9 -> new String[]{post};
+                case 10 -> new String[]{post, reply};
                 default -> throw new AssertionError(count);
             });
             assertEquals("before", call("profile", Map.of(), false).path("username").asString());
-            if (count < 7) absentTool(post, Map.of("text", "test"));
-            if (count < 8) absentTool(reply, Map.of("text", "test", "threadId", "73"));
+            var found = invoke("threads_search_posts", Map.of("query", "Java", "searchMode", "TAG", "searchType", "TOP"), false);
+            assertEquals("fixture_author", found.at("/items/0/username").asString());
+            assertTrue(call("mentions", Map.of(), false).get("items").isEmpty());
+            if (count < 9) absentTool(post, Map.of("text", "test"));
+            if (count < 10) absentTool(reply, Map.of("text", "test", "threadId", "73"));
             String code = forms ? "WRITE_DISABLED" : "FORM_UNAVAILABLE";
-            if (count >= 7) {
+            if (count >= 9) {
                 invalidSchema(post, Map.of("text", "test", "confirmed", true));
                 assertEquals(code, invoke(post, Map.of("text", "test"), true).path("code").asString());
             }
-            if (count == 8) {
+            if (count == 10) {
                 var args = Map.of("text", "test", "threadId", "73");
                 assertEquals(code, invoke(reply, args, true).path("code").asString());
                 if (!forms) {
@@ -193,11 +196,11 @@ class StdioTest {
     @Timeout(75)
     void sharedWriterRenewsAndRestarts(@TempDir Path temp) throws Exception {
         var file = ManagedFixture.seedShared(temp);
-        managedProcess(file, 6, false, SHARED);
+        managedProcess(file, 8, false, SHARED);
         var saved = JSON.readTree(Files.readAllBytes(file));
         assertEquals(2, saved.path("generation").asInt());
         assertEquals("READY", saved.path("phase").asString());
-        managedProcess(file, 6, true, SHARED);
+        managedProcess(file, 8, true, SHARED);
         assertEquals(List.of("verify-old", "refresh", "verify-new", "verify-new"),
                 Files.readAllLines(file.resolveSibling("events")));
     }
@@ -210,7 +213,7 @@ class StdioTest {
         var log = file.resolveSibling("reader.log");
         try (var channel = FileChannel.open(file.resolveSibling("token.json.lock"), StandardOpenOption.WRITE);
              var writer = channel.lock()) {
-            var child = ManagedFixture.startStdio(file, log, 42, true, 6, SHARED);
+            var child = ManagedFixture.startStdio(file, log, 42, true, 8, SHARED);
             try {
                 initialize(child);
                 assertCatalog(rpc("tools/list", Map.of()));
@@ -232,7 +235,7 @@ class StdioTest {
     void sharedStartupFailsClosed(String reason, @TempDir Path temp) throws Exception {
         var file = reason.equals("v1") ? ManagedFixture.seed(temp) : ManagedFixture.seedShared(temp);
         var original = Files.readAllBytes(file);
-        int count = reason.equals("ping") ? 7 : reason.equals("write") ? 8 : 6;
+        int count = reason.equals("ping") ? 9 : reason.equals("write") ? 10 : 8;
         var options = new HashMap<>(SHARED);
         if (reason.equals("policy")) options.put("THREADS_TOKEN_REFRESH_THRESHOLD_DAYS", "5");
         if (reason.equals("manual")) options.put("THREADS_ACCESS_TOKEN", "fixture-secret");
@@ -248,7 +251,7 @@ class StdioTest {
             assertNotEquals(0, child.exitValue());
             assertEquals(-1, child.getInputStream().read());
             var message = Files.readString(log);
-            assertTrue(message.contains(count != 6 || reason.equals("manual") || reason.equals("http")
+            assertTrue(message.contains(count != 8 || reason.equals("manual") || reason.equals("http")
                     ? "Shared tokens require read-only STDIO" : "Check existing v2 storage"));
             assertArrayEquals(original, Files.readAllBytes(file));
             assertFalse(Files.exists(file.resolveSibling("events")));
@@ -293,7 +296,7 @@ class StdioTest {
     void exclusiveV1Store(boolean refresh, @TempDir Path temp) throws Exception {
         var file = ManagedFixture.seed(temp);
         var log = file.resolveSibling("holder.log");
-        var holder = ManagedFixture.startStdio(file, log, 42, refresh, 6);
+        var holder = ManagedFixture.startStdio(file, log, 42, refresh, 8);
         String expected = refresh ? "after" : "before";
         try {
             initialize(holder);
@@ -311,7 +314,7 @@ class StdioTest {
         // Test account binding only after the lock is free.
         assertRejected(file, 43, refresh, "Check private token storage, format and account ID");
         var restartLog = file.resolveSibling("reopened.log");
-        var reopened = ManagedFixture.startStdio(file, restartLog, 42, refresh, 6);
+        var reopened = ManagedFixture.startStdio(file, restartLog, 42, refresh, 8);
         try {
             initialize(reopened);
             assertEquals(expected, call("profile", Map.of(), false).path("username").asString());
@@ -325,7 +328,7 @@ class StdioTest {
 
     private static void assertRejected(Path file, int owner, boolean refresh, String reason) throws Exception {
         var log = file.resolveSibling("rejected-" + owner + ".log");
-        var child = ManagedFixture.startStdio(file, log, owner, refresh, 6);
+        var child = ManagedFixture.startStdio(file, log, owner, refresh, 8);
         try {
             var input = child.outputWriter();
             input.write(JSON.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize", "params", INIT)));
@@ -368,6 +371,13 @@ class StdioTest {
                             .map(JsonNode::asString).collect(Collectors.toSet()));
                 }
             }
+            invalidSchema("threads_search_posts", Map.of());
+            invalidSchema("threads_search_posts", java.util.Collections.singletonMap("query", null));
+            invalidSchema("threads_search_posts", Map.of("query", "test", "access_token", "private-marker"));
+            invalidSchema("threads_get_mentions", Map.of("username", "private-marker"));
+            invalidSchema("threads_get_mentions", Map.of("until", "private-marker"));
+            assertEquals("INVALID_ARGUMENT", invoke("threads_search_posts", Map.of("query"," "), true).get("code").asString());
+            assertEquals("INVALID_ARGUMENT", call("mentions", Map.of("since",1), true).get("code").asString());
             // These must not consume any of the subsequent HTTP expectations.
             invalidSchema("threads_get_profile", Map.of("private-marker", "extra"));
             invalidSchema("threads_get_threads", Map.of("limit", 1.5));
@@ -381,6 +391,13 @@ class StdioTest {
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",0), true).get("code").asString());
             assertEquals("INVALID_ARGUMENT", call("threads", Map.of("limit",51), true).get("code").asString());
             assertEquals("fixture", call("profile",Map.of(),false).get("username").asString());
+            var search = invoke("threads_search_posts", Map.of("query", "Spring AI"), false);
+            assertEquals("post_author", search.at("/items/0/username").asString());
+            assertEquals("a+/=", search.path("nextCursor").asString());
+            // The SDK drops null map entries before validation. An optional null uses the default.
+            var interval = new java.util.HashMap<String, Object>(Map.of("since", 1, "until", 2));
+            interval.put("limit", null);
+            assertTrue(call("mentions", interval, false).get("items").isEmpty());
             var page = call("threads", Map.of(), false);
             assertEquals("a+/=", page.get("nextCursor").asString());
             assertFalse(page.at("/items/0").has("username"));

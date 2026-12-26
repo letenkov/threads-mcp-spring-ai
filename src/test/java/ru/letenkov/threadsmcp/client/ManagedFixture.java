@@ -62,7 +62,7 @@ public class ManagedFixture {
                 "--spring.config.location=classpath:/application.yml", "--threads.api.expected-user-id=" + owner,
                 "--threads.token.management-enabled=true", "--threads.token.auto-refresh-enabled=" + refresh,
                 "--threads.token.storage-type=file", "--threads.token.storage-path=" + file,
-                "--threads.bootstrap.smoke-enabled=" + (count == 7), "--threads.write-enabled=" + (count == 8));
+                "--threads.bootstrap.smoke-enabled=" + (count == 9), "--threads.write-enabled=" + (count == 10));
         builder.environment().clear();
         builder.environment().putAll(environment);
         var child = builder.redirectError(log.toFile()).start();
@@ -164,6 +164,14 @@ public class ManagedFixture {
                     firstRead.countDown();
                     body = "{\"id\":\"42\",\"username\":\"" + (old ? "before" : "after") + "\"}";
                 }
+            } else if (request.getMethod() == HttpMethod.GET && old && uri.getPath().equals("/v1.0/keyword_search")) {
+                body = """
+                        {"data":[{"id":"123","username":"fixture_author"}]}
+                        """;
+            } else if (request.getMethod() == HttpMethod.GET && old && uri.getPath().equals("/v1.0/me/mentions")) {
+                body = """
+                        {"data":[]}
+                        """;
             } else if (System.getenv("FIXTURE_DESKTOP_POST") != null && old) {
                 String event = request.getMethod() + " " + uri.getPath();
                 if (event.equals("POST /v1.0/me/threads")) {

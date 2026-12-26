@@ -4,7 +4,7 @@
 
 [Русский](../ru/shared-stdio.md) · [Configuration](configuration.md) · [T9 checks](../research/codex-desktop-shared-stdio.md)
 
-**v0.6.2.** The standalone JAR uses an exclusive v1 store by default
+**v0.7.0.** The standalone JAR uses an exclusive v1 store by default
 when token management is enabled. Shared mode requires v2. The plugin
 enables it automatically. Linux installation is unverified.
 
@@ -16,7 +16,7 @@ until its first renewal.
 ## When to use it
 
 Several local MCP processes can read one Threads account on the same machine
-under the same OS user. Each exposes [six read tools](tools.md). One process
+under the same OS user. Each exposes [eight read tools](tools.md). One process
 holds the writer lock and renews the token. Others reload it before requests
 and check for the lock every 2–5 seconds. A paused writer retains its lock.
 Closing the last JVM stops renewal. A chat may close while its JVM stays alive.

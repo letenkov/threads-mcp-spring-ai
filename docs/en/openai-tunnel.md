@@ -1,11 +1,11 @@
 # Test Threads in ChatGPT through OpenAI Tunnel
 
-[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.7.0
 
 [Streamable HTTP](streamable-http.md)
 
 Use this short test with one owner and a build from source. ChatGPT reaches the local
-`/mcp` endpoint through a tunnel without a public domain. Only the [six read tools](tools.md)
+`/mcp` endpoint through a tunnel without a public domain. Only the [eight read tools](tools.md)
 are available. The v0.1.0 JAR does not support this transport.
 
 > **Account access.** The [example](../../examples/openai-tunnel.mjs) issues a temporary JWT.
@@ -28,7 +28,7 @@ tunnel-client --version
 node examples/openai-tunnel.mjs --check
 ```
 
-Expect `PASS local /mcp, 6 reads` and `NOT_AUTHORIZED`. The local proxy checks the tool list
+Expect `PASS local /mcp, 8 reads` (v0.7.0) and `NOT_AUTHORIZED`. The local proxy checks the tool list
 and calls the profile tool without a Meta token. This step requires no ChatGPT connection.
 
 ## 2. Prepare a dedicated tunnel

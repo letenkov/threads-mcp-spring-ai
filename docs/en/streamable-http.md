@@ -1,15 +1,17 @@
 # Streamable HTTP
 
-[Documentation](../README.md) · [Русский](../ru/streamable-http.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/streamable-http.md) · v0.7.0
 
-[Deploy behind an HTTPS proxy](http-deployment.md) · [Verification report](../development/v0.6.2-review.md) · [HTTP review in Russian](../development/v0.2.0-review.md)
+[Deploy behind an HTTPS proxy](http-deployment.md) · [Verification report](../development/v0.7.0-review.md) · [HTTP review in Russian](../development/v0.2.0-review.md)
 
 [Test in ChatGPT through OpenAI Tunnel](openai-tunnel.md)
 
-Use the [v0.6.2 JAR](installation.md) or build from source with JDK 21.
-HTTP exposes the six [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
+Use the [v0.7.0 JAR](installation.md) or build from source with JDK 21.
+In v0.7.0, HTTP exposes the eight [read tools](tools.md) for a single owner. ChatGPT retrieved Threads
 data through OpenAI Tunnel using a locally issued JWT. The public HTTPS endpoint
 and OAuth sign-in described below still need verification.
+
+Review [search and mentions permissions](meta-setup.md) before granting HTTP access.
 
 ## Test without accounts
 
@@ -65,7 +67,7 @@ Authentication remains mandatory on /mcp. Writes and bootstrap ping prevent HTTP
    streams intact. Disable response buffering, limit body size and request rate,
    and keep tokens, session IDs and bodies out of logs. Do not expose the HTTP port.
 2. Use Inspector with Streamable HTTP and the public resource URL. Authenticate
-   with the OAuth provider. Check six tools and verify the profile before sharing data.
+   with the OAuth provider. Check the tool list for your build and verify the profile before sharing data.
 3. Follow [Connect to ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt)
    if your workspace permits it. Use the same HTTPS URL and OAuth. Results are sent
    to ChatGPT. Never paste secrets into chat. Reinitialize after a session expires
@@ -97,7 +99,7 @@ curl -sS -i --max-time 10 "$base/mcp"
    Enter **Threads MCP**, the public HTTPS URL including /mcp and OAuth.
    For manual client registration, copy the exact redirect URI from the connection
    settings into the MCP OAuth provider's allowlist. Leave Meta app callbacks unchanged.
-4. After sign-in, confirm six read tools. To test without account data, leave
+4. After sign-in, confirm eight read tools. To test without account data, leave
    `THREADS_ACCESS_TOKEN` empty and ask ChatGPT to call only `threads_get_profile`.
    Expect the tool error `NOT_AUTHORIZED`. An HTTP 401 instead indicates an MCP
    authentication problem. Keep the real account token unset until discovery is verified.

@@ -268,6 +268,14 @@ class HttpTransportTest {
             assertEquals(400, sendWithHeaders(read, owner, null, session, List.of("invalid")).statusCode());
             var profile = rpc(read, owner);
             assertEquals("fixture", profile.at("/result/structuredContent/username").asString());
+            var search = rpc("""
+                    {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{
+                      "name":"threads_search_posts","arguments":{"query":"Spring AI"}}}
+                    """, owner);
+            assertEquals("post_author", search.at("/result/structuredContent/items/0/username").asString());
+            var mentions = rpc(call.formatted("threads_get_mentions"), owner);
+            assertTrue(mentions.at("/result/structuredContent/items").isArray());
+            assertTrue(mentions.at("/result/structuredContent/items").isEmpty());
             assertEquals(2, send(null, owner, null).statusCode() / 100);
             assertEquals(404, send(list, owner, null).statusCode());
             session = secondId;

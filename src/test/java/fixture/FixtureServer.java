@@ -24,7 +24,7 @@ public class FixtureServer {
     ThreadsApiClient fixtureClient(ThreadsProperties properties) {
         var builder = RestClient.builder();
         var mock = MockRestServiceServer.bindTo(builder).build();
-        for (String file : new String[]{"profile","posts","post","account","insights","replies","conversation"}) {
+        for (String file : new String[]{"profile","search","mentions","posts","post","account","insights","replies","conversation"}) {
             mock.expect(anything()).andExpect(header("Authorization", "Bearer fixture-secret"))
                     .andRespond(withSuccess(new ClassPathResource("fixtures/" + file + ".json"), MediaType.APPLICATION_JSON));
         }

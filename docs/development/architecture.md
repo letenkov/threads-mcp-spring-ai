@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
 
-The [v0.6.2 server](../releases/v0.6.2.md) uses Spring AI WebMVC with
+The [v0.7.0 server](../releases/v0.7.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
@@ -75,7 +75,7 @@ The SDK validator reports a generic `INVALID_ARGUMENT` instead of echoing the in
 
 | Component | Responsibility |
 |---|---|
-| ProfileTools, PostTools, InsightsTools, ReplyTools | Six read operations. Each delegates to the API client |
+| ProfileTools, PostTools, InsightsTools, ReplyTools | Eight read operations in the current source. Each delegates to the API client |
 | [WriteTools](../../src/main/java/ru/letenkov/threadsmcp/mcp/WriteTools.java) | Registers two additional tools only when writing is enabled |
 | BootstrapTools | Diagnostic ping when explicitly enabled. Excluded from the default catalog |
 | [ToolResults](../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolResults.java) | Converts handler results and mapped failures to MCP responses |
@@ -134,7 +134,7 @@ the [protocol tests](testing.md) and expected catalogs together.
 
 <a id="token-lifecycle-in-v060"></a>
 
-## Token lifecycle in v0.6.2
+## Token lifecycle in v0.7.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -147,7 +147,7 @@ the current token stops further use until reauthorization. Writes are never
 replayed. See [design](adr/002-threads-token-lifecycle.md) and
 [operator instructions](../en/configuration.md#managed-tokens).
 
-## Shared STDIO in development builds
+## Shared STDIO
 
 With `THREADS_TOKEN_SHARED_ENABLED=true`, Spring opens a v2 session for the
 configured account. The shared provider owns the coordinator and closes it
@@ -155,7 +155,7 @@ when Spring destroys the bean. The coordinator uses its own daemon timer for
 election and renewal. The v1 lifecycle service and scheduler stay disabled.
 Only the writer schedules renewal. Readers reload the current generation on
 each request and can take over when the writer lock becomes available.
-All sessions expose the same six read tools. See [ADR 003](adr/003-token-writer-handoff.md)
+All sessions expose the same eight read tools in the current source. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
 
 ### T9 desktop experiment
@@ -177,10 +177,10 @@ remain internal and require exclusive access to both locks.
 
 <a id="threads-mcp-desktop-plugin-for-v060"></a>
 
-### Threads MCP desktop plugin for v0.6.2
+### Threads MCP desktop plugin for v0.7.0
 
-The [release](../releases/v0.6.2.md) includes a local `threads-mcp` plugin.
-The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes six read tools by default.
+The [release](../releases/v0.7.0.md) includes a local `threads-mcp` plugin.
+The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes eight read tools by default.
 The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch
 without the pre-provisioned store used by T9.

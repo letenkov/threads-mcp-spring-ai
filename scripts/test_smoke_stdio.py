@@ -13,12 +13,12 @@ import smoke_stdio
 
 SERVER = """
 import json, sys, time
-tools = [{"name": "threads_get_" + suffix,
+tools = [{"name": "threads_" + suffix,
           "title": "Get " + suffix,
           "annotations": {"title": "Get " + suffix, "readOnlyHint": True, "destructiveHint": False,
                           "idempotentHint": True, "openWorldHint": True},
           "inputSchema": {"additionalProperties": False}}
-         for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation")]
+         for suffix in ("get_profile", "get_threads", "get_thread", "get_insights", "get_replies", "get_conversation", "get_mentions", "search_posts")]
 results = {1: {"protocolVersion": "2025-11-25", "serverInfo": {"version": "1.0.0"}}, 2: {"tools": tools},
            3: {"isError": True, "structuredContent": {"code": "NOT_AUTHORIZED"}}}
 for line in sys.stdin:

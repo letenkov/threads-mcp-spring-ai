@@ -284,11 +284,13 @@ try {
     console.log("version", init.serverInfo.version);
     await rpc("notifications/initialized", {}, true);
     const { tools } = await rpc("tools/list", {});
-    assert.equal(tools.length, 6);
-    assert(tools.every((t) => t.name.startsWith("threads_get_")));
+    assert.deepEqual(tools.map(t => t.name).sort(), [
+      "threads_get_conversation", "threads_get_insights", "threads_get_mentions", "threads_get_profile",
+      "threads_get_replies", "threads_get_thread", "threads_get_threads", "threads_search_posts"
+    ]);
     const result = await rpc("tools/call", { name: "threads_get_profile", arguments: {} });
     assert.equal(result.structuredContent.code, "NOT_AUTHORIZED");
-    console.log("PASS local /mcp, 6 reads, expected NOT_AUTHORIZED without Threads credentials");
+    console.log("PASS local /mcp, 8 reads, expected NOT_AUTHORIZED without Threads credentials");
     stop(0);
   } else {
     daemon.stdout.resume();

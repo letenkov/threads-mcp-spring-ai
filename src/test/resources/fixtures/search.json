@@ -1,0 +1,1 @@
+{"data":[{"id":"123","text":"Spring AI","username":"post_author","timestamp":"2026-01-02T10:00:00+0000","permalink":"https://example.org/posts/123","media_type":"TEXT_POST","has_replies":false}],"paging":{"cursors":{"after":"a+/="},"next":"https://example.org/?access_token=fixture-secret"}}

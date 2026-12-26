@@ -1,10 +1,10 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.6.2
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.7.0
 
 [Settings and commands](streamable-http.md)
 
-Use an isolated test environment for v0.6.2. Before production, resolve
+Use an isolated test environment for v0.7.0. Before production, resolve
 the [remaining review findings in Russian](../development/v0.2.0-review.md). Local STDIO needs no proxy.
 If an authorized request returns 400, check that the proxy forwards a single
 `MCP-Protocol-Version` header with the negotiated version.
@@ -76,7 +76,7 @@ and [request limits](https://nginx.org/en/docs/http/ngx_http_limit_req_module.ht
 1. [Check the public endpoint](streamable-http.md#check-the-connection-before-using-chatgpt).
    Confirm the metadata does not include 127.0.0.1 and the proxy preserves WWW-Authenticate.
 2. Test sign-in with Inspector and separately with [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt).
-   Confirm six read tools in each client. Without a Threads token, a profile call should return
+   Confirm eight read tools in each client. Without a Threads token, a profile call should return
    the tool error `NOT_AUTHORIZED`.
 3. With owner consent, supply `THREADS_ACCESS_TOKEN` through the server environment and set
    the verified `THREADS_USER_ID`. Restart, reconnect and check the profile. The client

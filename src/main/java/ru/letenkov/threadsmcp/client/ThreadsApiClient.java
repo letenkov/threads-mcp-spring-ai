@@ -91,6 +91,7 @@ public final class ThreadsApiClient {
 
     private static final String GRAPH = "https://graph.threads.net";
     private static final String POST_FIELDS = "id,text,timestamp,permalink,media_type,has_replies";
+    private static final String DETAIL_FIELDS = POST_FIELDS + ",username";
     private static final JsonMapper JSON = JsonMapper.shared();
     private static final JsonMapper DIAGNOSTIC_JSON = JsonMapper.builder()
             .enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION)
@@ -330,12 +331,44 @@ public final class ThreadsApiClient {
     }
 
     public PostDetails thread(String id) {
-        var node = checked(path(validatedId(id)).queryParam("fields", POST_FIELDS + ",username").build().toUri());
-        var result = post(node);
+        var node = checked(path(validatedId(id)).queryParam("fields", DETAIL_FIELDS).build().toUri());
+        var result = details(node);
         if (!id.equals(result.id())) throw new Failure(UPSTREAM_ERROR);
+        return result;
+    }
+
+    private static PostDetails details(JsonNode node) {
+        var result = post(node);
+        if (!validId(result.id())) throw new Failure(UPSTREAM_ERROR);
         String username = field(node, "username");
         return new PostDetails(result.id(), result.text(), result.timestamp(), result.permalink(),
                 result.mediaType(), result.hasReplies(), username == null || username.isBlank() ? null : username);
+    }
+
+    public Page<PostDetails> searchPosts(String query, String searchMode, String searchType,
+                                         Integer limit, String after) {
+        String mode = searchMode == null ? "KEYWORD" : searchMode;
+        String type = searchType == null ? "RECENT" : searchType;
+        if (query == null || query.isBlank() || query.codePoints().anyMatch(Character::isISOControl)
+                || !("KEYWORD".equals(mode) || "TAG".equals(mode))
+                || !("RECENT".equals(type) || "TOP".equals(type))) {
+            throw new Failure(INVALID_ARGUMENT);
+        }
+        // Expand as a URI variable so reserved characters remain part of the search term.
+        var uri = path("keyword_search").queryParam("q", "{query}")
+                .queryParam("search_mode", mode).queryParam("search_type", type)
+                .uriVariables(Map.of("query", query.strip()));
+        return page(uri, DETAIL_FIELDS, limit, after, ThreadsApiClient::details);
+    }
+
+    public Page<PostDetails> mentions(Long since, Long until, Integer limit, String after) {
+        var uri = path("me", "mentions");
+        if (since != null || until != null) {
+            if (since == null || until == null || since < 0 || since >= until
+                    || until > clock.instant().getEpochSecond()) throw new Failure(INVALID_ARGUMENT);
+            uri.queryParam("since", since).queryParam("until", until);
+        }
+        return page(uri, DETAIL_FIELDS, limit, after, ThreadsApiClient::details);
     }
 
     public Page<Post> threads(Integer limit, String after) {

@@ -50,17 +50,12 @@ class StdioHandoffTest {
         Session(String id, String mode, String edge) throws Exception {
             this.id = id;
             log = file.resolveSibling(id + ".log");
-            child = ManagedFixture.startStdio(file, log, 42, true, 6, Map.of(
+            child = ManagedFixture.startStdio(file, log, 42, true, 8, Map.of(
                     "THREADS_TOKEN_SHARED_ENABLED", "true", "FIXTURE_SESSION", id,
                     "FIXTURE_MODE", mode, "FIXTURE_EDGE", edge));
             sessions.add(this);
             protocol.initialize(child);
-            var tools = protocol.rpc("tools/list", Map.of()).get("tools");
-            assertEquals(6, tools.size());
-            for (var tool : tools) {
-                assertTrue(tool.path("name").asString().startsWith("threads_get_"));
-                assertTrue(tool.at("/annotations/readOnlyHint").booleanValue());
-            }
+            ru.letenkov.threadsmcp.ToolCatalog.assertCatalog(protocol.rpc("tools/list", Map.of()));
         }
 
         boolean read(int generation) throws Exception {
