@@ -119,10 +119,10 @@ credential requires [reauthorization](../en/configuration.md#recovery-and-rollba
 The development ZIP defaults to in-memory simulation with synthetic grants.
 Explicit [live mode](../en/images.md#live-image-publishing) uses the same steps.
 The network adapter checks the Threads write grant and both account IDs.
-The live-only `threads_check_image_connection` uses only the Threads and Facebook
+The [owner CLI](../en/images.md#connection-check) in v0.8.1 uses only the Threads and Facebook
 GET /me calls in this order, with a separate read confirmation and no retries.
-The first failed identity stops the sequence. Diagnostics contain an enumerated
-reason and optional numeric HTTP and Graph codes. Upstream messages and bodies
+The first failed identity stops the sequence. The CLI prints a stage and, when available, an enumerated reason.
+Publication diagnostics can also include numeric HTTP and Graph codes. Upstream messages and bodies
 stay private. Facebook enforces Page permissions. Local tests do not establish live eligibility.
 
 | Destination | Request | Required evidence |

@@ -48,6 +48,7 @@ class MetadataTest(unittest.TestCase):
         for listing in (dict(tools=tools[:-1]), dict(tools=tools + tools[:1]),
                         dict(tools=tools, nextCursor="next"),
                         dict(tools=tools[:-1] + [read("threads_get_unknown")]),
+                        dict(tools=tools + [read("threads_check_image_connection")]),
                         dict(tools=tools + [read("threads_publish_image")])):
             with self.subTest(listing=listing), self.assertRaises(AssertionError):
                 smoke_stdio.check_catalog(listing)
@@ -59,7 +60,6 @@ class MetadataTest(unittest.TestCase):
             ("threads_reply_to_thread", "Reply to post", False, (False, False, False, True)),
             ("threads_bootstrap_ping", "Local ping", False, (True, False, True, False)),
             ("threads_prepare_image", "Preview image", False, (False, True, False, False)),
-            ("threads_check_image_connection", "Check connection", True, (True, False, True, True)),
             ("threads_publish_image", "Publish an image on Threads", True, (False, True, False, True)),
             ("threads_publish_image", "Simulate a Threads image post", False, (False, True, False, False)),
         ]:

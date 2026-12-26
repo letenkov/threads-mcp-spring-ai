@@ -1,6 +1,6 @@
 # Установка Threads MCP на Windows, macOS и Linux
 
-[Изображения в Desktop](images.md) требуют отдельной настройки. Имитация изображений не отключает реальную отправку текста.
+[Изображения в Desktop](images.md) требуют отдельной настройки. Имитация изображений не отключает реальную отправку текста. В v0.8.1 диагностика вынесена из каталога MCP. [Проверка подключения из терминала](images.md#проверка-подключения).
 
 [English](../en/plugin-installation.md) · [Документация](../README.md) · [30 примеров запросов для ChatGPT Desktop](examples.md)
 
@@ -10,12 +10,12 @@
 
 | Способ установки | Доступность | Где указать данные |
 |---|---|---|
-| [Отдельный JAR](#1-первый-запуск-с-токеном-threads) | Версия v0.8.0. Ручная настройка на macOS, Linux и Windows. Проверка Windows ещё предстоит. | Токен в окружении процесса |
-| [Локальный ZIP](#2-первый-запуск-zip) | v0.8.0. Проверена на фикстурах. Предыдущую версию проверили на macOS. Установка на Linux не проверена. Нативная Windows не поддерживается. | Числовой ID и долгосрочный токен в приватном файле при первом запуске |
+| [Отдельный JAR](#1-первый-запуск-с-токеном-threads) | Версия v0.8.1. Ручная настройка на macOS, Linux и Windows. Проверка Windows ещё предстоит. | Токен в окружении процесса |
+| [Локальный ZIP](#2-первый-запуск-zip) | v0.8.1. Проверена на фикстурах. Предыдущую версию проверили на macOS. Установка на Linux не проверена. Нативная Windows не поддерживается. | Числовой ID и долгосрочный токен в приватном файле при первом запуске |
 
-Для ZIP v0.8.0 см. [настройку разрешений](#разрешения-на-публикацию-в-desktop) и [публикацию](publishing.md).
+Для ZIP v0.8.1 см. [настройку разрешений](#разрешения-на-публикацию-в-desktop) и [публикацию](publishing.md).
 
-По умолчанию ZIP v0.8.0 предоставляет восемь инструментов чтения в локальных сеансах Codex без туннеля.
+По умолчанию ZIP v0.8.1 предоставляет восемь инструментов чтения в локальных сеансах Codex без туннеля.
 Если у вас уже есть хранилище, сначала [проверьте его формат](shared-stdio.md).
 Отдельная учётная запись ОС и другой токен нужны только для проверки чистой
 установки рядом с существующим хранилищем.
@@ -96,8 +96,8 @@ bash -c 'IFS= read -rs -p "Threads access token: " THREADS_ACCESS_TOKEN && print
 Нужны Java 21, Codex CLI, `unzip` и локальная файловая система POSIX.
 Скачайте оба файла одного релиза в `~/Downloads`.
 
-- [threads-mcp-0.8.0.zip](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.0/threads-mcp-0.8.0.zip)
-- [threads-mcp-0.8.0.zip.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.0/threads-mcp-0.8.0.zip.sha256)
+- [threads-mcp-0.8.1.zip](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.1/threads-mcp-0.8.1.zip)
+- [threads-mcp-0.8.1.zip.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.8.1/threads-mcp-0.8.1.zip.sha256)
 
 Если `threads-mcp` уже установлен, [перейдите к обновлению](#обновление-и-откат-плагина).
 
@@ -143,7 +143,7 @@ threads.access-token=YOUR_LONG_LIVED_ACCESS_TOKEN
 ```bash
 bash <<'SETUP'
 set -eu
-archive="$HOME/Downloads/threads-mcp-0.8.0.zip"
+archive="$HOME/Downloads/threads-mcp-0.8.1.zip"
 root="$HOME/.local/share/threads-mcp-local"
 read -r expected _ < "$archive.sha256"
 case "$(uname -s)" in
@@ -298,8 +298,8 @@ codex mcp list
 Проверьте источник `threads-mcp@threads-mcp-local`. Не включайте обе копии одновременно.
 
 1. Сохраните текущий ZIP и контрольную сумму. В отдельной папке проверьте
-   новый пакет командой `shasum -a 256 -c threads-mcp-0.8.0.zip.sha256`
-   на macOS или `sha256sum -c threads-mcp-0.8.0.zip.sha256` на Linux.
+   новый пакет командой `shasum -a 256 -c threads-mcp-0.8.1.zip.sha256`
+   на macOS или `sha256sum -c threads-mcp-0.8.1.zip.sha256` на Linux.
    Укажите имя файла своей сборки. При ошибке остановитесь.
 2. Закройте все сеансы с этим аккаунтом и остановите их процессы Java.
    Сохраните `~/.threads-mcp/` без изменений. Для совместимого хранилища v2
@@ -313,7 +313,7 @@ codex mcp list
    ```bash
    bash <<'UPDATE'
    set -eu
-   archive="threads-mcp-0.8.0.zip"
+   archive="threads-mcp-0.8.1.zip"
    root="$HOME/.local/share/threads-mcp-local"
    dest="$root/plugins/threads-mcp"
    test -f "$dest/plugin.json"
@@ -344,7 +344,7 @@ codex mcp list
 
 ## Разрешения на публикацию в Desktop
 
-ZIP v0.8.0 использует
+ZIP v0.8.1 использует
 то же имя `threads-mcp` и те же локальные файлы. Отключите дублирующие
 подключения. **Разрешения из preview сохраняются.** Оставьте ID пользователя
 в `~/.threads-mcp/config.properties`. Укажите каждый параметр только один раз

@@ -22,21 +22,6 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
         return service.live() ? "Режим реальной публикации. Предпросмотр без загрузки. Аккаунты пока не проверены.\n" : NOTICE;
     }
 
-    public record Connection(ImageTools tools) {
-        @McpTool(name = "threads_check_image_connection",
-                description = "With user consent, verify configured Threads and Facebook Page identities via GET only. No file, upload, publication or deletion. Does not verify write access.",
-                annotations = @McpTool.McpAnnotations(title = "Check Threads and Facebook Page identities",
-                        readOnlyHint = true, destructiveHint = false,
-                        idempotentHint = true, openWorldHint = true))
-        public CallToolResult check(McpSyncServerExchange exchange) {
-            return tools.run(exchange, () -> {
-                var result = tools.service.checkConnection(ids -> tools.confirm(exchange, ids,
-                        Map.of("identity", "Проверить профиль Threads и страницу Facebook")));
-                return ToolResults.result(result, !result.pageVerified());
-            });
-        }
-    }
-
     @McpTool(name = "threads_prepare_image", description = "Ask permission to read one local image by absolute path and show a PNG preview. No upload.",
             annotations = @McpTool.McpAnnotations(title = "Preview a local image",
                     readOnlyHint = false, destructiveHint = true,
@@ -113,9 +98,7 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
             properties.put(entry.getKey(), Map.of("type", "boolean", "title", entry.getValue()));
             expected.put(entry.getKey(), true);
         });
-        String header = fields.containsKey("identity")
-                ? "Только чтение через Meta. Без чтения изображения, загрузки, публикации и удаления.\n"
-                : service.live() && fields.containsKey("publish")
+        String header = service.live() && fields.containsKey("publish")
                 ? "РЕАЛЬНАЯ ПУБЛИКАЦИЯ · После подтверждения файл будет отправлен в Meta.\n" : notice();
         var request = ElicitFormRequest.builder(header + message + "\nПроверка " + UUID.randomUUID(),
                 Map.of("type", "object", "required", List.copyOf(properties.keySet()),

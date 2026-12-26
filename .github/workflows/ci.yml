@@ -19,26 +19,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      docs_only: ${{ steps.scope.outputs.docs_only }}
+      scope: ${{ steps.scope.outputs.scope }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
-      - name: Identify documentation changes
+      - name: Select checks for this event
         id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 -B scripts/ci_scope.py >> "$GITHUB_OUTPUT"
       - name: Check release documentation at the event commit
         env:
+          CI_SCOPE: ${{ steps.scope.outputs.scope }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           args=(--ref "$GITHUB_SHA")
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
             args+=(--tag "$RELEASE_TAG")
-          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          elif [[ "$CI_SCOPE" == tag || ( "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/tags/v* ) ]]; then
             args+=(--tag "$GITHUB_REF_NAME")
           fi
           python3 -B scripts/check_release_docs.py "${args[@]}"
@@ -46,13 +47,14 @@ jobs:
         run: |
           test "$(git ls-files -- '.env' '.env.*')" = ".env.example"
       - name: Test clients and simulate release uploads with fixtures
+        if: steps.scope.outputs.scope != 'tag'
         run: |
           python3 -B -m unittest discover -s scripts -p 'test_*.py'
           node --test scripts/test_tunnel_settings.mjs
 
   stdio:
     needs: checks
-    if: needs.checks.outputs.docs_only != 'true'
+    if: needs.checks.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -73,7 +75,7 @@ jobs:
 
   verify:
     needs: checks
-    if: needs.checks.outputs.docs_only != 'true'
+    if: needs.checks.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -92,7 +94,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/validators"
           "$RUNNER_TEMP/validators/bin/pip" install jsonschema==4.25.1 PyYAML==6.0.3
-      - name: Verify two clean builds and compare all four assets
+      - name: Compare all four assets from clean UTC and Europe/Moscow builds
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -115,14 +117,16 @@ jobs:
             sha256sum threads-mcp-spring-ai.jar > threads-mcp-spring-ai.jar.sha256
             sha256sum -c ./*.sha256
           )
-          build "$GITHUB_WORKSPACE" "$RUNNER_TEMP/first-assets" verify '-Dtest=!StdioTest,!StdioHandoffTest'
-          build "$RUNNER_TEMP/second" "$RUNNER_TEMP/second-assets" package -DskipTests
+          TZ=UTC build "$GITHUB_WORKSPACE" "$RUNNER_TEMP/first-assets" verify '-Dtest=!StdioTest,!StdioHandoffTest'
+          TZ=Europe/Moscow build "$RUNNER_TEMP/second" "$RUNNER_TEMP/second-assets" package -DskipTests
           diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
       - name: MCP STDIO smoke test without credentials
-        run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+        run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
       - name: Check Desktop tool catalogs and confirmation with offline fixtures
         timeout-minutes: 5
-        run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
+        run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
+      - name: Compare both README tables with HTTP, STDIO and Desktop tools/list
+        run: python3 -B scripts/check_release_docs.py --ref "$GITHUB_SHA" --catalog-dir target
       - name: Transfer verified files within this release run
         if: github.event_name == 'release'
         id: bundle

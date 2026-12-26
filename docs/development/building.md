@@ -2,8 +2,8 @@
 
 [Documentation](../README.md) · [Install the release JAR](../en/installation.md)
 
-The current source builds `0.8.0`. The latest stable download is
-[v0.8.0](../releases/v0.8.0.md). Maven supplies the JAR manifest, MCP server
+The current source builds `0.8.1`. The latest stable download is
+[v0.8.1](../releases/v0.8.1.md). Maven supplies the JAR manifest, MCP server
 version and plugin package version. Run `python3 -B scripts/check_release_docs.py`
 without a release tag during development. A snapshot cannot pass the tagged release check.
 
@@ -34,17 +34,49 @@ Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
 
 ## Verify reproducible packaging
 
-After the first successful build, run these commands from the same directory
-on macOS or Linux with `shasum` installed. Use the same JDK, Maven and dependencies for both builds.
+The POM sets the archive timestamp. During Spring Boot repackaging, the Maven
+JVM's time zone also affected the NTFS modification times stored in ZIP extra
+fields. A three-hour shift changed the JAR checksum even when every entry had
+identical content. The plugin ZIP embeds that JAR, so its checksum changed too.
+
+[.mvn/jvm.config](../../.mvn/jvm.config) sets `-Duser.timezone=UTC` for Maven.
+Use the wrapper and keep this file with the source. Do not override that JVM
+property. Launching the packaged server with `java -jar` does not read this file.
+
+To compare two clean builds of the current commit on macOS or Linux, run the
+following Bash commands from the repository root. Use the same JDK, Maven,
+dependencies, Python and zlib for both builds. Run the tests above separately.
+The output stays in a temporary directory, leaving your existing `target` intact.
 
 ```bash
 (
-  set -e
-  first=$(shasum -a 256 target/threads-mcp-spring-ai.jar)
-  ./mvnw -B --no-transfer-progress clean verify
-  printf '%s\n' "$first" | shasum -a 256 -c -
+  set -euo pipefail
+  work=$(mktemp -d)
+  echo "$work"
+  commit=$(git rev-parse HEAD)
+  for zone in UTC Europe/Moscow; do
+    dir="$work/${zone##*/}"
+    mkdir "$dir"
+    git archive "$commit" | tar -xf - -C "$dir"
+    (
+      cd "$dir"
+      export TZ="$zone"
+      ./mvnw -B --no-transfer-progress clean package -DskipTests
+      python3 scripts/package_plugins.py
+      python3 scripts/package_plugins.py --verify target/desktop-import/*.zip
+      mkdir assets
+      cp target/threads-mcp-spring-ai.jar target/desktop-import/*.zip{,.sha256} assets/
+      cd assets
+      shasum -a 256 threads-mcp-spring-ai.jar > threads-mcp-spring-ai.jar.sha256
+      shasum -a 256 -c ./*.sha256
+      unzip -p ./*.zip server/threads-mcp-spring-ai.jar | cmp - threads-mcp-spring-ai.jar
+    )
+  done
+  diff -qr "$work/UTC/assets" "$work/Moscow/assets"
 )
 ```
 
-The POM fixes archive timestamps. Use the Git commit to identify the source
-revision. See [v0.8.0 verification results](v0.8.0-review.md) for the tested environment.
+A successful comparison prints no differences. CI uses the same two time zones
+and compares all four original files. Matching local builds do not establish
+a match with published assets. Compare the exact release tag and build
+environment when checking a download.

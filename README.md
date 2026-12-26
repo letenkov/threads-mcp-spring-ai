@@ -2,7 +2,7 @@
 
 English · [Русский](README.ru.md)
 
-**v0.8.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+**v0.8.1** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
 
 Experimental · [Desktop images](docs/en/images.md)
 
@@ -19,12 +19,12 @@ See which posts people share, where your followers live and which links readers 
 
 **Choose a connection**
 
-- [v0.8.0 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.8.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
+- [v0.8.1 JAR](docs/en/installation.md) for standalone MCP clients.
+- [Local plugin for v0.8.1](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.8.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.0)
+[![Release](https://img.shields.io/badge/release-v0.8.1-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.1)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
@@ -33,9 +33,9 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.8.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.8.0.md) ·
-[Verification report](docs/development/v0.8.0-review.md)
+**[Download v0.8.1](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.8.1)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.8.1.md) ·
+[Verification report](docs/development/v0.8.1-review.md)
 
 ## Quick start without a Threads account
 
@@ -52,18 +52,30 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## What can I do?
 
+By default, you get **8 read tools**. HTTP supports only these eight. The Desktop plugin offers **12 tools** with posts, replies and images enabled.
+
+To read account data, start with `threads_basic` and add the [Meta permissions](docs/en/meta-setup.md) listed for each task.
+
 | Task | Tool | Access |
 |---|---|---|
 | Verify the connected account | [`threads_get_profile`](docs/en/tools.md#threads_get_profile) | Read |
 | Page through your posts | [`threads_get_threads`](docs/en/tools.md#threads_get_threads) | Read |
-| Search public posts | [`threads_search_posts`](docs/en/tools.md#threads_search_posts) | Read |
-| List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read |
+| Search public posts | [`threads_search_posts`](docs/en/tools.md#threads_search_posts) | Read + `threads_keyword_search` |
+| List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read + `threads_manage_mentions` |
 | Look up a post by ID | [`threads_get_thread`](docs/en/tools.md#threads_get_thread) | Read |
-| Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read |
-| Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read |
-| Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read |
-| Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Write disabled by default |
-| Reply to a post or comment | [`threads_reply_to_thread`](docs/en/tools.md#threads_reply_to_thread) | Write disabled by default |
+| Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read + `threads_manage_insights` |
+| Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read + `threads_read_replies` |
+| Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read + `threads_read_replies` |
+| Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Enable posting |
+| Reply to a post or comment | [`threads_reply_to_thread`](docs/en/tools.md#threads_reply_to_thread) | Enable posts and replies |
+| Preview a local PNG or JPEG | [`threads_prepare_image`](docs/en/images.md#enable-the-preview) | Desktop only. Approve one file read |
+| Simulate or publish an image post | [`threads_publish_image`](docs/en/images.md#live-image-publishing) | Desktop only. Confirm the exact draft |
+
+For images, [enable posting](docs/en/publishing.md) and [configure Desktop images](docs/en/images.md). Desktop receives the preview without uploading it to Meta.
+
+Image posts default to [offline simulation](docs/en/images.md#try-the-simulation). Only `live` sends the image to Meta. **Text posts and replies remain live in both modes.**
+
+**Terminal check** · Use [`--check-image-connection`](docs/en/images.md#connection-check) to verify the Threads profile and Facebook Page before selecting a file.
 
 [Tool reference and sample responses](docs/en/tools.md) · [Limits](docs/en/limitations.md)
 
@@ -77,12 +89,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | Support and [verification scope](docs/development/v0.8.0-review.md#client-checks) |
+| Client | Support and [verification scope](docs/development/v0.8.1-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.8.0-review.md#client-checks) checked with offline fixtures. Nine insights scenarios tested on macOS with the v0.8.0 snapshot. Linux installation unverified. No native Windows ZIP support |
+| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.8.1-review.md#client-checks) checked with offline fixtures. Linux installation unverified. No native Windows ZIP support |
 | ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). Public OAuth sign-in remains unverified |
 
 ## Connect your account

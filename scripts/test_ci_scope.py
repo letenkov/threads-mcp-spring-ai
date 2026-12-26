@@ -4,10 +4,37 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ci_scope import docs_only
+from ci_scope import docs_only, scope
 
 
 class ScopeTests(unittest.TestCase):
+    def test_release_tag_and_publication_have_one_full_build(self):
+        ref = "refs/tags/v0.8.1"
+        with patch("ci_scope.subprocess.run") as diff:
+            decisions = [scope(event, ref, "0" * 40) for event in ("push", "release")]
+            self.assertEqual(decisions, ["tag", "full"])
+            diff.assert_not_called()
+
+    def test_standalone_tag_and_manual_verification(self):
+        ref = "refs/tags/v10.11.123"
+        self.assertEqual(scope("push", ref, None), "tag")
+        self.assertEqual(scope("workflow_dispatch", ref, None), "full")
+        self.assertEqual(scope("workflow_dispatch", "refs/heads/main", None), "full")
+
+    def test_other_tags_and_branches_keep_full_verification(self):
+        for ref in ("tags/nightly", "tags/vnext", "tags/v1.2", "tags/v1.2.3-rc.1",
+                    "tags/v1.2.3/test", "tags/1.2.3", "heads/v1.2.3"):
+            with self.subTest(ref=ref):
+                self.assertEqual(scope("push", "refs/" + ref, None), "full")
+
+    def test_main_and_pr_scope(self):
+        for event, ref in [("push", "refs/heads/main"), ("pull_request", "refs/pull/42/merge")]:
+            with self.subTest(event=event), patch("ci_scope.subprocess.run") as diff:
+                diff.return_value = subprocess.CompletedProcess([], 0, b"README.md\0")
+                self.assertEqual(scope(event, ref, "abc"), "docs")
+                diff.return_value = subprocess.CompletedProcess([], 0, b"pom.xml\0")
+                self.assertEqual(scope(event, ref, "abc"), "full")
+
     def test_move_out_of_packaged_skills_is_not_docs_only(self):
         with tempfile.TemporaryDirectory() as root:
             def git(*args):
@@ -48,7 +75,7 @@ class ScopeTests(unittest.TestCase):
     def test_mixed_and_packaged_files_require_build(self):
         with patch("ci_scope.subprocess.run") as run:
             for path in ("plugin/skills/tool/SKILL.md", "docs/demo.py", "src/main/file.md",
-                         "pom.xml", ".github/workflows/ci.yml", "scripts/check_release_docs.py"):
+                         "pom.xml", "scripts/public_tools.txt", ".github/workflows/ci.yml", "scripts/check_release_docs.py"):
                 with self.subTest(path=path):
                     run.return_value = subprocess.CompletedProcess([], 0, (path + "\0docs/new.md\0").encode())
                     self.assertFalse(docs_only("push", "refs/heads/main", "abc"))

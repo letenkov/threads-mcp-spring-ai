@@ -7,7 +7,7 @@ import json
 import os
 import queue
 import subprocess
-import sys
+import argparse
 import threading
 import time
 
@@ -44,7 +44,7 @@ def check_metadata(tool, *, live=False):
     title = tool.get("title")
     if not isinstance(title, str) or not title.strip() or title == name or hints.get("title") != title:
         raise AssertionError(f"Invalid display title for {name}")
-    read = name in READ or name in ("threads_bootstrap_ping", "threads_check_image_connection")
+    read = name in READ or name == "threads_bootstrap_ping"
     image = name in ("threads_prepare_image", "threads_publish_image")
     external = name not in ("threads_bootstrap_ping", "threads_prepare_image")
     if name == "threads_publish_image":
@@ -59,7 +59,7 @@ def check_metadata(tool, *, live=False):
             raise AssertionError(f"Unexpected {key} for {name}")
 
 
-def run_smoke(jar: Path, ping=False, writes=False) -> None:
+def run_smoke(jar: Path, ping=False, writes=False) -> set:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
     with ZipFile(jar) as archive:
@@ -186,10 +186,20 @@ def run_smoke(jar: Path, ping=False, writes=False) -> None:
         if not reader.is_alive():
             child.stdout.close()
     print("PASS: MCP initialize, tools/list, tools/call, clean exit; no Meta request.")
+    return {tool["name"] for tool in tools}
+
+
+def save_catalog(path, names):
+    if path:
+        path.write_text("".join(name + "\n" for name in sorted(names)), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("target/threads-mcp-spring-ai.jar")
-    run_smoke(path)
-    run_smoke(path, ping=True)
-    run_smoke(path, writes=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("jar", type=Path, nargs="?", default=Path("target/threads-mcp-spring-ai.jar"))
+    parser.add_argument("--catalog-out", type=Path, help="Save public tool names for release checks")
+    args = parser.parse_args()
+    public = run_smoke(args.jar)
+    run_smoke(args.jar, ping=True)  # The opt-in diagnostic catalog is not public.
+    public.update(run_smoke(args.jar, writes=True))
+    save_catalog(args.catalog_out, public)

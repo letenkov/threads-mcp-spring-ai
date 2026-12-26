@@ -35,7 +35,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-Check the [release report](v0.8.0-review.md) for historical test counts. Expect three smoke passes.
+Check the [release report](v0.8.1-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
@@ -205,7 +205,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.8.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.8.1 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -285,7 +285,7 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.8.0 verification report](v0.8.0-review.md) for the JAR, ZIP,
+See the [v0.8.1 verification report](v0.8.1-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
@@ -293,21 +293,33 @@ published stable releases. Pushes to other branches use the pull request
 run. A new revision cancels the previous run for that PR. To test a branch
 without a PR after the workflow is on main, use **Run workflow**.
 
-Every run checks release documentation, tracked environment filenames and
-the Python and Node.js suites. For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
+Every eligible run checks release documentation and tracked environment
+filenames. A push of a stable version tag (`vX.Y.Z`) checks that the tag matches
+the POM and release documentation at that commit, then stops. It skips the
+Python and Node.js test suites, the Java jobs and all uploads. This also applies
+to a tag pushed without a release. To run full verification on that tag without
+publishing, use **Run workflow**.
+
+All other eligible runs include the Python and Node.js suites.
+For PRs and main pushes, [scope detection](../../scripts/ci_scope.py)
 compares both trees, including deleted paths and both sides of renames.
 Changes confined to Markdown under `docs/`, the listed root documents,
 `website/` and `.github/workflows/website.yml` can skip Java.
 The site workflow checks the static build and Chromium independently on changes
 to the site or its content sources. Only the main branch can deploy to Pages.
 Plugin skills, mixed changes, empty diffs and missing bases require full CI.
-Tags, manual dispatch and stable releases always use full CI.
+Other tag pushes (including `vX.Y.Z-rc.1`), manual dispatch and stable
+`release.published` events use full CI. Drafts and prereleases do not trigger
+release builds. An independent push of a prerelease tag still follows the
+tag rules. Only a published stable release can upload files.
 
 Three Java 21 jobs run concurrently. Two run `StdioTest` and
 `StdioHandoffTest` in isolation. The packaging job runs `clean verify`
 with just those classes excluded. Keep the matrix and exclusions in sync.
-The second clean build uses `-DskipTests clean package` in a separate
-directory. Both builds must produce identical JARs, ZIPs and SHA-256 files.
+The first build runs with `TZ=UTC`. The second runs with `TZ=Europe/Moscow`
+and uses `-DskipTests clean package` in a separate directory.
+Both builds must produce byte-identical JARs, ZIPs and SHA-256 files.
+The comparison includes all archive metadata.
 The packaging job also tests the packaged JAR over STDIO. Publishing
 requires successful packaging and both isolated suites.
 
@@ -348,6 +360,26 @@ The documentation check requires nonempty English and Russian privacy
 policies, SECURITY.md and LICENSE even without a tag. Both root READMEs
 must link to the corresponding policy, security instructions and license.
 The documentation index must link to both policies.
+
+The same check compares both root README tables with [the public tool list](../../scripts/public_tools.txt)
+from the checked revision. Each tool must appear once in the middle column of a
+three-column table headed `Tool` or `Инструмент`, with a task, access conditions
+and a link to the matching localized section. Prose and code samples do not count.
+Run `python3 -B scripts/check_release_docs.py` for Markdown changes. No Java is required.
+
+When adding or removing a public tool, update the list, both tables and the
+transport fixtures together. A change to the list triggers the full build.
+The HTTP test saves names from an authenticated local session. The STDIO and
+Desktop checks collect names across configurations, excluding the diagnostic
+ping run. The final check requires all three reports and compares their union
+with the same list. To reproduce it after a clean Maven verify, run
+
+```sh
+python3 -B scripts/package_plugins.py
+python3 -B scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
+python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
+python3 -B scripts/check_release_docs.py --catalog-dir target
+```
 
 Review the complete current documentation in both languages before tagging.
 Check defaults, permissions, tool names, CLI examples, recovery, platform
@@ -394,7 +426,9 @@ for a stable version runs verification again at the event commit. The tag must
 match `vX.Y.Z` and the project version. Only the dependent publication job has
 `contents: write`. It downloads the artifact by ID from that same run, checks
 the release ID and tag commit, and compares existing files before uploading
-anything. A tag push alone only runs verification.
+anything. A stable tag push and publication can appear as two workflow runs
+for the same commit. Only the release run builds the assets. The two clean
+builds inside that run remain mandatory for the reproducibility check.
 
 The job downloads all four [release assets](https://docs.github.com/en/rest/releases/assets)
 after upload and verifies the bytes and both checksums. If interrupted, rerun
@@ -409,8 +443,7 @@ After the four assets pass verification, a separate read-only job in the
 upstream repository writes an advisory [M8ven report](../../scripts/m8ven_report.py)
 to the GitHub Actions run summary. It sends the public repository URL and
 full release SHA to the [score endpoint](https://m8ven.ai/docs/mcp-api)
-once without credentials. Pull requests, branch pushes and tag pushes
-only exercise the report through local fixtures.
+once without credentials. Other events never request a live rating.
 
 The report compares the current trust grade with the fixed v0.6.1 baseline
 (B, commit `2396b43`). Compare summaries across releases for other changes.
@@ -441,7 +474,7 @@ For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-ch
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -493,7 +526,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 
@@ -529,8 +562,11 @@ LiveImageExchangeTest uses in-memory streams and dummy credentials to exercise
 HTTP framing, audience isolation, guard revocation and response limits.
 The ZIP check uses synthetic live settings and denies each consent in turn.
 It must never accept all three choices in live mode or create a live journal.
-The live-only identity tool rejects extra arguments. ZIP tests decline its form
-and check registration with and without replies. Fixture tests verify GET order,
+ZIP tests require the same image tool names in simulation and live mode, with
+11 tools without replies and 12 with replies. Check titles and all four hints.
+The default catalog has eight read tools. The owner CLI runs outside MCP.
+ImageRehearsalTest changes each identity after a successful check and requires
+zero uploads. Fixture tests verify GET order,
 early termination, numeric Graph errors, redaction and missing HTTP status.
 A live post requires separate owner approval. Verify the Page, source, post,
 cleanup and recheck, then check availability again after 24–48 hours.

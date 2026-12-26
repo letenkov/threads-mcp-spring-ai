@@ -1,6 +1,6 @@
 # Test Threads in ChatGPT through OpenAI Tunnel
 
-[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.8.0
+[Documentation](../README.md) · [Русский](../ru/openai-tunnel.md) · v0.8.1
 
 [Streamable HTTP](streamable-http.md)
 
@@ -28,7 +28,7 @@ tunnel-client --version
 node examples/openai-tunnel.mjs --check
 ```
 
-Expect `PASS local /mcp, 8 reads` (v0.8.0) and `NOT_AUTHORIZED`. The local proxy checks the tool list
+Expect `PASS local /mcp, 8 reads` (v0.8.1) and `NOT_AUTHORIZED`. The local proxy checks the tool list
 and calls the profile tool without a Meta token. This step requires no ChatGPT connection.
 
 ## 2. Prepare a dedicated tunnel

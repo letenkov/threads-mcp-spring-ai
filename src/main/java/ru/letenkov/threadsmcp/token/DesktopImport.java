@@ -112,7 +112,8 @@ public final class DesktopImport {
         }
 
         public synchronized ImageSettings images(TokenLifecycleProperties lifecycle) {
-            return allows(Operation.POST) ? ImageSettings.read(dir, owner, lifecycle) : null;
+            return allows(Operation.POST) ? ImageSettings.read(dir, owner,
+                    new RenewalSnapshot.Policy(lifecycle.refreshThresholdDays(), lifecycle.refreshCheckInterval())) : null;
         }
 
         public synchronized boolean registered(Operation operation) {
@@ -134,6 +135,13 @@ public final class DesktopImport {
             }
             return registered(operation);
         }
+    }
+
+    static ImageSettings diagnosticSettings(Path dir) throws IOException {
+        var input = read(dir);
+        if (input.token != null || !Boolean.TRUE.equals(input.publish)) throw invalid();
+        // Match the fixed renewal policy in the Desktop launcher. Never import or renew here.
+        return ImageSettings.read(dir, input.owner, new RenewalSnapshot.Policy(7, java.time.Duration.ofHours(6)));
     }
 
     public static Permissions permissions(String owner) throws IOException {

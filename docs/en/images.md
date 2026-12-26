@@ -1,10 +1,10 @@
 # Desktop images
 
-[Русский](../ru/images.md) · [v0.8.0 tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
+[Русский](../ru/images.md) · [Tools](tools.md) · [Plan](../development/v0.6.0-plan.md)
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.8.0.zip`
+Local build — `target/desktop-import/threads-mcp-0.8.1.zip`
 
 ## Enable the preview
 
@@ -21,13 +21,13 @@ facebook.page-access-token=synthetic-page-credential-123
 
 4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
 
-| Desktop configuration | v0.8.0 |
+| Desktop configuration | v0.8.1 |
 |---|---:|
 | Read only | 8 |
 | Text posts | 9 |
 | Text posts and replies | 10 |
 | Image simulation, without / with replies | 11 / 12 |
-| Live images including the connection check, without / with replies | 12 / 13 |
+| Live images, without / with replies | 11 / 12 |
 
 ## Try the simulation
 
@@ -56,11 +56,34 @@ This reads the existing journal without starting the server. No operation resume
 
 ## Connection check
 
-In live mode ask “Call `threads_check_image_connection` once without arguments. I authorize reading the Threads profile and Facebook Page. Show the result and stop.” Check both IDs in the form. After consent the server checks Threads first, then Facebook. It stops on the first failure. The check never reads an image, creates a draft or changes the publication journal.
+### From a terminal in v0.8.1
 
-- `IDENTITIES_VERIFIED` confirms both IDs. It does not test upload, publication or deletion permissions.
-- For `IDENTITY_CHECK_FAILED`, check `stage`. At `THREADS_PROFILE` the Page has not been queried. At `FACEBOOK_PAGE` the Threads profile has passed.
-- `diagnostic.reason` distinguishes conditions such as `IDENTITY_MISMATCH` and `TLS_BEFORE_SEND`. The diagnostic fields `httpStatus` and `apiErrorCode` may be null. Never share credentials or retry publication for diagnosis.
+After starting Desktop with publishing enabled and images in `live` mode, open a terminal in the JAR directory.
+
+```sh
+java -jar threads-mcp-spring-ai.jar --check-image-connection
+```
+
+Review the expected Threads profile and Facebook Page IDs. Type `CHECK` to allow both reads or press Enter to cancel. The command uses `~/.threads-mcp`, accepts no token arguments and never refreshes credentials. It needs no image and leaves the publication journal untouched.
+
+The command checks Threads first, then Facebook, stopping at the first failure. It writes the result and stage to stderr. Matching IDs do not establish upload, publication or deletion permissions.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Both IDs matched |
+| 1 | Cancelled or end of input |
+| 2 | Extra arguments, unavailable terminal or invalid settings |
+| 3 | Check failed. Inspect `stage` and `reason` if present |
+
+`IDENTITIES_VERIFIED` means both IDs matched. For `IDENTITY_CHECK_FAILED`, inspect `stage`. At `THREADS_PROFILE` the Page was never queried. At `FACEBOOK_PAGE` Threads passed. A reason such as `IDENTITY_MISMATCH` indicates a different account. Never share credentials or retry a post for diagnosis.
+
+### Moving from v0.8.0
+
+In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In v0.8.1 the two modes have identical tool names.
+
+Replace saved calls to `threads_check_image_connection` with the terminal check above. From the unpacked plugin root use `java -jar server/threads-mcp-spring-ai.jar --check-image-connection`. The owner confirms in the terminal. Publishing independently checks both IDs again before upload.
+
+If a workflow still requires the old MCP tool, disable v0.8.1, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
 
 ## Live image publishing
 

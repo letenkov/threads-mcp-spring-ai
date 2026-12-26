@@ -121,6 +121,10 @@ public class ThreadsMcpApplication {
     }
 
     public static void main(String[] args) {
+        if (java.util.Arrays.asList(args).contains("--check-image-connection")) {
+            System.exit(ru.letenkov.threadsmcp.token.ImageConnectionCommand.run(args));
+            return;
+        }
         if (args.length > 0 && (args[0].equals("--inspect-image-simulations")
                 || args[0].equals("--inspect-image-publications") || args[0].equals("--reconcile-image-publication"))) {
             ImageMaintenance.run(args);

@@ -56,8 +56,8 @@ public final class ThreadsApiClient {
     public record ImageConnection(String code, ImageRehearsal.Stage stage, boolean threadsVerified,
                                   boolean pageVerified, ImageDiagnostic diagnostic) {}
 
-    public ImageConnection checkImageConnection(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable check) {
-        Runnable guard = imageGuard(settings, check);
+    public static ImageConnection checkLiveIdentities(ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable guard) {
+        guard.run();
         var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard);
         return checkIdentities(new ImageApi(wire, settings.page(), settings.account(), guard));
     }
