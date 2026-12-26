@@ -35,3 +35,25 @@ export function prompts(text) {
     return prompt.replace(/([^\n])\n(?=[^\n])/g, '$1 ')
   })
 }
+
+export function releaseInfo(changelog, roadmap) {
+  const version = changelog.match(/^## (\d+\.\d+\.\d+) —/m)?.[1]
+  const line = roadmap.split('\n').find(row =>
+    row.startsWith(`### [v${version}](releases/v${version}.md) · `))
+  const releaseName = line?.split(' · ').slice(1).join(' · ').trim()
+  if (!version || !releaseName) throw new Error('Release mismatch in CHANGELOG and ROADMAP')
+  return {version, releaseName}
+}
+
+export function promptCount(text) {
+  const numbers = [...text.matchAll(/^## (\d+)\. /gm)].map(match=>Number(match[1]))
+  if (!numbers.length || numbers.some((n,i)=>n!==i+1))
+    throw new Error('Expected consecutive numbered prompt headings')
+  return numbers.length
+}
+
+export function allExamples(lang, count) {
+  if(lang==='en') return `All ${count} ${count===1?'example':'examples'}`
+  const forms={one:'пример',few:'примера',many:'примеров'}
+  return `Все ${count} ${forms[new Intl.PluralRules('ru').select(count)]}`
+}

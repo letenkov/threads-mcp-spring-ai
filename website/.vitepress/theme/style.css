@@ -70,3 +70,12 @@ footer span {margin-right:auto}
  footer{gap:12px;font-size:13px}footer span{width:100%}
 }
 @media(max-width:370px){.choices svg{display:none}.actions a{padding:0 8px}}
+.vp-doc [class*='language-'] > span.lang {color:var(--vp-c-text-2)}
+.vp-doc [class*='language-'] > button.copy:focus-visible {outline-offset:-3px}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}
+}
+/* Keep both shortcut glyphs decorative. VitePress already draws the modifier via CSS. */
+.DocSearch-Button .DocSearch-Button-Key:last-child {display:none}
+.DocSearch-Button .DocSearch-Button-Keys::after {content:"K";font-size:12px;margin-top:2px;height:22px;line-height:22px;border:1px solid var(--vp-c-divider);border-left:none;border-radius:0 4px 4px 0;padding:0 6px 0 2px}
+html:not(.dark) .vp-doc span[style*="--shiki-light:#D73A49"] {--shiki-light:#B32638!important}

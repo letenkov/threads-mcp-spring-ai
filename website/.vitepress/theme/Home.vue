@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref} from 'vue'
 import {useData,withBase} from 'vitepress'
-import {repo} from '../../scripts/content.mjs'
+import {repo,allExamples} from '../../scripts/content.mjs'
 import Knot from './Knot.vue'
 
 const {frontmatter:meta}=useData()
@@ -33,8 +33,8 @@ const chapters=computed(()=>[
   <main class="landing">
     <section class="intro">
       <div class="lead">
-        <a class="version" :href="withBase('/releases/v'+meta.version+'.html')">
-          <span>v{{meta.version}}</span> Security &amp; Compliance <span aria-hidden="true">→</span>
+        <a class="version" :href="link('releases/v'+meta.version)">
+          <span>v{{meta.version}}</span> {{meta.releaseName}} <span aria-hidden="true">→</span>
         </a>
         <h1>Threads MCP</h1>
         <p>{{t('Работайте с Threads из любимого ИИ-ассистента. Читайте обсуждения, изучайте статистику и публикуйте посты с подтверждением.','Use Threads from your favorite AI assistant. Read conversations, track insights and approve posts before they go live.')}}</p>
@@ -50,7 +50,7 @@ const chapters=computed(()=>[
     </section>
     <section class="samples">
       <header><h2>{{t('Примеры запросов','Example prompts')}}</h2>
-      <a :href="link('examples')">{{t('Все 18 примеров','All 18 examples')}} →</a></header>
+      <a :href="link('examples')">{{allExamples(meta.lang,meta.count)}} →</a></header>
       <div class="sample">
         <div class="choices" role="group" :aria-label="t('Задачи','Tasks')">
           <button v-for="(label,i) in choices" :key="i" :aria-pressed="active===i" @click="active=i;status=''">
@@ -71,6 +71,6 @@ const chapters=computed(()=>[
         <strong>{{title}}</strong><span>{{description}}</span><b>↗</b>
       </a>
     </section>
-    <footer><span>© Eugene Letenkov</span><a :href="link('privacy')">{{t('Конфиденциальность','Privacy')}}</a><a :href="withBase('/security.html')">{{t('Безопасность','Security')}}</a><a :href="repo">GitHub ↗</a></footer>
+    <footer><span>© {{t('Евгений Летенков','Eugene Letenkov')}}</span><a :href="link('privacy')">{{t('Конфиденциальность','Privacy')}}</a><a :href="link('security')">{{t('Безопасность','Security')}}</a><a :href="repo">GitHub ↗</a></footer>
   </main>
 </template>

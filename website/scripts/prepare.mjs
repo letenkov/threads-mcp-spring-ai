@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, lstatSync } from 'node:fs'
 import { dirname, posix } from 'node:path'
-import { languages, pages, shared, repo, prompts } from './content.mjs'
+import { languages, pages, shared, repo, prompts, promptCount, releaseInfo } from './content.mjs'
+import { base, site } from './site.mjs'
 
 const sources = new Map(Object.entries(shared))
 for (const lang of languages) for (const page of pages)
@@ -8,41 +9,79 @@ for (const lang of languages) for (const page of pages)
 for (const name of readdirSync('../docs/releases'))
   if (/^v\d+\.\d+\.\d+\.md$/.test(name)) sources.set('docs/releases/'+name,'releases/'+name.slice(0,-3))
 
-const version = readFileSync('../CHANGELOG.md','utf8').match(/^## (\d+\.\d+\.\d+) —/m)[1]
+function read(source) {
+  if (!lstatSync('../'+source).isFile()) throw new Error(source)
+  return readFileSync('../'+source, 'utf8').replaceAll('\r\n','\n')
+}
+const release = releaseInfo(read('CHANGELOG.md'),read('docs/ROADMAP.md'))
+if (!sources.has('docs/releases/v'+release.version+'.md')) throw new Error('Missing release notes')
 rmSync('.generated', { recursive:true, force:true })
 function write(path, data) {
   mkdirSync(dirname('.generated/'+path), {recursive:true})
   writeFileSync('.generated/'+path, data)
 }
-function links(line, source) {
+const localized = route => /^(ru|en)\//.test(route)
+function links(line, source, lang) {
   return line.replace(/\]\(([^)\s]+)\)/g, (original, href) => {
     if (/^(?:#|https?:|mailto:)/.test(href)) return original
     const [file, hash] = href.split('#')
     const path = posix.normalize(posix.join(dirname(source),file))
-    const lang = source.startsWith('docs/ru/') ? 'ru' : 'en'
     let route = sources.get(path)
     if (path === 'docs/README.md' && !hash) route = lang + '/'
+    if (route && !localized(route)) route = lang+'/'+route
     const dest = route ? '/'+route : repo+'/blob/main/'+path
     return ']('+dest+(hash ? '#'+hash : '')+')'
   })
 }
-for (const [source, route] of sources) {
-  if (!lstatSync('../'+source).isFile()) throw new Error(source)
-  let text = readFileSync('../'+source, 'utf8')
-  if (/^(ru|en)\//.test(route)) {
-    text = text.replace(/^(?:\[Documentation\]|\[Документация\]|\[English\]|\[Русский\]).*$/m,'')
+
+function documentPage(source, route, lang) {
+  let text = read(source)
+  if (source.startsWith('docs/'+lang+'/')) {
+    // Drop the repository navigation only at the start of the guide.
+    text = text.replace(/^(# [^\n]+\n\s*)\[(?:Documentation|Документация|English|Русский)\].*?\n/, '$1')
   }
   let fenced = false
   text = text.split('\n').map(line => {
     if (line.trimStart().startsWith('```')) fenced = !fenced
-    return fenced ? line : links(line,source)
+    return fenced ? line : links(line,source,lang)
   }).join('\n')
-  write(route+'.md',text)
+  if (!localized(route)) {
+    const english = route==='changelog'||route.startsWith('releases/')
+    const header = lang==='ru'
+      ? {changelog:'История изменений',security:'Безопасность',roadmap:'План развития'}[route]
+      : {roadmap:'Roadmap'}[route]
+    if (header) text=text.replace(/^# .+/, '# '+header)
+    if (english && lang==='ru') {
+      text=text.replace(/^# (.+)\n/, (_,name)=>'# '+(route==='changelog'?name:'Релиз '+name)+
+        '\n\n_На английском языке · [Оригинал на GitHub]('+repo+'/blob/main/'+source+')_\n')
+    }
+  }
+  return text
 }
+
+let expectedCount
 for (const lang of languages) {
-  const examples = prompts(readFileSync('../docs/'+lang+'/examples.md','utf8'))
-  const meta = {layout:'page',sidebar:false,title:'Threads MCP',titleTemplate:false,lang,version,examples}
-  const index = '---\n'+JSON.stringify(meta)+'\n---\n\n<Home />\n'
-  write(lang+'/index.md',index)
-  if (lang==='ru') write('index.md',index)
+  for (const [source, route] of sources) {
+    if (localized(route) && !route.startsWith(lang+'/')) continue
+    const target = localized(route) ? route : lang+'/'+route
+    write(target+'.md',documentPage(source,route,lang))
+  }
+  const text = read('docs/'+lang+'/examples.md')
+  const count = promptCount(text)
+  if (expectedCount && count!==expectedCount) throw new Error('Example counts differ across languages')
+  expectedCount=count
+  const meta = {layout:'page',sidebar:false,title:'Threads MCP',titleTemplate:false,
+    lang,...release,count,examples:prompts(text)}
+  write(lang+'/index.md','---\n'+JSON.stringify(meta)+'\n---\n\n<Home />\n')
 }
+
+// Preserve previously shared links, including their fragments, under the project base.
+for (const route of ['', ...sources.values()].filter(route=>!localized(route))) {
+  const target=base+'ru/'+route+(route?'.html':'')
+  write('public/'+(route||'index')+'.html',`<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><title>Threads MCP</title><link rel="canonical" href="${site}ru/${route}${route?'.html':''}">
+<script>location.replace('${target}'+location.search+location.hash)</script>
+<meta http-equiv="refresh" content="0;url=${target}"></head><body><a href="${target}">Threads MCP</a></body></html>`)
+}
+write('public/social.png',readFileSync('social.png'))
+write('public/robots.txt','User-agent: *\nAllow: '+base+'\nSitemap: '+site+'sitemap.xml\n')

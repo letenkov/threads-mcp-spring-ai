@@ -1,4 +1,4 @@
-import {h} from 'vue'
+import {h,onMounted} from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import Home from './Home.vue'
 import '@fontsource-variable/manrope'
@@ -7,6 +7,14 @@ import './style.css'
 
 export default {
   extends:DefaultTheme,
+  setup() {
+    onMounted(()=>{
+      // VitePress renders the final K as text and the modifier as a CSS icon.
+      const button=document.querySelector('.DocSearch-Button')
+      button?.querySelector('.DocSearch-Button-Keys')?.setAttribute('aria-hidden','true')
+      button?.setAttribute('aria-keyshortcuts','Control+k Meta+k')
+    })
+  },
   enhanceApp({app}) { app.component('Home',Home) },
   Layout:()=>h(DefaultTheme.Layout,null,{
     'nav-bar-title-before':()=>h('svg',{viewBox:'0 0 36 36',class:'emblem','aria-hidden':'true'},[
