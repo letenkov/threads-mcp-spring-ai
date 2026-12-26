@@ -1,0 +1,96 @@
+name: Documentation site
+on:
+  pull_request:
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+      - 'docs/en/**'
+      - 'docs/ru/**'
+      - 'docs/releases/**'
+      - 'docs/ROADMAP.md'
+      - 'CHANGELOG.md'
+      - 'PRIVACY.md'
+      - 'PRIVACY.ru.md'
+      - 'SECURITY.md'
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+      - 'docs/en/**'
+      - 'docs/ru/**'
+      - 'docs/releases/**'
+      - 'docs/ROADMAP.md'
+      - 'CHANGELOG.md'
+      - 'PRIVACY.md'
+      - 'PRIVACY.ru.md'
+      - 'SECURITY.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - run: npm run build
+      - name: Check rendered pages and browser behavior
+        run: |
+          npm run preview &
+          preview=$!
+          trap 'kill "$preview" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused --fail --silent --show-error \
+            -o /dev/null http://127.0.0.1:4173/threads-mcp-spring-ai/ru/
+          npm test
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: website/.vitepress/dist
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the tested site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Check published pages and direct links
+        run: |
+          site=https://letenkov.github.io/threads-mcp-spring-ai
+          for path in '' ru/ en/ ru/plugin-installation.html en/plugin-installation.html sitemap.xml social.png; do
+            curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 5 \
+              --max-time 20 --output "$RUNNER_TEMP/page" "$site/$path"
+            test -s "$RUNNER_TEMP/page"
+            case "$path" in
+              ''|ru/|en/|*.html) grep -Fq "href=\"$site/" "$RUNNER_TEMP/page" ;;
+              sitemap.xml) grep -Fq "<loc>$site/en/</loc>" "$RUNNER_TEMP/page" ;;
+              social.png) grep -q 'PNG image data, 1200 x 630' <<< "$(file "$RUNNER_TEMP/page")" ;;
+            esac
+          done

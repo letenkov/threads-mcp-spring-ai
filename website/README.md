@@ -7,7 +7,7 @@ Run from this directory with Node.js and npm. The prototype was tested on Node.j
 ```sh
 npm ci
 npm run build
-npm run preview -- --host 127.0.0.1 --port 4173
+npm run preview
 ```
 
 Open the [Russian](http://127.0.0.1:4173/threads-mcp-spring-ai/ru/) or
@@ -19,5 +19,29 @@ The browser test stubs clipboard writes. It does not need a Threads account.
 Stop the preview before rebuilding. For theme changes use `npm run dev`.
 Restart after changing source documentation to regenerate `.generated/`.
 Edit guides in the repository's `docs/en` and `docs/ru`. Update the navigation
-in `scripts/content.mjs` when adding a guide. Shared pages keep their source language.
-This prototype has no deployment workflow.
+in `scripts/content.mjs` when adding a guide. Each language has its own navigation, home page author credit and page metadata. Security and Roadmap
+keep their bilingual source text. Release notes and the changelog stay in English
+with a notice in the Russian edition. Old shared URLs redirect to Russian pages.
+
+The home page takes the version from CHANGELOG.md, the release title from
+docs/ROADMAP.md and the example count from both guides. A missing matching
+release or inconsistent example numbering stops the build.
+
+Tests include Chromium keyboard and mobile navigation, rendered links, metadata,
+and an axe-core sample in both themes. Regenerate social.png with
+`CARD=1 node scripts/audit.mjs` after building if the branding changes.
+The sitemap uses the GitHub Pages project URL. The generated robots.txt is a
+project file. Crawlers look for robots.txt at the domain root, outside this project.
+
+## GitHub Pages
+
+The `Documentation site` workflow runs on changes to this project
+and the selected documentation sources. Pull requests build and test without deployment
+permissions. A push to main or a manual run on main publishes the tested
+`.vitepress/dist` directory to the `github-pages` environment. The repository must
+use GitHub Actions as its Pages source. No custom domain or server credentials are needed.
+
+After deployment the workflow checks the project root, both home pages, direct
+installation links, sitemap and social image. Check the release link from each
+home page against the published assets. To roll back, revert the site changes via
+a reviewed PR and let the main workflow build again.

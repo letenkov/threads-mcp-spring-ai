@@ -4,7 +4,8 @@
 
 ### Added
 
-- Added a local bilingual documentation prototype with search and copyable prompts from the existing guides.
+- Added a bilingual documentation site with search, copyable prompts, localized author credits and metadata, a sitemap and automated accessibility checks.
+- Build and test the documentation site independently and deploy the tested output from main to GitHub Pages.
 - Report the M8ven trust grade for the exact release commit in the GitHub Actions summary after asset verification. Compare it with v0.6.1 without blocking publication.
 
 ## 0.6.1 — 2026-12-26
