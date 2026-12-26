@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- [Project refactoring plan](docs/development/v0.8.2-plan.md) and [baseline review](docs/development/v0.8.2-review.md) covering Java, packaging, CI and documentation.
+
 ## 0.8.1 — 2026-12-26
 
 ### Added

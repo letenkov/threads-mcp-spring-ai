@@ -41,6 +41,7 @@
 
 ## Development · Разработка
 
+- [План v0.8.2 · Качество кода и рефакторинг](development/v0.8.2-plan.md) · [Ревизия R0](development/v0.8.2-review.md)
 - [План v0.8.1 · Инструменты и документация](development/v0.8.1-plan.md) · [Проверки v0.8.1](development/v0.8.1-review.md)
 - [План v0.8.0 · Расширенная аналитика](development/v0.8.0-plan.md) · [Контракт MCP](development/advanced-analytics.md) · [Исследование Threads Insights](research/threads-insights.md) · [Проверки v0.8.0](development/v0.8.0-review.md)
 - [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md) · [Проверки v0.7.0](development/v0.7.0-review.md)
