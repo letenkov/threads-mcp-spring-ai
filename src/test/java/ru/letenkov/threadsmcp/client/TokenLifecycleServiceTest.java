@@ -5,8 +5,6 @@ import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +30,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
 import org.springframework.web.client.RestClient;
 
+import ru.letenkov.threadsmcp.TestClock;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.config.TokenLifecycleConfiguration;
 import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
@@ -69,19 +68,7 @@ class TokenLifecycleServiceTest {
     private static final String BASE = "https://graph.threads.net/";
     private static final Duration INTERVAL = ofHours(6);
     private final AtomicReference<Instant> now = new AtomicReference<>(START);
-    private final Clock clock = new Clock() {
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        public Clock withZone(ZoneId zone) {
-            return Clock.fixed(now.get(), zone);
-        }
-
-        public Instant instant() {
-            return now.get();
-        }
-    };
+    private final Clock clock = new TestClock(now::get);
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer mock =
             MockRestServiceServer.bindTo(builder).build();

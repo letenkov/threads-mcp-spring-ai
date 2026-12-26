@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Consolidated test clocks and private token store setup. Each test still controls its own time and files.
 - Separated owner command dispatch and token provider setup from Spring startup. Existing command exit codes and transport restrictions are unchanged.
 - Migrated input validation to Spring AI’s generic MCP server customizer. Invalid tool arguments still return a generic error without echoing the input.
 - Updated PNG previews to use the four-argument MCP ImageContent constructor. The serialized response is unchanged.

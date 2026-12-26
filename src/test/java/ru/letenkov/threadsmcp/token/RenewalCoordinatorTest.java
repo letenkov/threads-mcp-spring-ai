@@ -49,15 +49,9 @@ class RenewalCoordinatorTest {
 
     @BeforeEach
     void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(
-                temp.toRealPath().resolve("private"),
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-        file = Files.createFile(dir.resolve("token.json"), TokenFile.privateMode());
-        writerLock = dir.resolve("token.json.lock");
-        maintenanceLock = dir.resolve("token.json.maintenance.lock");
-        try (var in = getClass().getResourceAsStream("/fixtures/store-v2.json")) {
-            Files.write(file, in.readAllBytes());
-        }
+        file = RenewalFixture.createStore(temp);
+        writerLock = file.resolveSibling("token.json.lock");
+        maintenanceLock = file.resolveSibling("token.json.maintenance.lock");
         source = new TokenFile(file, "42");
         // A v1 installation already has the writer inode before maintenance provisions v2.
         try (var ignored = new FileTokenStore(file, "42")) {

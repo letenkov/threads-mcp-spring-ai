@@ -150,8 +150,16 @@ still returns `WRITE_DISABLED` even with the local tool flags enabled.
 ### Writer renewal recovery
 
 ```bash
-./mvnw -B --no-transfer-progress -Dtest=SharedRenewalTest,SharedTokenProviderTest,RenewalCoordinatorTest,TokenLifecycleServiceTest test
+./mvnw -B --no-transfer-progress -Dtest=TokenRequestTest,SharedRenewalTest,SharedTokenProviderTest,RenewalCoordinatorTest,TokenLifecycleServiceTest test
 ```
+
+Run each class separately with `-Dtest=ClassName` as well as together.
+[TestClock](../../src/test/java/ru/letenkov/threadsmcp/TestClock.java)
+reads the current instant from the test that owns it. A zone change returns
+a fixed snapshot. [RenewalFixture](../../src/test/java/ru/letenkov/threadsmcp/token/RenewalFixture.java)
+copies the v2 fixture into a private directory for each test. The coordinator
+tests create their own locks to check the order of migration. The provider
+and renewal tests start with both locks in place.
 
 [SharedRenewalTest](../../src/test/java/ru/letenkov/threadsmcp/token/SharedRenewalTest.java)
 uses a controlled clock, synthetic credentials and request counters in Spring's

@@ -9,7 +9,6 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +33,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
+import ru.letenkov.threadsmcp.TestClock;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
@@ -80,19 +80,7 @@ class SharedTokenProviderTest {
     private final MockRestServiceServer mock =
             MockRestServiceServer.bindTo(builder).build();
     private Instant now = NOW;
-    private final Clock clock = new Clock() {
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        public Clock withZone(ZoneId zone) {
-            return Clock.fixed(now, zone);
-        }
-
-        public Instant instant() {
-            return now;
-        }
-    };
+    private final Clock clock = new TestClock(() -> now);
     private Path file;
     private RenewalCoordinator session;
     private ManagedTokenProvider.Shared tokens;
@@ -100,15 +88,7 @@ class SharedTokenProviderTest {
 
     @BeforeEach
     void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(
-                temp.toRealPath().resolve("private"),
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-        file = Files.createFile(dir.resolve("token.json"), TokenFile.privateMode());
-        Files.createFile(dir.resolve("token.json.lock"), TokenFile.privateMode());
-        Files.createFile(dir.resolve("token.json.maintenance.lock"), TokenFile.privateMode());
-        try (var in = getClass().getResourceAsStream("/fixtures/store-v2.json")) {
-            Files.write(file, in.readAllBytes());
-        }
+        file = RenewalFixture.createStoreWithLocks(temp);
         session = RenewalCoordinator.open(file, "42", POLICY, clock);
         tokens = session.tokens();
         client = ManagedFixture.sharedClient("42", clock, tokens, builder.build());

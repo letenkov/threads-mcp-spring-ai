@@ -4,12 +4,9 @@ import java.io.IOException;
 import java.net.http.HttpTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +27,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
+import ru.letenkov.threadsmcp.TestClock;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
@@ -75,19 +73,7 @@ class SharedRenewalTest {
     private final AtomicInteger refreshes = new AtomicInteger();
     private final AtomicInteger verifications = new AtomicInteger();
     private volatile Instant now = START;
-    private final Clock clock = new Clock() {
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        public Clock withZone(ZoneId zone) {
-            return Clock.fixed(now, zone);
-        }
-
-        public Instant instant() {
-            return now;
-        }
-    };
+    private final Clock clock = new TestClock(() -> now);
     private Path file;
     private RenewalReader reader;
     private RenewalCoordinator session;
@@ -106,15 +92,7 @@ class SharedRenewalTest {
 
     @BeforeEach
     void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(
-                temp.toRealPath().resolve("private"),
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-        file = Files.createFile(dir.resolve("token.json"), TokenFile.privateMode());
-        Files.createFile(dir.resolve("token.json.lock"), TokenFile.privateMode());
-        Files.createFile(dir.resolve("token.json.maintenance.lock"), TokenFile.privateMode());
-        try (var in = getClass().getResourceAsStream("/fixtures/store-v2.json")) {
-            Files.write(file, in.readAllBytes());
-        }
+        file = RenewalFixture.createStoreWithLocks(temp);
         reader = new RenewalReader(file, "42", POLICY);
     }
 

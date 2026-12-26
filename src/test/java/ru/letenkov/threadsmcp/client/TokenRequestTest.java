@@ -23,6 +23,7 @@ import org.springframework.test.web.client.ResponseActions;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
+import ru.letenkov.threadsmcp.TestClock;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 import ru.letenkov.threadsmcp.token.TokenState;
 
@@ -192,22 +193,7 @@ class TokenRequestTest {
     @ValueSource(ints = {5, 10})
     void networkTimeCountsAgainstLifetime(int delaySeconds) {
         var time = new AtomicReference<>(NOW);
-        Clock clock = new Clock() {
-            @Override
-            public java.time.ZoneId getZone() {
-                return ZoneOffset.UTC;
-            }
-
-            @Override
-            public Clock withZone(java.time.ZoneId zone) {
-                return Clock.fixed(time.get(), zone);
-            }
-
-            @Override
-            public Instant instant() {
-                return time.get();
-            }
-        };
+        Clock clock = new TestClock(time::get);
         var client = new ThreadsApiClient(
                 new ThreadsProperties("", "", "v1.0", Duration.ofSeconds(5), Duration.ofSeconds(30)),
                 builder.build(),
