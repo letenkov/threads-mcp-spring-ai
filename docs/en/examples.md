@@ -1,4 +1,4 @@
-# 18 example prompts for Threads MCP
+# 24 example prompts for Threads MCP
 
 [Русский](../ru/examples.md) · [Installation](plugin-installation.md) · [Tool reference](tools.md)
 
@@ -8,6 +8,8 @@ Open a **This computer** chat and copy a prompt below. Select the local
 `threads-mcp` plugin for account access. Replace anything in square brackets
 with your own details.
 
+- **What’s happening on Threads?** Find [recent posts](#19-what-are-people-saying-about-spring-ai) or [top posts by topic tag](#20-top-posts-by-topic-tag).
+- **Who mentioned me?** Review [mentions from the past week](#23-who-mentioned-me-this-week) or [questions for me](#24-what-did-people-ask-me).
 - **What interests my readers?** Check [weekly insights](#4-how-did-my-week-go) or [compare posts](#5-which-posts-got-the-most-reactions-per-view).
 - **Who should I reply to?** Find [unanswered comments](#11-who-havent-i-replied-to-yet), then [prepare a reply](#15-reply-to-a-comment).
 - **What should I post?** Start with a [draft](#13-draft-a-post) or [prepare a new post](#14-new-post).
@@ -206,3 +208,59 @@ how many posts you could check.
 
 A post can still have gone through even if it’s missing from recent results.
 See [how to check after an error](publishing.md).
+
+## 19. What are people saying about Spring AI
+
+Examples 19–24 require version 0.7.0 or later. Check [app permissions](meta-setup.md).
+If search returns only your own posts, the results won’t tell you what others are saying.
+
+```text
+Use threads-mcp to find five recent posts that mention “Spring AI”.
+Give me a one-sentence summary and a link for each post.
+Tell me if all the posts are mine. Skip web search.
+```
+
+## 20. Top posts by topic tag
+
+```text
+Show me five top posts with the Java topic tag using threads-mcp.
+I’m looking for people to follow. Give me each author’s handle,
+what they write about and which post to read first. Link to the originals.
+```
+
+## 21. Five more posts
+
+Send this in the same chat after example 19 or 20.
+
+```text
+Show me the next five results from that threads-mcp search.
+Keep the same topic and sort order. Skip posts I’ve already seen
+in this chat. Tell me if there’s no next page.
+```
+
+## 22. Ideas for my next post
+
+```text
+Use threads-mcp to find ten recent posts about [topic].
+Which questions come up most often? Suggest three ideas for my next
+post and link each idea to the post that inspired it.
+If you find only a few questions, stick to those.
+```
+
+## 23. Who mentioned me this week
+
+```text
+Use threads-mcp to check who mentioned my profile in the past seven days.
+Group posts by author. For each mention, give me the date,
+a little context and a link to the post. If the list is empty,
+say the API returned no mentions for that period.
+```
+
+## 24. What did people ask me
+
+```text
+Use threads-mcp to check the last ten mentions of my profile.
+Pick out questions directed at me. Show each question, link to the post
+and draft a short reply. Ask me for any facts you need.
+Don’t send anything.
+```

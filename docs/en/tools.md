@@ -2,7 +2,7 @@
 
 Experimental · [Desktop images](images.md). Simulation enables `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. Live mode adds `threads_check_image_connection()`.
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.7.0 · [18 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.7.0 · [24 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
