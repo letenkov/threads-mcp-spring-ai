@@ -306,8 +306,10 @@ Tags, manual dispatch and stable releases always use full CI.
 Three Java 21 jobs run concurrently. Two run `StdioTest` and
 `StdioHandoffTest` in isolation. The packaging job runs `clean verify`
 with just those classes excluded. Keep the matrix and exclusions in sync.
-The second clean build uses `-DskipTests clean package` in a separate
-directory. Both builds must produce identical JARs, ZIPs and SHA-256 files.
+The first build runs with `TZ=UTC`. The second runs with `TZ=Europe/Moscow`
+and uses `-DskipTests clean package` in a separate directory.
+Both builds must produce byte-identical JARs, ZIPs and SHA-256 files.
+The comparison includes all archive metadata.
 The packaging job also tests the packaged JAR over STDIO. Publishing
 requires successful packaging and both isolated suites.
 

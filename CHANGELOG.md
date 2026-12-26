@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- Maven now uses UTC for packaging so the host time zone no longer changes JAR timestamps, plugin ZIPs or their checksums.
 - The English and Russian README tables now include both Desktop image tools and explain when a confirmed draft goes live.
 
 ### Removed
