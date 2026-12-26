@@ -6,8 +6,8 @@ import java.nio.file.Path;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
-import ru.letenkov.threadsmcp.client.ThreadsApiClient;
-import ru.letenkov.threadsmcp.client.ThreadsApiClient.ImageConnection;
+import ru.letenkov.threadsmcp.client.ImageConnectionCheck;
+import ru.letenkov.threadsmcp.client.ImageConnectionCheck.ImageConnection;
 
 /** Interactive owner command. Never starts Spring, imports credentials or opens a journal. */
 public final class ImageConnectionCommand {
@@ -23,7 +23,7 @@ public final class ImageConnectionCommand {
                 Path.of(System.getProperty("user.home"), ".threads-mcp"),
                 console::readLine,
                 System.err,
-                ThreadsApiClient::checkLiveIdentities);
+                ImageConnectionCheck::checkLiveIdentities);
     }
 
     static int check(

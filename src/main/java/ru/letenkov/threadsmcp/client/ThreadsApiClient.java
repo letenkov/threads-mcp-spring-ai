@@ -73,37 +73,6 @@ public final class ThreadsApiClient {
         return guard;
     }
 
-    public record ImageConnection(
-            String code,
-            ImagePublication.Stage stage,
-            boolean threadsVerified,
-            boolean pageVerified,
-            ImageDiagnostic diagnostic) {}
-
-    public static ImageConnection checkLiveIdentities(
-            ru.letenkov.threadsmcp.token.ImageSettings settings, Runnable guard) {
-        guard.run();
-        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard);
-        return checkIdentities(new ImageApi(wire, settings.page(), settings.account(), guard));
-    }
-
-    static ImageConnection checkIdentities(ImageApi api) {
-        var stage = ImagePublication.Stage.THREADS_PROFILE;
-        try {
-            api.profile();
-            stage = ImagePublication.Stage.FACEBOOK_PAGE;
-            api.page();
-            return new ImageConnection("IDENTITIES_VERIFIED", ImagePublication.Stage.COMPLETE, true, true, null);
-        } catch (RuntimeException stopped) {
-            return new ImageConnection(
-                    "IDENTITY_CHECK_FAILED",
-                    stage,
-                    stage == ImagePublication.Stage.FACEBOOK_PAGE,
-                    false,
-                    ImageDiagnostic.from(stopped));
-        }
-    }
-
     public static ImagePublication.Result simulateImage(
             ImageJournal journal,
             String page,

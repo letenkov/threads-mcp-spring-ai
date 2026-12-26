@@ -568,8 +568,12 @@ It must never accept all three choices in live mode or create a live journal.
 ZIP tests require the same image tool names in simulation and live mode, with
 11 tools without replies and 12 with replies. Check titles and all four hints.
 The default catalog has eight read tools. The owner CLI runs outside MCP.
-ImagePublicationTest changes each identity after a successful check and requires
-zero uploads. Fixture tests verify GET order,
-early termination, numeric Graph errors, redaction and missing HTTP status.
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageConnectionCheckTest,ImagePublicationTest,DesktopImportTest,LiveImageExchangeTest test`.
+ImageConnectionCheckTest verifies GET order, early termination, revocation
+between requests and missing HTTP status. DesktopImportTest checks consent,
+exit codes and safe CLI output. ImagePublicationTest compares numeric Graph
+errors and redaction across both paths. It changes each identity after a
+successful check and requires zero uploads.
 A live post requires separate owner approval. Verify the Page, source, post,
 cleanup and recheck, then check availability again after 24–48 hours.

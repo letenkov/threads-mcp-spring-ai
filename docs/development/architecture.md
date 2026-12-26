@@ -33,8 +33,11 @@ The [Desktop preview](../en/images.md) connects the local snapshot reader to
 two optional Desktop tools through DesktopImages. They share the text form guard
 and PublishingService caption validation. In v0.8.1 both image modes register the same two tools.
 [ImageConnectionCommand](../../src/main/java/ru/letenkov/threadsmcp/token/ImageConnectionCommand.java)
-runs before Spring startup with separate terminal consent. It uses the same
-identity requests without drafts or journals. Publication checks both IDs independently.
+runs before Spring startup. After terminal consent, it delegates to
+[ImageConnectionCheck](../../src/main/java/ru/letenkov/threadsmcp/client/ImageConnectionCheck.java).
+The check reads the Threads profile through ImageApi before requesting the Facebook Page.
+A failed profile check stops the sequence. No draft or publication journal is opened.
+Publication checks both IDs independently.
 After approval, PublishingService passes the single-use PNG to
 [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
 The default image path constructs a local fixture. Explicit live mode pins the verified

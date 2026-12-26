@@ -105,20 +105,11 @@ class ImagePublicationTest {
         journal = new ImageJournal(temp.toRealPath(), Clock.systemUTC());
     }
 
-    private ThreadsApiClient.ImageConnection checkConnection() {
-        var result = ThreadsApiClient.checkIdentities(new ImageApi(wire, "73", "42", () -> {}));
+    private ImageConnectionCheck.ImageConnection checkConnection() {
+        var result = ImageConnectionCheck.checkIdentities(new ImageApi(wire, "73", "42", () -> {}));
         assertTrue(calls.stream().allMatch(r -> r.method().equals("GET") && r.body() == null));
         assertFalse(java.nio.file.Files.exists(temp.resolve("image-publication.json")));
         return result;
-    }
-
-    @Test
-    void connectionUsesOnlyTwoIdentityReads() {
-        var result = checkConnection();
-        assertEquals(List.of(PROFILE, PAGE), calls.stream().map(Request::step).toList());
-        assertTrue(result.threadsVerified() && result.pageVerified());
-        assertEquals("IDENTITIES_VERIFIED", result.code());
-        assertNull(result.diagnostic());
     }
 
     @ParameterizedTest
@@ -144,24 +135,6 @@ class ImagePublicationTest {
         assertEquals(result.diagnostic(), stopped.diagnostic());
         assertEquals(Outcome.NOT_STARTED, stopped.publication());
         assertEquals(0, count(UPLOAD));
-    }
-
-    @Test
-    void malformedPageResponseHasNoInventedApiCode() {
-        replace(PAGE, new Response(503, "text/html", "sensitive".getBytes(UTF_8), null));
-        var result = checkConnection();
-        assertEquals(Stage.FACEBOOK_PAGE, result.stage());
-        assertEquals(new ImageDiagnostic(ImageDiagnostic.Reason.HTTP_ERROR, 503, null), result.diagnostic());
-    }
-
-    @Test
-    void networkFailureHasNoInventedHttpStatus() {
-        modify = (r, response) -> {
-            throw ImageDiagnostic.stop(ImageDiagnostic.Reason.TLS_BEFORE_SEND);
-        };
-        var result = checkConnection();
-        assertEquals(Stage.THREADS_PROFILE, result.stage());
-        assertEquals(new ImageDiagnostic(ImageDiagnostic.Reason.TLS_BEFORE_SEND, null, null), result.diagnostic());
     }
 
     private Result run() {
@@ -271,21 +244,6 @@ class ImagePublicationTest {
                         : Stage.FACEBOOK_PAGE,
                 run().stage());
         assertEquals(0, count(UPLOAD));
-    }
-
-    @ParameterizedTest
-    @EnumSource(
-            value = Step.class,
-            names = {"PAGE", "PROFILE"})
-    void connectionStopsAtFirstWrongIdentity(Step step) {
-        replace(step, json(Map.of("id", "9", "username", "other")));
-        var result = checkConnection();
-        assertEquals(
-                step == PROFILE ? List.of(PROFILE) : List.of(PROFILE, PAGE),
-                calls.stream().map(Request::step).toList());
-        assertEquals(step == PROFILE ? Stage.THREADS_PROFILE : Stage.FACEBOOK_PAGE, result.stage());
-        assertEquals(
-                ImageDiagnostic.Reason.IDENTITY_MISMATCH, result.diagnostic().reason());
     }
 
     @ParameterizedTest

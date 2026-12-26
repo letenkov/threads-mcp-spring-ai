@@ -25,6 +25,9 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ImageConnectionCheck.ImageConnection;
+import ru.letenkov.threadsmcp.client.ImageDiagnostic;
+import ru.letenkov.threadsmcp.client.ImagePublication.Stage;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
@@ -195,7 +198,7 @@ class DesktopImportTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CHECK", "deny", "eof", "revoked", "bad", "offline"})
+    @ValueSource(strings = {"CHECK", "deny", "eof", "revoked", "bad", "offline", "mismatch"})
     void ownerImageDiagnostic(String scenario) throws Exception {
         Files.writeString(config, INPUT + "threads.publish-enabled=true\n");
         mock.expect(requestTo("https://graph.threads.net/v1.0/me?fields=id"))
@@ -244,12 +247,15 @@ class DesktopImportTest {
                     if (scenario.equals("offline")) {
                         throw new IllegalStateException("raw-secret");
                     }
-                    return new ThreadsApiClient.ImageConnection(
-                            "IDENTITIES_VERIFIED",
-                            ru.letenkov.threadsmcp.client.ImagePublication.Stage.COMPLETE,
-                            true,
-                            true,
-                            null);
+                    if (scenario.equals("mismatch")) {
+                        return new ImageConnection(
+                                "IDENTITY_CHECK_FAILED",
+                                Stage.FACEBOOK_PAGE,
+                                true,
+                                false,
+                                new ImageDiagnostic(ImageDiagnostic.Reason.IDENTITY_MISMATCH, 200, null));
+                    }
+                    return new ImageConnection("IDENTITIES_VERIFIED", Stage.COMPLETE, true, true, null);
                 });
         int expected =
                 switch (scenario) {
@@ -259,6 +265,11 @@ class DesktopImportTest {
                     default -> 3;
                 };
         assertEquals(expected, exit);
+        if (scenario.equals("mismatch")) {
+            assertTrue(bytes.toString()
+                    .contains("IDENTITY_CHECK_FAILED stage=FACEBOOK_PAGE threadsVerified=true pageVerified=false"));
+            assertTrue(bytes.toString().contains("reason=IDENTITY_MISMATCH"));
+        }
         assertTrue(bytes.toString().contains(exit == 0 ? "IDENTITIES_VERIFIED stage=COMPLETE" : "stage="));
         assertFalse(bytes.toString().contains("token") || bytes.toString().contains("raw-secret"));
         assertArrayEquals(before, Files.readAllBytes(file));
