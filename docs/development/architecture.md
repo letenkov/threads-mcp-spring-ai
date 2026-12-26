@@ -97,6 +97,18 @@ turns annotated beans into tool specifications. Automatic annotation scanning is
 disabled to avoid duplicate registration. Each input schema rejects unknown keys.
 The SDK validator reports a generic `INVALID_ARGUMENT` instead of echoing the input.
 
+Desktop selects post, image and reply handlers from the startup grants. They
+share one confirmation guard. The server rejects a mix of Desktop handlers
+and standalone write or diagnostic tools. After selection, ToolConfiguration
+applies the strict input schema and adjusts the image publication title and
+open-world hint for simulation.
+
+[ImageToolResults](../../src/main/java/ru/letenkov/threadsmcp/mcp/ImageToolResults.java)
+maps the publication outcome to an MCP response. A post ID with an unfinished
+workflow yields `PUBLISHED_INCOMPLETE`. Without a post ID the response
+distinguishes an unknown outcome from a stopped operation. Simulation keeps
+the result under `simulation` and uses its own recovery command.
+
 | Component | Responsibility |
 |---|---|
 | ProfileTools, PostTools, InsightsTools, ReplyTools | Eight read operations in the current source. Each delegates to the API client |

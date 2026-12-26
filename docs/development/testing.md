@@ -562,6 +562,13 @@ wrong dimensions, unknown profile, changed segment numbering, truncation,
 duplicate segments and trailing data. ImagePublicationTest checks that a rejected
 source never reaches container creation and keeps its reason after cleanup.
 
+## Image tool responses
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageToolResultsTest test`
+to compare text and structured JSON for four live outcomes and two simulation
+outcomes. These fixtures check error flags, optional fields and recovery commands
+without making network requests.
+
 ## Image simulation recovery
 
 Run `./mvnw -o -B --no-transfer-progress -Dtest=PublishJournalTest,ImageJournalTest,ImageCrashTest,RenewalCoordinatorTest test`

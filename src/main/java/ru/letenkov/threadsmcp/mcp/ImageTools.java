@@ -17,7 +17,6 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import tools.jackson.databind.json.JsonMapper;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
-import ru.letenkov.threadsmcp.client.ImagePublication.Outcome;
 import ru.letenkov.threadsmcp.service.DesktopImages;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 
@@ -71,7 +70,7 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
                     .isError(false)
                     .structuredContent(JsonMapper.shared().valueToTree(info))
                     .addTextContent(notice() + describe(preview.details()) + "\nСрок до 5 минут")
-                    .addContent(new ImageContent(null, preview.png(), "image/png"))
+                    .addContent(new ImageContent(null, preview.png(), "image/png", null))
                     .build();
         });
     }
@@ -111,47 +110,7 @@ public record ImageTools(DesktopImport.Permissions permissions, DesktopImages se
                                             "delete",
                                                     "3. Имитировать удаление копии Facebook "
                                                             + "после проверки или окончательного отказа")));
-            var info = new LinkedHashMap<String, Object>();
-            if (service.live()) {
-                info.put("operationId", result.operationId());
-                info.put("stage", result.stage());
-                info.put("timing", result.timing());
-                if (result.diagnostic() != null) {
-                    info.put("diagnostic", result.diagnostic());
-                }
-                info.put("cleanup", result.cleanup());
-                info.put("publication", result.publication());
-                info.put("verified", result.verified());
-                info.put("rechecked", result.rechecked());
-                if (result.postId() != null) {
-                    info.put("postId", result.postId());
-                }
-                info.put(
-                        "code",
-                        result.complete()
-                                ? "PUBLISHED"
-                                : result.postId() != null
-                                        ? "PUBLISHED_INCOMPLETE"
-                                        : result.publication() == Outcome.UNKNOWN
-                                                ? "PUBLISH_OUTCOME_UNKNOWN"
-                                                : "IMAGE_STOPPED");
-                if (!result.complete()) {
-                    info.put(
-                            "recovery",
-                            "Не повторяйте операцию. Проверьте Threads, Facebook и --inspect-image-publications.");
-                }
-                return ToolResults.result(info, !result.complete());
-            }
-            info.put("code", result.complete() ? "SIMULATED_ONLY" : "SIMULATION_STOPPED");
-            info.put("operationId", result.operationId());
-            info.put("simulation", result);
-            if (!result.complete()) {
-                info.put(
-                        "recovery",
-                        "Не повторяйте операцию. Сверьте operationId "
-                                + "через --inspect-image-simulations. Отправки в Meta нет.");
-            }
-            return ToolResults.result(info, !result.complete());
+            return service.live() ? ImageToolResults.live(result) : ImageToolResults.simulation(result);
         });
     }
 

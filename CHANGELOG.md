@@ -9,6 +9,9 @@
 
 ### Changed
 
+- Migrated input validation to Spring AI’s generic MCP server customizer. Invalid tool arguments still return a generic error without echoing the input.
+- Updated PNG previews to use the four-argument MCP ImageContent constructor. The serialized response is unchanged.
+- Separated Desktop tool selection from MCP schema and hint handling. Image publication and simulation keep their existing response formats and recovery messages.
 - Shared file locking and durable writes across the text, simulated image and live image journals. Each keeps its own lock, file format and recovery rules.
 - Separated image comparison from snapshot decoding and consolidated consent checks. PNG matching and JPEG tolerances are unchanged.
 - Extracted Insights response mapping from the API client. Metric order, missing values, link clicks and audience breakdowns retain their existing formats.
