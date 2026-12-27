@@ -59,7 +59,7 @@ def check_metadata(tool, *, live=False):
             raise AssertionError(f"Unexpected {key} for {name}")
 
 
-def run_smoke(jar: Path, ping=False, writes=False) -> set:
+def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> set:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
     with ZipFile(jar) as archive:
@@ -67,6 +67,8 @@ def run_smoke(jar: Path, ping=False, writes=False) -> set:
     version = manifest.get("Implementation-Version")
     if not version:
         raise AssertionError("Missing JAR implementation version")
+    if expected_version is not None and version != expected_version:
+        raise ValueError(f"Expected JAR version {expected_version}")
     messages = queue.Queue()
     child = subprocess.Popen(
         ["java", "-jar", str(jar.resolve()), "--spring.config.location=classpath:/application.yml"] + (["--threads.bootstrap.smoke-enabled=true"] if ping else []),
@@ -194,12 +196,22 @@ def save_catalog(path, names):
         path.write_text("".join(name + "\n" for name in sorted(names)), encoding="utf-8")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path, nargs="?", default=Path("target/threads-mcp-spring-ai.jar"))
     parser.add_argument("--catalog-out", type=Path, help="Save public tool names for release checks")
-    args = parser.parse_args()
+    parser.add_argument("--read-only-version", help="Check only the read-only server at this JAR version")
+    args = parser.parse_args(argv)
+    if args.read_only_version is not None:
+        if args.catalog_out:
+            parser.error("--catalog-out requires the complete public catalog")
+        run_smoke(args.jar, expected_version=args.read_only_version)
+        return
     public = run_smoke(args.jar)
     run_smoke(args.jar, ping=True)  # The opt-in diagnostic catalog is not public.
     public.update(run_smoke(args.jar, writes=True))
     save_catalog(args.catalog_out, public)
+
+
+if __name__ == "__main__":
+    main()

@@ -90,6 +90,22 @@ class MetadataTest(unittest.TestCase):
             smoke_stdio.check_metadata(dict(tool, title=tool["name"]), live=True)
 
 
+class ReadOnlyFallbackTest(unittest.TestCase):
+    def test_only_read_catalog_is_requested(self):
+        with patch("smoke_stdio.run_smoke") as smoke:
+            smoke_stdio.main(["saved.jar", "--read-only-version", "0.8.2"])
+            smoke.assert_called_once_with(Path("saved.jar"), expected_version="0.8.2")
+
+    def test_unexpected_version_is_not_executed(self):
+        with TemporaryDirectory() as root, patch("smoke_stdio.subprocess.Popen") as launch:
+            jar = Path(root) / "wrong.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("META-INF/MANIFEST.MF", "Implementation-Version: 0.8.1\n")
+            with self.assertRaisesRegex(ValueError, "Expected JAR version"):
+                smoke_stdio.main([str(jar), "--read-only-version", "0.8.2"])
+            launch.assert_not_called()
+
+
 class SmokeShutdownTest(unittest.TestCase):
     def run_child(self, mode):
         popen = subprocess.Popen

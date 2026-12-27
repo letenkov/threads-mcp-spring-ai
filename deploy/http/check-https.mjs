@@ -18,7 +18,12 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { checkCatalog, checkMissingCredentials } from './check-catalog.mjs'
 import { checkLimits } from './check-limits.mjs'
+import { checkRollback } from './check-rollback.mjs'
 
+const [mode, jar, ...extra] = process.argv.slice(2)
+if (mode !== undefined && (mode !== '--rollback' || !jar || extra.length)) {
+  throw new Error('Usage: node check-https.mjs [--rollback /path/to/previous.jar]')
+}
 const cwd = import.meta.dirname
 const work = mkdtempSync(join(tmpdir(), 'threads-https-'))
 const tls = join(work, 'tls')
@@ -36,7 +41,10 @@ const env = {
   NGINX_CONFIG: join(work, 'nginx.conf'),
 }
 const project = 'threads-tls-' + work.slice(-6).toLowerCase()
-function compose(...args) {
+const compose = (...args) => stack(project, ...args)
+const candidate = (...args) =>
+  stack(project + '-candidate', '-f', join(work, 'candidate.yaml'), ...args)
+function stack(name, ...args) {
   return execFileSync(
     'docker',
     [
@@ -44,7 +52,7 @@ function compose(...args) {
       '--env-file',
       '/dev/null',
       '-p',
-      project,
+      name,
       '-f',
       'compose.yaml',
       '-f',
@@ -135,7 +143,10 @@ function fixtures() {
       'https://issuer.example.org/keys',
       'https://127.0.0.1:9443/keys',
     ) +
-      'threads.http.origin=https://allowed.example.org\nspring.ai.mcp.server.streamable-http.session-idle-timeout=4s\n' +
+      'threads.http.origin=https://allowed.example.org\n' +
+      (mode === '--rollback'
+        ? ''
+        : 'spring.ai.mcp.server.streamable-http.session-idle-timeout=4s\n') +
       'spring.ai.mcp.server.streamable-http.max-sessions=2\n' +
       'spring.ai.mcp.server.streamable-http.keep-alive-interval=1s\n',
   )
@@ -191,11 +202,14 @@ function bearer(signer, overrides = {}) {
 }
 
 async function verify(ca) {
-  const binding = compose('port', 'mcp', '8443')
-  assert.match(binding, /^127\.0\.0\.1:\d+$/)
+  function port(stack) {
+    const binding = stack('port', 'mcp', '8443')
+    assert.match(binding, /^127\.0\.0\.1:\d+$/)
+    return Number(binding.split(':')[1])
+  }
   const options = {
     hostname: '127.0.0.1',
-    port: Number(binding.split(':')[1]),
+    port: port(compose),
     servername: host,
     agent: false,
     ca,
@@ -282,6 +296,35 @@ async function verify(ca) {
   }
   await initialize()
   await catalog()
+  if (mode === '--rollback') {
+    const current = signingKey('current')
+    return checkRollback({
+      compose,
+      candidate,
+      work,
+      env,
+      jar,
+      async rejectOwner() {
+        options.port = port(candidate)
+        await retry(() => expect(200, 'GET', metadata))
+        await openSession(403)
+        // The issuer rotates independently of the application being rolled back.
+        publishKeys(current)
+      },
+      async recover() {
+        options.port = port(compose)
+        const restored = await retry(() => expect(200, 'GET', metadata))
+        assert.equal(JSON.parse(restored.text).resource, resource)
+        await expect(401, 'GET', '/mcp')
+        await openSession(401)
+        auth.Authorization = bearer(current)
+        await expect(404, 'POST', '/mcp', { ...session, ...auth }, list)
+        await initialize()
+        await catalog()
+        await checkMissingCredentials(rpc)
+      },
+    })
+  }
   await expect(400, 'POST', '/mcp', { ...session, 'MCP-Protocol-Version': 'invalid' }, list)
   await expect(
     400,
