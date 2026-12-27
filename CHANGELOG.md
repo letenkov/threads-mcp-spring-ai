@@ -2,9 +2,23 @@
 
 ## Unreleased
 
+### Added
+
 - Added a project blog with a Russian article on MCP and REST APIs and an English summary.
 - Expanded the [English](docs/en/faq.md) and [Russian](docs/ru/faq.md) FAQs with setup, search, publishing and analytics guidance.
+- [Deployment plan](docs/development/v0.9.0-plan.md) and [Streamable HTTP review](docs/development/v0.9.0-review.md) covering local checks and remaining deployment work.
+- [Deployment architecture](docs/development/adr/008-http-deployment.md) for a single owner, including proxy networking, OAuth and rollback criteria.
+- [Docker and Compose setup](deploy/http/README.md) for local Streamable HTTP checks without published ports or Meta credentials.
+- [Optional HTTPS proxy](deploy/http/README.md) and an isolated test for MCP sessions, SSE streaming and certificate rotation.
+- Local JWT validation, JWKS rotation and recovery checks, plus an [OAuth acceptance guide](deploy/http/README.md) for Inspector and ChatGPT.
+- Request limits, recovery tests and a [local proxy log summary](deploy/http/alerts.awk) for the single-owner HTTPS deployment.
+- Shared input schema checks for eight read tools across STDIO, HTTP and HTTPS, with reply and conversation fixtures and offline authorization checks.
+- [English](docs/en/http-deployment.md) and [Russian](docs/ru/http-deployment.md) local HTTPS, update and recovery instructions, a local Compose rollback rehearsal and a read-only STDIO check for a saved v0.8.2 JAR.
+
+### Fixed
+
 - Fixed guide and GitHub links on both home pages so iPhones display theme-colored arrows instead of emoji.
+- Disabled MCP SDK logging in the HTTP container to keep client-supplied names and session identifiers out of application logs.
 
 ## 0.8.2 — 2026-12-27
 
