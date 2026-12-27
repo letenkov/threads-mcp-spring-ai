@@ -2,7 +2,7 @@
 
 [План D2](../../docs/development/v0.9.0-plan.md) · [ADR 008](../../docs/development/adr/008-http-deployment.md) · [Пример настроек](http.example.properties)
 
-Один сервер на Java 21 для одного владельца. Это закрытый стенд без NGINX,
+Один сервер на Java 21 для одного владельца. Базовый стенд работает без NGINX,
 публичных портов и действующих учётных данных. Проверяем запуск процесса,
 метаданные и требование авторизации. Для локального STDIO Docker не нужен.
 
@@ -72,3 +72,70 @@ dc=(docker compose --env-file /dev/null -p threads-http -f deploy/http/compose.y
 их незаданными. Не передавайте секреты через аргументы сборки, Compose YAML
 или отслеживаемый пример. `--env-file /dev/null` исключает автоматическое
 чтение локального файла .env через Compose.
+
+## HTTPS на локальном стенде
+
+После сборки JAR выполните из корня проекта с Node.js 22+, OpenSSL и keytool
+
+```bash
+node deploy/http/check-https.mjs
+```
+
+[Сценарий](check-https.mjs) создаёт отдельный проект Compose и временные
+сертификаты, подписывает тестовый JWT и обслуживает JWKS внутри стенда.
+Он проверяет метаданные, ответ 401, заголовки, каталог, SSE, разрыв,
+истечение сессии, DELETE и смену сертификата. Для теста интервал keep-alive
+составляет одну секунду, время простоя сессии — четыре секунды.
+В конце сценарий удаляет свой проект и временные файлы. Ожидаются четыре
+строки `PASS`. При первом запуске Docker загрузит также образ NGINX.
+
+### Ручная проверка
+
+[Дополнительный файл Compose](compose.https.yaml) подключает NGINX
+к [сетевому пространству Java](https://docs.docker.com/compose/how-tos/networking/).
+Поэтому порт 8443 указан у сервиса mcp, хотя HTTPS принимает NGINX.
+На хосте доступен только 127.0.0.1:18443. Java слушает внутренний 127.0.0.1:8080.
+[Конфигурация](nginx.conf) пропускает GET метаданных и GET, POST, DELETE
+для `/mcp`. Для SSE [буферизация отключена](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering).
+
+Для примера подготовьте за пределами репозитория каталог `$HOME/threads-tls`
+с файлами `fullchain.pem` и `privkey.pem` для имени `mcp.example.org`.
+Сохраните доверенный сертификат тестового центра в `$HOME/threads-ca.pem`.
+Дайте процессу NGINX (UID/GID 101) доступ на чтение ключа, например через
+группу 101 с правами 0750 на каталог и 0640 на ключ. Записывать файлы
+может только оператор. Не помещайте в каталог другие секреты.
+
+```bash
+export HTTP_SETTINGS_FILE="$PWD/deploy/http/http.example.properties"
+export TLS_DIR="$HOME/threads-tls" HTTPS_PORT=18443
+export NGINX_CONFIG="$PWD/deploy/http/nginx.conf"
+dc=(docker compose --env-file /dev/null -p threads-https -f deploy/http/compose.yaml -f deploy/http/compose.https.yaml)
+"${dc[@]}" up -d --build --wait --wait-timeout 90
+"${dc[@]}" exec -T proxy nginx -t
+probe=(curl -siS --cacert "$HOME/threads-ca.pem" --connect-to mcp.example.org:443:127.0.0.1:18443)
+"${probe[@]}" https://mcp.example.org/.well-known/oauth-protected-resource/mcp
+"${probe[@]}" https://mcp.example.org/mcp
+```
+
+Ожидайте 200 с ресурсом `https://mcp.example.org/mcp` и 401 с заголовком
+`WWW-Authenticate`. Параметр `--connect-to` сохраняет имя и внешний URL
+при локальном подключении. Пример настроек не обеспечивает реальный вход.
+
+### Смена сертификата и остановка
+
+Сохраните предыдущую пару в защищённом месте вне смонтированного каталога.
+Замените оба файла внутри того же каталога, сохранив права доступа.
+В том же сеансе Bash выполните [проверку и перезагрузку NGINX](https://nginx.org/en/docs/control.html).
+
+```bash
+"${dc[@]}" exec -T proxy nginx -t && "${dc[@]}" exec -T proxy nginx -s reload
+"${probe[@]}" https://mcp.example.org/.well-known/oauth-protected-resource/mcp
+openssl x509 -in "$TLS_DIR/fullchain.pem" -noout -fingerprint -sha256
+openssl s_client -connect 127.0.0.1:18443 -servername mcp.example.org </dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+Проверьте ответ 200 и совпадение отпечатков. При ошибке восстановите
+предыдущую пару и повторите проверку и reload. При пересоздании Java
+пересоздайте оба сервиса через `"${dc[@]}" up -d --force-recreate --wait`.
+После потери сессии и ответа 404 клиент заново выполняет initialize.
+Для остановки используйте `"${dc[@]}" down`.

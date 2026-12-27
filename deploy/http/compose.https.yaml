@@ -1,0 +1,31 @@
+# Closed test stand. Only the TLS listener is published on host loopback.
+services:
+  mcp:
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-18443}:8443"
+  proxy:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    network_mode: service:mcp
+    depends_on:
+      mcp:
+        condition: service_healthy
+    user: "101:101"
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    volumes:
+      - type: bind
+        source: ${NGINX_CONFIG:-./nginx.conf}
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TLS_DIR:?Set TLS_DIR to a private certificate directory}
+        target: /run/tls
+        read_only: true
+        bind:
+          create_host_path: false
