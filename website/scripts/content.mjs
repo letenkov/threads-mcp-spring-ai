@@ -17,6 +17,9 @@ export const groups = [
     ['streamable-http','Streamable HTTP','Streamable HTTP'],
     ['http-deployment','Развёртывание HTTP','HTTP deployment'],
     ['openai-tunnel','OpenAI Tunnel','OpenAI Tunnel']]],
+  ['Блог','Blog',[
+    ['blog','Все статьи','All articles'],
+    ['blog/why-mcp','Зачем нужен MCP?','Why use MCP?']]],
   ['Справочник','Reference',[
     ['tools','Инструменты MCP','MCP tools'],
     ['limitations','Ограничения','Limitations'],
