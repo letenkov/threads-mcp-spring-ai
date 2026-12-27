@@ -20,12 +20,19 @@ public final class PublishMaintenance {
         }
         try {
             String id = UUID.fromString(args[1]).toString();
-            var journal = new PublishJournal(Path.of(System.getProperty("user.home"), ".threads-mcp"), Clock.systemUTC());
+            var journal =
+                    new PublishJournal(Path.of(System.getProperty("user.home"), ".threads-mcp"), Clock.systemUTC());
             var entry = journal.locked(false, s -> s.byId(id));
-            console.printf("Operation %s, %s, %s, container %s%n", id, entry.updatedAt(), entry.state(), entry.containerId());
-            var decision = console.readLine("After manual verification enter FOUND <postId>, NOT_SENT or press Enter to cancel: ");
-            if (decision == null || decision.isBlank()) return;
-            if (!id.equals(console.readLine("Type the operation ID to confirm this change: "))) return;
+            console.printf(
+                    "Operation %s, %s, %s, container %s%n", id, entry.updatedAt(), entry.state(), entry.containerId());
+            var decision = console.readLine(
+                    "After manual verification enter FOUND <postId>, NOT_SENT or press Enter to cancel: ");
+            if (decision == null || decision.isBlank()) {
+                return;
+            }
+            if (!id.equals(console.readLine("Type the operation ID to confirm this change: "))) {
+                return;
+            }
             reconcile(journal, entry, decision);
             console.printf("Updated one operation. Nothing was sent.%n");
         } catch (Failure | IllegalArgumentException error) {
@@ -36,11 +43,16 @@ public final class PublishMaintenance {
     static void reconcile(PublishJournal journal, PublishJournal.Entry expected, String decision) {
         journal.locked(false, session -> {
             var current = session.byId(expected.operationId());
-            if (!current.equals(expected)) throw new Failure(INVALID_ARGUMENT);
-            if ("NOT_SENT".equals(decision)) session.remove(current);
-            else if (decision.matches("FOUND [0-9]{1,32}")) {
+            if (!current.equals(expected)) {
+                throw new Failure(INVALID_ARGUMENT);
+            }
+            if ("NOT_SENT".equals(decision)) {
+                session.remove(current);
+            } else if (decision.matches("FOUND [0-9]{1,32}")) {
                 session.update(current, PublishJournal.State.PUBLISHED, current.containerId(), decision.substring(6));
-            } else throw new Failure(INVALID_ARGUMENT);
+            } else {
+                throw new Failure(INVALID_ARGUMENT);
+            }
             return null;
         });
     }

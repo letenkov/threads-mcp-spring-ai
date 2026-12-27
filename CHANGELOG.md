@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+## 0.8.2 — 2026-12-27
+
+### Added
+
+- Maven verification now checks Java formatting and five Checkstyle rules. An ArchUnit test guards dependencies between the five server packages.
+- [Java style guide](docs/development/java-code-style.md) and [ADR 007](docs/development/adr/007-code-quality.md) define package responsibilities and compatibility checks for refactoring.
+- [Project refactoring plan](docs/development/v0.8.2-plan.md) and [baseline review with local quality tool measurements](docs/development/v0.8.2-review.md) covering Java, packaging, CI and documentation.
+
+### Changed
+
+- Shared version and tag validation across CI, release documentation checks and plugin packaging. Local builds still accept `-SNAPSHOT`.
+- Consolidated test clocks and private token store setup. Each test still controls its own time and files.
+- Separated owner command dispatch and token provider setup from Spring startup. Existing command exit codes and transport restrictions are unchanged.
+- Migrated input validation to Spring AI’s generic MCP server customizer. Invalid tool arguments still return a generic error without echoing the input.
+- Updated PNG previews to use the four-argument MCP ImageContent constructor. The serialized response is unchanged.
+- Separated Desktop tool selection from MCP schema and hint handling. Image publication and simulation keep their existing response formats and recovery messages.
+- Shared file locking and durable writes across the text, simulated image and live image journals. Each keeps its own lock, file format and recovery rules.
+- Separated image comparison from snapshot decoding and consolidated consent checks. PNG matching and JPEG tolerances are unchanged.
+- Extracted Insights response mapping from the API client. Metric order, missing values, link clicks and audience breakdowns retain their existing formats.
+- Separated image transport setup from the publication steps. Simulation and live publishing keep the same checks, journal transitions and recovery rules.
+- Moved the owner CLI image connection check out of `ThreadsApiClient`. The command still checks Threads first and stops before contacting Facebook if that check fails.
+- Renamed the internal image workflow to `ImagePublication.execute()` to reflect its use in both simulation and live mode.
+- Formatted Java sources and tests, expanded wildcard imports, added braces and split grouped declarations. No runtime or protocol changes.
+
 ## 0.8.1 — 2026-12-26
 
 ### Added

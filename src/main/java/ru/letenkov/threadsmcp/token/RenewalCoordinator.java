@@ -14,15 +14,18 @@ import ru.letenkov.threadsmcp.client.ThreadsApiClient;
 
 /** Local v2 session. Election and optional renewal use independent deadlines. */
 final class RenewalCoordinator implements AutoCloseable {
-    enum Role { READER, WRITER }
+    enum Role {
+        READER,
+        WRITER
+    }
 
     private final TokenLock maintenance;
     private final FileTokenStore store;
     private final RenewalReader reader;
     private final Clock clock;
     private final ManagedTokenProvider.Shared tokens;
-    private final ScheduledThreadPoolExecutor timer = new ScheduledThreadPoolExecutor(1,
-            Thread.ofPlatform().daemon().name("threads-writer-election").factory());
+    private final ScheduledThreadPoolExecutor timer = new ScheduledThreadPoolExecutor(
+            1, Thread.ofPlatform().daemon().name("threads-writer-election").factory());
     private volatile boolean stopping;
     private Role role;
     private SharedRenewal renewal;
@@ -33,8 +36,9 @@ final class RenewalCoordinator implements AutoCloseable {
         return open(file, owner, policy, clock, FileTokenStore.ATOMIC);
     }
 
-    static RenewalCoordinator open(Path file, String owner, RenewalSnapshot.Policy policy, Clock clock,
-                                   FileTokenStore.Replace replace) throws IOException {
+    static RenewalCoordinator open(
+            Path file, String owner, RenewalSnapshot.Policy policy, Clock clock, FileTokenStore.Replace replace)
+            throws IOException {
         try {
             return start(new TokenFile(file, owner), policy, clock, replace);
         } catch (IOException | RuntimeException error) {
@@ -42,8 +46,8 @@ final class RenewalCoordinator implements AutoCloseable {
         }
     }
 
-    private static RenewalCoordinator start(TokenFile source, RenewalSnapshot.Policy policy, Clock clock,
-                                            FileTokenStore.Replace replace)
+    private static RenewalCoordinator start(
+            TokenFile source, RenewalSnapshot.Policy policy, Clock clock, FileTokenStore.Replace replace)
             throws IOException {
         var maintenance = TokenLock.maintenance(source, true);
         try {
@@ -73,8 +77,10 @@ final class RenewalCoordinator implements AutoCloseable {
 
     static void maintain(TokenFile source, FileTokenStore.Replace replace, Maintenance operation) throws IOException {
         try (var guard = TokenLock.maintenance(source, false);
-             var exclusive = new FileTokenStore(source, guard, replace)) {
-            if (!exclusive.tryWriter()) throw new IOException("Writer still active");
+                var exclusive = new FileTokenStore(source, guard, replace)) {
+            if (!exclusive.tryWriter()) {
+                throw new IOException("Writer still active");
+            }
             exclusive.checkParticipant(true);
             operation.run(exclusive);
         }
@@ -90,26 +96,30 @@ final class RenewalCoordinator implements AutoCloseable {
     }
 
     private synchronized void elect() throws IOException {
-        if (stopping) return;
+        if (stopping) {
+            return;
+        }
         boolean acquired = store.tryWriter();
         // A busy reader poll is local lock I/O only. Never promote from a cached snapshot.
         if (role == null || acquired) {
             var snapshot = reader.load();
-            if (acquired && snapshot.phase() != RenewalSnapshot.Phase.REAUTHORIZE
+            if (acquired
+                    && snapshot.phase() != RenewalSnapshot.Phase.REAUTHORIZE
                     && (snapshot.token().status(clock) == TokenState.Status.EXPIRED
-                    || snapshot.generation() == rejectedGeneration)) {
+                            || snapshot.generation() == rejectedGeneration)) {
                 store.saveRenewal(snapshot, snapshot.withPhase(RenewalSnapshot.Phase.REAUTHORIZE));
                 throw new IOException("Token requires reauthorization");
             }
-            if (!snapshot.usable(clock)
-                    || snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE) {
+            if (!snapshot.usable(clock) || snapshot.phase() == RenewalSnapshot.Phase.REAUTHORIZE) {
                 throw new IOException("Token requires reauthorization");
             }
         }
         store.checkParticipant(acquired);
         if (acquired) {
             role = Role.WRITER;
-            if (renewal != null) renewal.start();
+            if (renewal != null) {
+                renewal.start();
+            }
         } else {
             role = Role.READER;
             timer.schedule(this::retry, ThreadLocalRandom.current().nextLong(2000, 5001), TimeUnit.MILLISECONDS);
@@ -129,7 +139,9 @@ final class RenewalCoordinator implements AutoCloseable {
     }
 
     synchronized Role role() throws IOException {
-        if (stopping) throw new IOException("Token coordination stopped");
+        if (stopping) {
+            throw new IOException("Token coordination stopped");
+        }
         try {
             store.checkParticipant(role == Role.WRITER);
             return role;
@@ -140,22 +152,30 @@ final class RenewalCoordinator implements AutoCloseable {
     }
 
     void startRenewal(ThreadsApiClient client) throws IOException {
-        startRenewal(client, (at, task) -> timer.schedule(task,
-                Math.max(0, Duration.between(clock.instant(), at).toMillis()), TimeUnit.MILLISECONDS));
+        startRenewal(
+                client,
+                (at, task) -> timer.schedule(
+                        task, Math.max(0, Duration.between(clock.instant(), at).toMillis()), TimeUnit.MILLISECONDS));
     }
 
     void startRenewal(ThreadsApiClient client, BiConsumer<Instant, Runnable> schedule) throws IOException {
         tokens.start(client);
         synchronized (this) {
             renewal = new SharedRenewal(this, client, clock, schedule);
-            if (role() == Role.WRITER) renewal.start();
+            if (role() == Role.WRITER) {
+                renewal.start();
+            }
         }
     }
 
     synchronized void reject(long generation) {
-        if (renewal == null || stopping) return;
+        if (renewal == null || stopping) {
+            return;
+        }
         rejectedGeneration = generation;
-        if (role != Role.WRITER) return;
+        if (role != Role.WRITER) {
+            return;
+        }
         try {
             var current = snapshot();
             if (current.generation() == generation && current.phase() != RenewalSnapshot.Phase.REAUTHORIZE) {
@@ -171,9 +191,15 @@ final class RenewalCoordinator implements AutoCloseable {
     }
 
     synchronized void commit(RenewalSnapshot expected, RenewalSnapshot next) throws IOException {
-        if (role() != Role.WRITER) throw new IOException("Writer role required");
-        if (isRejected(expected) && next.phase() != RenewalSnapshot.Phase.REAUTHORIZE) throw TokenFile.invalid();
-        if (next.phase() == RenewalSnapshot.Phase.REAUTHORIZE) rejectedGeneration = expected.generation();
+        if (role() != Role.WRITER) {
+            throw new IOException("Writer role required");
+        }
+        if (isRejected(expected) && next.phase() != RenewalSnapshot.Phase.REAUTHORIZE) {
+            throw TokenFile.invalid();
+        }
+        if (next.phase() == RenewalSnapshot.Phase.REAUTHORIZE) {
+            rejectedGeneration = expected.generation();
+        }
         store.saveRenewal(expected, next);
     }
 
@@ -193,7 +219,9 @@ final class RenewalCoordinator implements AutoCloseable {
 
     // Serialize a writer step with shutdown. Never expose the store to a scheduled task.
     synchronized void update(Transition transition) throws IOException {
-        if (role() != Role.WRITER) throw new IOException("Writer role required");
+        if (role() != Role.WRITER) {
+            throw new IOException("Writer role required");
+        }
         var current = reader.load();
         store.saveRenewal(current, transition.apply(current));
     }
@@ -202,14 +230,17 @@ final class RenewalCoordinator implements AutoCloseable {
         return stopping;
     }
 
-    @Override public void close() throws IOException {
+    @Override
+    public void close() throws IOException {
         stopping = true;
         SharedRenewal active;
         synchronized (this) {
             active = renewal;
         }
         // Never hold the session monitor while waiting for the network operation.
-        if (active != null) active.stop();
+        if (active != null) {
+            active.stop();
+        }
         release();
     }
 

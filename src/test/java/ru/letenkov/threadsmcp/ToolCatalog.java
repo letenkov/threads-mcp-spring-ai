@@ -5,13 +5,20 @@ import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Expected wire contract for the text-only STDIO and HTTP fixtures. */
 public final class ToolCatalog {
-    private static final Set<String> READS = Set.of("threads_get_profile", "threads_get_thread",
-            "threads_get_threads", "threads_get_insights", "threads_get_replies", "threads_get_conversation",
-            "threads_search_posts", "threads_get_mentions");
+    private static final Set<String> READS = Set.of(
+            "threads_get_profile",
+            "threads_get_thread",
+            "threads_get_threads",
+            "threads_get_insights",
+            "threads_get_replies",
+            "threads_get_conversation",
+            "threads_search_posts",
+            "threads_get_mentions");
     private static final String PING = "threads_bootstrap_ping";
 
     private ToolCatalog() {}
@@ -19,7 +26,8 @@ public final class ToolCatalog {
     public static void assertCatalog(JsonNode listing, String... extras) {
         var tools = listing.path("tools");
         assertTrue(tools.isArray());
-        assertTrue(listing.path("nextCursor").isMissingNode() || listing.path("nextCursor").isNull());
+        assertTrue(listing.path("nextCursor").isMissingNode()
+                || listing.path("nextCursor").isNull());
         var remaining = new HashSet<>(READS);
         remaining.addAll(Set.of(extras));
         for (var tool : tools) {
@@ -33,13 +41,21 @@ public final class ToolCatalog {
             flag(tool, "/inputSchema/additionalProperties", false);
             if ("threads_get_insights".equals(name)) {
                 var fields = tool.at("/inputSchema/properties");
-                assertEquals(Set.of("target", "threadId", "metrics", "since", "until", "breakdown"),
-                        fields.propertyNames());
-                assertEquals(Set.of("target", "metrics"), tool.at("/inputSchema/required").valueStream()
-                        .map(JsonNode::asString).collect(java.util.stream.Collectors.toSet()));
+                assertEquals(
+                        Set.of("target", "threadId", "metrics", "since", "until", "breakdown"), fields.propertyNames());
+                assertEquals(
+                        Set.of("target", "metrics"),
+                        tool.at("/inputSchema/required")
+                                .valueStream()
+                                .map(JsonNode::asString)
+                                .collect(java.util.stream.Collectors.toSet()));
                 assertEquals("string", fields.at("/breakdown/type").asString());
-                assertEquals(Set.of("country", "city", "age", "gender"), fields.at("/breakdown/enum")
-                        .valueStream().map(JsonNode::asString).collect(java.util.stream.Collectors.toSet()));
+                assertEquals(
+                        Set.of("country", "city", "age", "gender"),
+                        fields.at("/breakdown/enum")
+                                .valueStream()
+                                .map(JsonNode::asString)
+                                .collect(java.util.stream.Collectors.toSet()));
                 assertEquals("string", fields.at("/metrics/items/type").asString());
             }
             assertTrue(tool.path("title").asString().strip().contains(" "), name);

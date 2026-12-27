@@ -5,6 +5,10 @@ and [roadmap](docs/ROADMAP.md). The single-account server uses STDIO by default 
 an optional read-only Streamable HTTP profile. Discuss transport changes, additional permissions or new dependencies
 before implementing them.
 
+For Java changes, follow the [style guide](docs/development/java-code-style.md)
+and [package responsibilities](docs/development/adr/007-code-quality.md).
+Keep formatting and structural changes in separate commits.
+
 ## Choose a channel
 
 - For unexpected behavior, search [existing issues](https://github.com/letenkov/threads-mcp-spring-ai/issues)

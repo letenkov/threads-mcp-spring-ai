@@ -40,17 +40,30 @@ public final class ApiErrorMapper {
         }
     }
 
-    public record Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
+    public record Problem(
+            Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
 
-    public enum Stage { FETCH_PROFILE, FETCH_REPLY_TARGET, CREATE_CONTAINER, CHECK_CONTAINER_STATUS, PUBLISH_CONTAINER }
+    public enum Stage {
+        FETCH_PROFILE,
+        FETCH_REPLY_TARGET,
+        CREATE_CONTAINER,
+        CHECK_CONTAINER_STATUS,
+        PUBLISH_CONTAINER
+    }
 
     /** Only Desktop publishing exposes these fields. Never include upstream messages or payloads. */
     public record Diagnostic(Stage stage, Integer httpStatus, Integer apiErrorCode) {}
 
     /** Internal token diagnostics never cross the MCP boundary. */
     public enum TokenIssue {
-        TOKEN_MISSING, TOKEN_INVALID, TOKEN_EXPIRED, TOKEN_REFRESH_FAILED, TOKEN_REFRESH_NOT_SUPPORTED,
-        TOKEN_REAUTHORIZATION_REQUIRED, INSUFFICIENT_PERMISSIONS, RATE_LIMIT_EXCEEDED
+        TOKEN_MISSING,
+        TOKEN_INVALID,
+        TOKEN_EXPIRED,
+        TOKEN_REFRESH_FAILED,
+        TOKEN_REFRESH_NOT_SUPPORTED,
+        TOKEN_REAUTHORIZATION_REQUIRED,
+        INSUFFICIENT_PERMISSIONS,
+        RATE_LIMIT_EXCEEDED
     }
 
     public static final class Failure extends RuntimeException {
@@ -75,8 +88,9 @@ public final class ApiErrorMapper {
 
         Failure response(int status, JsonNode body) {
             var code = body == null ? null : body.path("error").path("code");
-            Integer graph = code != null && code.isIntegralNumber() && code.canConvertToInt()
-                    && code.asInt() >= 0 ? code.asInt() : null;
+            Integer graph = code != null && code.isIntegralNumber() && code.canConvertToInt() && code.asInt() >= 0
+                    ? code.asInt()
+                    : null;
             return new Failure(problem, tokenIssue, new Diagnostic(null, status, graph));
         }
 
@@ -87,10 +101,16 @@ public final class ApiErrorMapper {
 
         public Failure at(Stage stage) {
             // Keep the most specific stage when a write performs a nested identity check.
-            if (diagnostic != null && diagnostic.stage() != null) return this;
-            return new Failure(problem, tokenIssue, new Diagnostic(stage,
-                    diagnostic == null ? null : diagnostic.httpStatus(),
-                    diagnostic == null ? null : diagnostic.apiErrorCode()));
+            if (diagnostic != null && diagnostic.stage() != null) {
+                return this;
+            }
+            return new Failure(
+                    problem,
+                    tokenIssue,
+                    new Diagnostic(
+                            stage,
+                            diagnostic == null ? null : diagnostic.httpStatus(),
+                            diagnostic == null ? null : diagnostic.apiErrorCode()));
         }
 
         static Failure token(TokenIssue issue) {
@@ -98,42 +118,50 @@ public final class ApiErrorMapper {
         }
 
         Failure forTokenRequest() {
-            if (tokenIssue != null) return this;
+            if (tokenIssue != null) {
+                return this;
+            }
             return new Failure(problem, TokenIssue.TOKEN_REFRESH_FAILED, diagnostic);
         }
 
         public Failure forWrite(String containerId) {
-            return new Failure(new Problem(problem.code(), problem.message(), false,
-                    problem.retryAfterSeconds(), containerId), tokenIssue, diagnostic);
+            return new Failure(
+                    new Problem(problem.code(), problem.message(), false, problem.retryAfterSeconds(), containerId),
+                    tokenIssue,
+                    diagnostic);
         }
     }
 
     static Failure map(int status, JsonNode body, String retryAfter) {
         int graph = body == null ? -1 : body.path("error").path("code").asInt(-1);
-        Code code = switch (graph) {
-            case 102, 190 -> Code.NOT_AUTHORIZED;
-            case 10, 200, 294 -> Code.PERMISSION_DENIED;
-            case 4, 17, 32, 613, 80001 -> Code.RATE_LIMITED;
-            case 100 -> body.path("error").path("error_subcode").asInt(-1) == 33
-                    ? Code.NOT_FOUND : Code.INVALID_ARGUMENT;
-            default -> switch (status) {
-                case 400 -> Code.INVALID_ARGUMENT;
-                case 401 -> Code.NOT_AUTHORIZED;
-                case 403 -> Code.PERMISSION_DENIED;
-                case 404 -> Code.NOT_FOUND;
-                case 429 -> Code.RATE_LIMITED;
-                case 408, 504 -> Code.UPSTREAM_TIMEOUT;
-                default -> Code.UPSTREAM_ERROR;
-            };
-        };
+        Code code =
+                switch (graph) {
+                    case 102, 190 -> Code.NOT_AUTHORIZED;
+                    case 10, 200, 294 -> Code.PERMISSION_DENIED;
+                    case 4, 17, 32, 613, 80001 -> Code.RATE_LIMITED;
+                    case 100 -> body.path("error").path("error_subcode").asInt(-1) == 33
+                            ? Code.NOT_FOUND
+                            : Code.INVALID_ARGUMENT;
+                    default -> switch (status) {
+                        case 400 -> Code.INVALID_ARGUMENT;
+                        case 401 -> Code.NOT_AUTHORIZED;
+                        case 403 -> Code.PERMISSION_DENIED;
+                        case 404 -> Code.NOT_FOUND;
+                        case 429 -> Code.RATE_LIMITED;
+                        case 408, 504 -> Code.UPSTREAM_TIMEOUT;
+                        default -> Code.UPSTREAM_ERROR;
+                    };
+                };
         Integer delay = code == Code.RATE_LIMITED && retryAfter != null && retryAfter.matches("[0-9]{1,8}")
-                ? Integer.valueOf(retryAfter) : null;
-        TokenIssue issue = switch (code) {
-            case NOT_AUTHORIZED -> TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED;
-            case PERMISSION_DENIED -> TokenIssue.INSUFFICIENT_PERMISSIONS;
-            case RATE_LIMITED -> TokenIssue.RATE_LIMIT_EXCEEDED;
-            default -> null;
-        };
+                ? Integer.valueOf(retryAfter)
+                : null;
+        TokenIssue issue =
+                switch (code) {
+                    case NOT_AUTHORIZED -> TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED;
+                    case PERMISSION_DENIED -> TokenIssue.INSUFFICIENT_PERMISSIONS;
+                    case RATE_LIMITED -> TokenIssue.RATE_LIMIT_EXCEEDED;
+                    default -> null;
+                };
         return new Failure(code, delay, issue).response(status, body);
     }
 }

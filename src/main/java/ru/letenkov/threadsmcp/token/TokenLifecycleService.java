@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Code;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
@@ -19,9 +20,24 @@ import ru.letenkov.threadsmcp.config.TokenLifecycleProperties;
 public final class TokenLifecycleService {
     private static final Logger LOG = LoggerFactory.getLogger(TokenLifecycleService.class);
     private static final Duration MIN_AGE = Duration.ofDays(1);
-    public enum Phase { WAITING, UNSUPPORTED, RETRY, REAUTHORIZE, BLOCKED, STORAGE_FAILED }
-    public record Diagnostics(boolean configured, TokenState.Status status, Phase phase, Instant expiresAt,
-                              Instant lastRefreshedAt, Instant nextCheckAt, boolean reauthorizationRequired) {}
+
+    public enum Phase {
+        WAITING,
+        UNSUPPORTED,
+        RETRY,
+        REAUTHORIZE,
+        BLOCKED,
+        STORAGE_FAILED
+    }
+
+    public record Diagnostics(
+            boolean configured,
+            TokenState.Status status,
+            Phase phase,
+            Instant expiresAt,
+            Instant lastRefreshedAt,
+            Instant nextCheckAt,
+            boolean reauthorizationRequired) {}
 
     private final TokenLifecycleProperties settings;
     private final Clock clock;
@@ -37,8 +53,12 @@ public final class TokenLifecycleService {
     private Duration warned;
     private volatile Phase phase = Phase.WAITING;
 
-    public TokenLifecycleService(TokenLifecycleProperties settings, Clock clock, ThreadsApiClient api,
-                                 TokenStore store, AtomicReference<TokenState> active) {
+    public TokenLifecycleService(
+            TokenLifecycleProperties settings,
+            Clock clock,
+            ThreadsApiClient api,
+            TokenStore store,
+            AtomicReference<TokenState> active) {
         this.settings = settings;
         this.clock = clock;
         this.api = api;
@@ -50,13 +70,22 @@ public final class TokenLifecycleService {
     public synchronized void bindMetrics(MeterRegistry registry) {
         meters = registry;
         if (active.get().expiresAt() != null) {
-            registry.gauge("threads_token_expires_in_seconds", this, service ->
-                    Math.max(0, Duration.between(service.clock.instant(), service.active.get().expiresAt()).getSeconds()));
+            registry.gauge(
+                    "threads_token_expires_in_seconds",
+                    this,
+                    service -> Math.max(
+                            0,
+                            Duration.between(
+                                            service.clock.instant(),
+                                            service.active.get().expiresAt())
+                                    .getSeconds()));
         }
     }
 
     private void count(String name) {
-        if (meters != null) meters.counter(name).increment();
+        if (meters != null) {
+            meters.counter(name).increment();
+        }
     }
 
     public boolean reauthorizationRequired() {
@@ -66,38 +95,59 @@ public final class TokenLifecycleService {
     public synchronized Diagnostics diagnostics() {
         var state = active.get();
         var status = state.status(clock);
-        return new Diagnostics(status != TokenState.Status.MISSING, status, phase, state.expiresAt(),
-                state.lastRefreshedAt(), nextCheck(),
+        return new Diagnostics(
+                status != TokenState.Status.MISSING,
+                status,
+                phase,
+                state.expiresAt(),
+                state.lastRefreshedAt(),
+                nextCheck(),
                 phase == Phase.REAUTHORIZE || status == TokenState.Status.EXPIRED);
     }
 
     /** Called by Spring after each run. A null result ends scheduling for this generation. */
     public synchronized Instant nextCheck() {
-        if (!settings.managementEnabled() || stopped()) return null;
+        if (!settings.managementEnabled() || stopped()) {
+            return null;
+        }
         Instant now = clock.instant();
         var state = active.get();
         Instant expiry = state.expiresAt();
-        if (expiry == null) return phase == Phase.UNSUPPORTED ? null : now;
-        if (!expiry.isAfter(now)) return now;
+        if (expiry == null) {
+            return phase == Phase.UNSUPPORTED ? null : now;
+        }
+        if (!expiry.isAfter(now)) {
+            return now;
+        }
         Instant next = now.plus(settings.refreshCheckInterval());
         if (retryAt != null) {
-            if (retryAt.isBefore(next)) next = retryAt;
+            if (retryAt.isBefore(next)) {
+                next = retryAt;
+            }
         } else if (settings.autoRefreshEnabled() && phase != Phase.UNSUPPORTED) {
             Instant due = dueAt(state, settings.refreshThresholdDays());
-            if (due != null && due.isAfter(now) && due.isBefore(next)) next = due;
+            if (due != null && due.isAfter(now) && due.isBefore(next)) {
+                next = due;
+            }
         }
         for (Duration threshold : settings.warningIntervals()) {
             Instant warning = expiry.minus(threshold);
-            if (warning.isAfter(now) && warning.isBefore(next)) next = warning;
+            if (warning.isAfter(now) && warning.isBefore(next)) {
+                next = warning;
+            }
         }
         return next.isBefore(expiry) ? next : expiry;
     }
 
     static Instant dueAt(TokenState state, int thresholdDays) {
         Instant origin = state.lastRefreshedAt() == null ? state.issuedAt() : state.lastRefreshedAt();
-        if (origin == null || state.kind() != TokenState.Kind.LONG || state.expiresAt() == null) return null;
+        if (origin == null || state.kind() != TokenState.Kind.LONG || state.expiresAt() == null) {
+            return null;
+        }
         Instant eligible = origin.plus(MIN_AGE);
-        if (!eligible.isBefore(state.expiresAt())) return null;
+        if (!eligible.isBefore(state.expiresAt())) {
+            return null;
+        }
         Instant threshold = state.expiresAt().minus(Duration.ofDays(thresholdDays));
         return eligible.isAfter(threshold) ? eligible : threshold;
     }
@@ -109,11 +159,15 @@ public final class TokenLifecycleService {
     /** Ignore a delayed rejection from an earlier request after a successful rotation. */
     public synchronized void authorizationRejected(TokenState snapshot) {
         count("threads_api_auth_errors_total");
-        if (snapshot == active.get() && !stopped()) stop(Phase.REAUTHORIZE);
+        if (snapshot == active.get() && !stopped()) {
+            stop(Phase.REAUTHORIZE);
+        }
     }
 
     public synchronized void check() {
-        if (!settings.managementEnabled() || stopped()) return;
+        if (!settings.managementEnabled() || stopped()) {
+            return;
+        }
         var state = active.get();
         Instant now = clock.instant();
         switch (state.status(clock)) {
@@ -128,13 +182,17 @@ public final class TokenLifecycleService {
             }
             default -> warnIfDue(Duration.between(now, state.expiresAt()));
         }
-        if (!settings.autoRefreshEnabled()) return;
+        if (!settings.autoRefreshEnabled()) {
+            return;
+        }
         Instant due = dueAt(state, settings.refreshThresholdDays());
         if (due == null) {
             unsupported();
             return;
         }
-        if (now.isBefore(due) || retryAt != null && now.isBefore(retryAt)) return;
+        if (now.isBefore(due) || retryAt != null && now.isBefore(retryAt)) {
+            return;
+        }
         try {
             if (verifyBeforeRetry) {
                 verifyOwner(state);
@@ -189,9 +247,14 @@ public final class TokenLifecycleService {
             stop(Phase.BLOCKED);
         } else {
             // A timeout or unusable response leaves the outcome unknown. Validate before retrying.
-            if (pending == null && code != Code.RATE_LIMITED) verifyBeforeRetry = true;
-            Duration delay = retryDelay(++failures, settings.refreshCheckInterval(), failure.problem.retryAfterSeconds());
-            if (failures >= 3) failures = 0;
+            if (pending == null && code != Code.RATE_LIMITED) {
+                verifyBeforeRetry = true;
+            }
+            Duration delay =
+                    retryDelay(++failures, settings.refreshCheckInterval(), failure.problem.retryAfterSeconds());
+            if (failures >= 3) {
+                failures = 0;
+            }
             retryAt = clock.instant().plus(delay);
             phase = Phase.RETRY;
             if (retryAt.isBefore(active.get().expiresAt())) {
@@ -211,12 +274,15 @@ public final class TokenLifecycleService {
             delay = Duration.ofSeconds(seconds + ThreadLocalRandom.current().nextLong(seconds / 2));
         }
         return minimumSeconds != null && minimumSeconds > delay.getSeconds()
-                ? Duration.ofSeconds(minimumSeconds) : delay;
+                ? Duration.ofSeconds(minimumSeconds)
+                : delay;
     }
 
     private void warnIfDue(Duration remaining) {
         Duration threshold = settings.warningIntervals().stream()
-                .filter(d -> remaining.compareTo(d) <= 0).min(Duration::compareTo).orElse(null);
+                .filter(d -> remaining.compareTo(d) <= 0)
+                .min(Duration::compareTo)
+                .orElse(null);
         if (threshold != null && (warned == null || threshold.compareTo(warned) < 0)) {
             warned = threshold;
             LOG.warn("Threads token expires within {}", threshold);
@@ -224,7 +290,9 @@ public final class TokenLifecycleService {
     }
 
     private void unsupported() {
-        if (phase != Phase.UNSUPPORTED) LOG.warn("Threads token cannot be renewed with the available metadata");
+        if (phase != Phase.UNSUPPORTED) {
+            LOG.warn("Threads token cannot be renewed with the available metadata");
+        }
         phase = Phase.UNSUPPORTED;
     }
 
@@ -233,9 +301,13 @@ public final class TokenLifecycleService {
         pending = null;
         retryAt = null;
         if (reason == Phase.REAUTHORIZE) {
-            LOG.warn("Threads token renewal stopped. REAUTHORIZE required. Token status {}", active.get().status(clock));
+            LOG.warn(
+                    "Threads token renewal stopped. REAUTHORIZE required. Token status {}",
+                    active.get().status(clock));
         } else {
-            LOG.warn("Threads token renewal stopped. Reason {}. Check credentials and storage before restarting", reason);
+            LOG.warn(
+                    "Threads token renewal stopped. Reason {}. Check credentials and storage before restarting",
+                    reason);
         }
     }
 }

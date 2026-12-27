@@ -118,8 +118,12 @@ credential requires [reauthorization](../en/configuration.md#recovery-and-rollba
 
 The development ZIP defaults to in-memory simulation with synthetic grants.
 Explicit [live mode](../en/images.md#live-image-publishing) uses the same steps.
-The network adapter checks the Threads write grant and both account IDs.
-The [owner CLI](../en/images.md#connection-check) in v0.8.1 uses only the Threads and Facebook
+[ImagePublisher](../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublisher.java)
+constructs the transport for a single operation. Live publishing checks the Threads
+write grant before reserving a journal entry. Both modes use
+[ImageApi](../../src/main/java/ru/letenkov/threadsmcp/client/ImageApi.java)
+to verify both account IDs before uploading.
+The [owner CLI](../en/images.md#connection-check) in v0.8.2 uses only the Threads and Facebook
 GET /me calls in this order, with a separate read confirmation and no retries.
 The first failed identity stops the sequence. The CLI prints a stage and, when available, an enumerated reason.
 Publication diagnostics can also include numeric HTTP and Graph codes. Upstream messages and bodies

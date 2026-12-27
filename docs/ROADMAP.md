@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.8.1](releases/v0.8.1.md)**
+**Current release · Текущая версия — [v0.8.2](releases/v0.8.2.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.8.2](releases/v0.8.2.md) · Code Quality & Refactoring
+
+The 12 public tools keep their existing contracts. Maven now checks Java formatting, style and dependencies between server packages.
+
+Контракты 12 публичных инструментов сохранены. Maven проверяет форматирование, стиль Java и зависимости между пакетами сервера.
+
+[Implementation plan · План](development/v0.8.2-plan.md) · [Verification report · Отчёт о проверках](development/v0.8.2-review.md)
 
 ### [v0.8.1](releases/v0.8.1.md) · Tooling & Documentation
 

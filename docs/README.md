@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.8.1 · Release notes · Описание релиза](releases/v0.8.1.md) ·
+[v0.8.2 · Release notes · Описание релиза](releases/v0.8.2.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.8.1-review.md)
+[Verification report · Отчёт о проверках](development/v0.8.2-review.md)
 
 ## Start here · Начало работы
 
@@ -41,6 +41,8 @@
 
 ## Development · Разработка
 
+- [Стиль Java](development/java-code-style.md) · [Границы ответственности и качество кода · ADR 007](development/adr/007-code-quality.md)
+- [План v0.8.2 · Качество кода и рефакторинг](development/v0.8.2-plan.md) · [Результаты и проверки v0.8.2](development/v0.8.2-review.md)
 - [План v0.8.1 · Инструменты и документация](development/v0.8.1-plan.md) · [Проверки v0.8.1](development/v0.8.1-review.md)
 - [План v0.8.0 · Расширенная аналитика](development/v0.8.0-plan.md) · [Контракт MCP](development/advanced-analytics.md) · [Исследование Threads Insights](research/threads-insights.md) · [Проверки v0.8.0](development/v0.8.0-review.md)
 - [План v0.7.0 · Поиск и упоминания](development/v0.7.0-plan.md) · [Контракт MCP](development/search-and-mentions.md) · [Проверки v0.7.0](development/v0.7.0-review.md)
@@ -68,6 +70,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.8.2 | [Code Quality & Refactoring](releases/v0.8.2.md) | [Verification report](development/v0.8.2-review.md) |
 | v0.8.1 | [Tooling & Documentation](releases/v0.8.1.md) | [Verification report](development/v0.8.1-review.md) |
 | v0.8.0 | [Advanced Analytics](releases/v0.8.0.md) | [Verification report](development/v0.8.0-review.md) |
 | v0.7.0 | [Search & Mentions](releases/v0.7.0.md) | [Verification report](development/v0.7.0-review.md) |

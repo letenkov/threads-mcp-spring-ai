@@ -1,6 +1,7 @@
 package ru.letenkov.threadsmcp.config;
 
 import java.net.URI;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("threads.http")
@@ -21,8 +22,11 @@ record HttpSettings(String issuer, String jwks, String resource, String subject,
 
     private static URI https(String value) {
         URI uri = URI.create(value == null ? "" : value);
-        if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
-                || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+        if (!"https".equals(uri.getScheme())
+                || uri.getHost() == null
+                || uri.getUserInfo() != null
+                || uri.getRawQuery() != null
+                || uri.getRawFragment() != null) {
             throw new IllegalArgumentException("Configure HTTPS issuer, JWKS and resource URLs without credentials");
         }
         return uri;

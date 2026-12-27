@@ -8,60 +8,102 @@ import java.util.Optional;
 
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator;
+import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import org.springframework.ai.mcp.annotation.spring.SyncMcpAnnotationProviders;
-import org.springframework.ai.mcp.customizer.McpSyncServerCustomizer;
+import org.springframework.ai.mcp.customizer.McpServerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import ru.letenkov.threadsmcp.service.DesktopPublishing;
+
 import ru.letenkov.threadsmcp.service.DesktopImages;
+import ru.letenkov.threadsmcp.service.DesktopPublishing;
 import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 
 @Configuration(proxyBeanMethods = false)
 class ToolConfiguration {
     @Bean
-    List<SyncToolSpecification> threadsTools(ProfileTools profile, PostTools posts, ReplyTools replies,
-                                            InsightsTools insights, Optional<WriteTools> writes,
-                                            Optional<BootstrapTools> diagnostic,
-                                            Optional<DesktopImport.Permissions> desktop,
-                                            Optional<DesktopPublishing> publishing, Optional<DesktopImages> images) {
+    List<SyncToolSpecification> threadsTools(
+            ProfileTools profile,
+            PostTools posts,
+            ReplyTools replies,
+            InsightsTools insights,
+            Optional<WriteTools> writes,
+            Optional<BootstrapTools> diagnostic,
+            Optional<DesktopImport.Permissions> desktop,
+            Optional<DesktopPublishing> publishing,
+            Optional<DesktopImages> images) {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
-        desktop.ifPresent(permissions -> {
-            if (writes.isPresent() || diagnostic.isPresent()) throw new IllegalStateException("Invalid Desktop tools");
-            var tools = new DesktopTools(permissions, publishing);
-            if (permissions.registered(Operation.POST)) beans.add(new DesktopTools.Post(tools));
-            images.filter(DesktopImages::registered).ifPresent(service ->
-                    beans.add(new ImageTools(permissions, service, tools.waiting)));
-            if (permissions.registered(Operation.REPLY)) beans.add(new DesktopTools.Reply(tools));
-        });
-        writes.ifPresent(beans::add);
-        diagnostic.ifPresent(beans::add);
+        if (desktop.isPresent()) {
+            if (writes.isPresent() || diagnostic.isPresent()) {
+                throw new IllegalStateException("Invalid Desktop tools");
+            }
+            beans.addAll(desktopTools(desktop.get(), publishing, images));
+        } else {
+            writes.ifPresent(beans::add);
+            diagnostic.ifPresent(beans::add);
+        }
         boolean liveImages = images.map(DesktopImages::live).orElse(false);
         return SyncMcpAnnotationProviders.toolSpecifications(beans).stream()
-                .map(spec -> describeTool(spec, liveImages)).toList();
+                .map(spec -> describeTool(spec, liveImages))
+                .toList();
+    }
+
+    private static List<Object> desktopTools(
+            DesktopImport.Permissions permissions,
+            Optional<DesktopPublishing> publishing,
+            Optional<DesktopImages> images) {
+        List<Object> beans = new ArrayList<>();
+        // All Desktop writes share one pending confirmation per server.
+        var tools = new DesktopTools(permissions, publishing);
+        if (permissions.registered(Operation.POST)) {
+            beans.add(new DesktopTools.Post(tools));
+        }
+        images.filter(DesktopImages::registered)
+                .ifPresent(service -> beans.add(new ImageTools(permissions, service, tools.waiting)));
+        if (permissions.registered(Operation.REPLY)) {
+            beans.add(new DesktopTools.Reply(tools));
+        }
+        return beans;
     }
 
     private static SyncToolSpecification describeTool(SyncToolSpecification spec, boolean liveImages) {
         Tool tool = spec.tool();
         var schema = new LinkedHashMap<>(tool.inputSchema());
         schema.put("additionalProperties", false);
-        var hints = tool.annotations();
-        if (!liveImages && tool.name().equals("threads_publish_image")) {
-            // Simulation still consumes the single-use draft, but never contacts Meta.
-            hints = new ToolAnnotations("Simulate a Threads image post", hints.readOnlyHint(),
-                    hints.destructiveHint(), hints.idempotentHint(), false, hints.returnDirect());
-        }
+        var hints = annotations(tool, liveImages);
         // Keep the display name consistent for clients using either title field.
-        var strict = new Tool(tool.name(), hints.title(), tool.description(), schema,
-                tool.outputSchema(), hints, tool.meta(), tool.icons());
+        var strict = new Tool(
+                tool.name(),
+                hints.title(),
+                tool.description(),
+                schema,
+                tool.outputSchema(),
+                hints,
+                tool.meta(),
+                tool.icons());
         return new SyncToolSpecification(strict, spec.callHandler());
     }
 
+    private static ToolAnnotations annotations(Tool tool, boolean liveImages) {
+        var hints = tool.annotations();
+        if (liveImages || !tool.name().equals("threads_publish_image")) {
+            return hints;
+        }
+        // Simulation still consumes the single-use draft, but never contacts Meta.
+        return new ToolAnnotations(
+                "Simulate a Threads image post",
+                hints.readOnlyHint(),
+                hints.destructiveHint(),
+                hints.idempotentHint(),
+                false,
+                hints.returnDirect());
+    }
+
     @Bean
-    McpSyncServerCustomizer inputValidation() {
+    McpServerCustomizer<McpServer.SyncSpecification<?>> inputValidation() {
         // The SDK logs validation messages and returns them before invoking the tool.
         var delegate = McpJsonDefaults.getSchemaValidator();
         return server -> server.validateToolInputs(true).jsonSchemaValidator(new JsonSchemaValidator() {

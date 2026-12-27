@@ -19,18 +19,28 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
-import static org.junit.jupiter.api.Assertions.*;
-import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.BLOCKED;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.PENDING;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.READY;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.REAUTHORIZE;
+import static ru.letenkov.threadsmcp.token.RenewalSnapshot.Phase.RETRY_AT;
 
 @EnabledOnOs({OS.LINUX, OS.MAC})
 class RenewalStoreTest {
     private static final RenewalSnapshot.Policy POLICY = new RenewalSnapshot.Policy(7, Duration.ofHours(6));
     private static final Instant NOW = Instant.parse("2026-02-26T00:00:00Z");
-    private static final TokenState NEW = new TokenState("synthetic-next", TokenState.Kind.LONG, NOW,
-            NOW.plus(Duration.ofDays(60)), NOW, Set.of("threads_basic"));
+    private static final TokenState NEW = new TokenState(
+            "synthetic-next", TokenState.Kind.LONG, NOW, NOW.plus(Duration.ofDays(60)), NOW, Set.of("threads_basic"));
     private static final RenewalSnapshot NEXT = new RenewalSnapshot(NEW, 2, POLICY, READY, null, 0);
 
-    @TempDir Path temp;
+    @TempDir
+    Path temp;
+
     private Path file;
     private Path lock;
     private RenewalReader reader;
@@ -48,7 +58,8 @@ class RenewalStoreTest {
         Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(mode));
     }
 
-    @BeforeEach void setup() throws IOException {
+    @BeforeEach
+    void setup() throws IOException {
         var dir = Files.createDirectory(temp.toRealPath().resolve("private"));
         mode(dir, "rwx------");
         file = dir.resolve("token.json");
@@ -62,11 +73,12 @@ class RenewalStoreTest {
     }
 
     private RenewalSnapshot state(RenewalSnapshot.Phase phase, int failures) {
-        return new RenewalSnapshot(initial.token(), 1, POLICY, phase,
-                phase == RETRY_AT ? NOW.plusSeconds(45) : null, failures);
+        return new RenewalSnapshot(
+                initial.token(), 1, POLICY, phase, phase == RETRY_AT ? NOW.plusSeconds(45) : null, failures);
     }
 
-    @Test void retryAndCommitAcrossReopens() throws IOException {
+    @Test
+    void retryAndCommitAcrossReopens() throws IOException {
         assertFalse(Files.exists(lock));
         var retry = state(RETRY_AT, 1);
         try (var writer = new FileTokenStore(file, "42")) {
@@ -85,7 +97,8 @@ class RenewalStoreTest {
         assertFalse(initial.toString().contains("synthetic"));
     }
 
-    @Test void cannotEraseUnknownOutcomeOrRevocation() throws IOException {
+    @Test
+    void cannotEraseUnknownOutcomeOrRevocation() throws IOException {
         try (var writer = new FileTokenStore(file, "42")) {
             writer.saveRenewal(initial, pending);
             var blocked = state(BLOCKED, 0);
@@ -99,7 +112,8 @@ class RenewalStoreTest {
         }
     }
 
-    @Test void versionsAreMutuallyExclusive() throws IOException {
+    @Test
+    void versionsAreMutuallyExclusive() throws IOException {
         try (var writer = new FileTokenStore(file, "42")) {
             assertThrows(IOException.class, writer::load);
             assertThrows(IOException.class, () -> writer.save(NEW));
@@ -112,7 +126,8 @@ class RenewalStoreTest {
         }
     }
 
-    @Test void requiresExistingRecordAndMatchingOwnerAndPolicy() throws IOException {
+    @Test
+    void requiresExistingRecordAndMatchingOwnerAndPolicy() throws IOException {
         assertThrows(IOException.class, new RenewalReader(file, "43", POLICY)::load);
         var other = new RenewalSnapshot.Policy(7, Duration.ofHours(1));
         assertThrows(IOException.class, new RenewalReader(file, "42", other)::load);
@@ -124,7 +139,8 @@ class RenewalStoreTest {
         }
     }
 
-    @Test void checksLockAndCompleteSourceSnapshot() throws IOException {
+    @Test
+    void checksLockAndCompleteSourceSnapshot() throws IOException {
         var writer = new FileTokenStore(file, "42");
         try (writer) {
             assertThrows(IOException.class, () -> writer.saveRenewal(initial, NEXT));
@@ -142,10 +158,12 @@ class RenewalStoreTest {
         assertEquals(pending, reader.load());
     }
 
-    @Test void rejectsStaleGenerationPolicyChangesAndOversizedReplacement() throws IOException {
+    @Test
+    void rejectsStaleGenerationPolicyChangesAndOversizedReplacement() throws IOException {
         try (var writer = new FileTokenStore(file, "42")) {
             writer.saveRenewal(initial, pending);
-            var changed = new RenewalSnapshot(NEW, 2, new RenewalSnapshot.Policy(7, Duration.ofHours(2)), READY, null, 0);
+            var changed =
+                    new RenewalSnapshot(NEW, 2, new RenewalSnapshot.Policy(7, Duration.ofHours(2)), READY, null, 0);
             assertThrows(IOException.class, () -> writer.saveRenewal(pending, changed));
             var large = new TokenState("x".repeat(65536), TokenState.Kind.LONG, NOW, NEW.expiresAt(), NOW, null);
             var oversized = new RenewalSnapshot(large, 2, POLICY, READY, null, 0);
@@ -157,7 +175,8 @@ class RenewalStoreTest {
         }
     }
 
-    @Test void refusesUnsafeFilesEvenAfterFirstRead() throws IOException {
+    @Test
+    void refusesUnsafeFilesEvenAfterFirstRead() throws IOException {
         mode(file, "rw-r-----");
         assertThrows(IOException.class, reader::load);
         mode(file, "rw-------");
@@ -175,33 +194,53 @@ class RenewalStoreTest {
         assertThrows(IOException.class, reader::load);
     }
 
-    @Test void rejectsCoercedTypesAndInconsistentRetries() throws IOException {
-        var retry = fixture.replace("READY", "RETRY_AT").replace("\"failures\": 0", "\"failures\": 1")
+    @Test
+    void rejectsCoercedTypesAndInconsistentRetries() throws IOException {
+        var retry = fixture.replace("READY", "RETRY_AT")
+                .replace("\"failures\": 0", "\"failures\": 1")
                 .replace("\"retryAt\": null", "\"retryAt\": \"2026-02-26T00:00:45Z\"");
         Files.writeString(file, retry);
         assertEquals(state(RETRY_AT, 1), reader.load());
-        for (String bad : new String[]{fixture.replace("\"42\"", "42"),
-                fixture.replace("\"synthetic-store-token\"", "123"),
-                fixture.replace("\"threads_basic\"", "true"), fixture.replace("\"version\": 2", "\"version\": 2.5"),
-                fixture.replace("\"generation\": 1", "\"generation\": \"1\""),
-                retry.replace("\"failures\": 1", "\"failures\": 0"),
-                retry.replace("45Z", "45+01:00"), retry.replace("RETRY_AT", "PENDING")}) {
+        for (String bad : new String[] {
+            fixture.replace("\"42\"", "42"),
+            fixture.replace("\"synthetic-store-token\"", "123"),
+            fixture.replace("\"threads_basic\"", "true"),
+            fixture.replace("\"version\": 2", "\"version\": 2.5"),
+            fixture.replace("\"generation\": 1", "\"generation\": \"1\""),
+            retry.replace("\"failures\": 1", "\"failures\": 0"),
+            retry.replace("45Z", "45+01:00"),
+            retry.replace("RETRY_AT", "PENDING")
+        }) {
             Files.writeString(file, bad);
             assertThrows(IOException.class, reader::load);
         }
     }
 
-    @Test void rejectsCorruptionWithoutExposingInput() throws IOException {
-        for (String bad : new String[]{fixture + "{}", fixture.replace("{", "{\"version\":2,"),
-                fixture.replace("{", "{\"unknown\":0,"), fixture.replace("\"version\": 2", "\"version\": 3"),
-                fixture.replace("\"generation\": 1", "\"generation\": 0"), fixture.replace("PT6H", "P7D"),
-                fixture.replace("LONG", "SHORT"), fixture.replace("READY", "RETRY_AT"),
-                fixture.replace("READY", "synthetic-store-token"), fixture.replace("bearer", "other"),
-                fixture.replace("\"failures\": 0", "\"failures\": 1"), fixture.replace("2026-03", "2025-03"),
-                fixture.replace("\"retryAt\": null,", ""), fixture.replace("null,", "\"2026-01-02T00:00:00Z\","),
-                fixture.replace("synthetic-store-token", "bad token"), fixture.replace("42", "43"),
-                fixture.replace("00Z", "00+00:00"), fixture.replace("READY", "BLOCKED").replace(": 0", ": -1"),
-                fixture + " ".repeat(65536), "null", ""}) {
+    @Test
+    void rejectsCorruptionWithoutExposingInput() throws IOException {
+        for (String bad : new String[] {
+            fixture + "{}",
+            fixture.replace("{", "{\"version\":2,"),
+            fixture.replace("{", "{\"unknown\":0,"),
+            fixture.replace("\"version\": 2", "\"version\": 3"),
+            fixture.replace("\"generation\": 1", "\"generation\": 0"),
+            fixture.replace("PT6H", "P7D"),
+            fixture.replace("LONG", "SHORT"),
+            fixture.replace("READY", "RETRY_AT"),
+            fixture.replace("READY", "synthetic-store-token"),
+            fixture.replace("bearer", "other"),
+            fixture.replace("\"failures\": 0", "\"failures\": 1"),
+            fixture.replace("2026-03", "2025-03"),
+            fixture.replace("\"retryAt\": null,", ""),
+            fixture.replace("null,", "\"2026-01-02T00:00:00Z\","),
+            fixture.replace("synthetic-store-token", "bad token"),
+            fixture.replace("42", "43"),
+            fixture.replace("00Z", "00+00:00"),
+            fixture.replace("READY", "BLOCKED").replace(": 0", ": -1"),
+            fixture + " ".repeat(65536),
+            "null",
+            ""
+        }) {
             Files.writeString(file, bad);
             var failure = assertThrows(IOException.class, reader::load);
             assertNull(failure.getCause());
@@ -225,8 +264,11 @@ class RenewalStoreTest {
             return bytes;
         };
         var source = new TokenFile(file, "42");
-        if (continuous) assertThrows(IOException.class, () -> source.read(race));
-        else assertArrayEquals(RenewalReader.encode("42", NEXT), source.read(race));
+        if (continuous) {
+            assertThrows(IOException.class, () -> source.read(race));
+        } else {
+            assertArrayEquals(RenewalReader.encode("42", NEXT), source.read(race));
+        }
         assertEquals(continuous ? 3 : 2, calls.get());
     }
 
@@ -239,7 +281,9 @@ class RenewalStoreTest {
         try (var writer = new FileTokenStore(file, "42", (from, to) -> {
             assertEquals(pending, reader.load());
             assertArrayEquals(RenewalReader.encode("42", NEXT), Files.readAllBytes(from));
-            if (moved) Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING);
+            if (moved) {
+                Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING);
+            }
             throw new IOException("synthetic-next");
         })) {
             var failure = assertThrows(IOException.class, () -> writer.saveRenewal(pending, NEXT));

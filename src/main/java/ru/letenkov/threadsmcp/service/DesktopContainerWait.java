@@ -31,12 +31,18 @@ record DesktopContainerWait(Duration interval, Duration timeout) {
         Thread.startVirtualThread(task);
         try {
             task.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
-            if (deadline - System.nanoTime() <= 0) throw new Failure(CONTAINER_NOT_READY);
+            if (deadline - System.nanoTime() <= 0) {
+                throw new Failure(CONTAINER_NOT_READY);
+            }
         } catch (TimeoutException expired) {
             throw new Failure(CONTAINER_NOT_READY);
         } catch (ExecutionException failed) {
-            if (failed.getCause() instanceof RuntimeException cause) throw cause;
-            if (failed.getCause() instanceof Error error) throw error;
+            if (failed.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            if (failed.getCause() instanceof Error error) {
+                throw error;
+            }
             throw new IllegalStateException(failed.getCause());
         } finally {
             task.cancel(true);

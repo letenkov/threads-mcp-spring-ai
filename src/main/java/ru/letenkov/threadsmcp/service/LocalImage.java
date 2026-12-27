@@ -2,8 +2,16 @@ package ru.letenkov.threadsmcp.service;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.file.*;
-import java.nio.file.attribute.*;
+import java.nio.file.Files;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.SecureDirectoryStream;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributeView;
+import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFileAttributes;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.UserPrincipal;
 import java.time.Duration;
 import java.util.Set;
 import java.util.function.LongSupplier;
@@ -38,12 +46,18 @@ final class LocalImage {
         try {
             require(raw != null && raw.length() <= 320 && folder.isAbsolute() && folder.equals(folder.normalize()));
             Path file = Path.of(raw);
-            require(folder.equals(file.getParent()) && raw.equals(file.toString())
+            require(folder.equals(file.getParent())
+                    && raw.equals(file.toString())
                     && NAME.matcher(file.getFileName().toString()).matches()
-                    && raw.codePoints().noneMatch(c -> Character.isISOControl(c)
-                    || Character.getType(c) == Character.FORMAT || c == 0x2028 || c == 0x2029));
+                    && raw.codePoints()
+                            .noneMatch(c -> Character.isISOControl(c)
+                                    || Character.getType(c) == Character.FORMAT
+                                    || c == 0x2028
+                                    || c == 0x2029));
             long start = clock.getAsLong();
-            require(consent != null && consent.test(raw) && !Thread.currentThread().isInterrupted()
+            require(consent != null
+                    && consent.test(raw)
+                    && !Thread.currentThread().isInterrupted()
                     && clock.getAsLong() - start < Duration.ofSeconds(90).toNanos());
             return ImageSnapshot.encode(read(file, beforeOpen, afterOpen), raw.matches("(?is).*\\.png"));
         } catch (ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure refusal) {
@@ -55,7 +69,9 @@ final class LocalImage {
     }
 
     static void require(boolean valid) throws IOException {
-        if (!valid) throw new IOException("INVALID_IMAGE");
+        if (!valid) {
+            throw new IOException("INVALID_IMAGE");
+        }
     }
 
     private static PosixFileAttributes attrs(Path p) throws IOException {
@@ -67,7 +83,8 @@ final class LocalImage {
             require(attrs(dir).isDirectory());
         }
         var a = attrs(folder);
-        require(a.fileKey() != null && a.owner().equals(owner)
+        require(a.fileKey() != null
+                && a.owner().equals(owner)
                 && a.permissions().equals(PosixFilePermissions.fromString("rwx------"))
                 && folder.equals(folder.toRealPath()));
         return a;
@@ -75,8 +92,12 @@ final class LocalImage {
 
     private static PosixFileAttributes regular(Path file, UserPrincipal owner) throws IOException {
         var a = attrs(file);
-        require(a.isRegularFile() && a.fileKey() != null && a.owner().equals(owner)
-                && a.size() > 0 && a.size() <= LIMIT && !Files.isHidden(file)
+        require(a.isRegularFile()
+                && a.fileKey() != null
+                && a.owner().equals(owner)
+                && a.size() > 0
+                && a.size() <= LIMIT
+                && !Files.isHidden(file)
                 && file.equals(file.toRealPath())
                 && Integer.valueOf(1).equals(Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS)));
         return a;
@@ -84,7 +105,8 @@ final class LocalImage {
 
     private byte[] read(Path file, Runnable beforeOpen, Runnable afterOpen) throws IOException {
         require(folder.equals(file.getParent()));
-        var owner = folder.getFileSystem().getUserPrincipalLookupService()
+        var owner = folder.getFileSystem()
+                .getUserPrincipalLookupService()
                 .lookupPrincipalByName(System.getProperty("user.name"));
         var dir = directory(owner);
         var before = regular(file, owner);
@@ -101,28 +123,33 @@ final class LocalImage {
             snapshot = readSecure(file, dir, before, afterOpen);
         }
         var after = regular(file, owner);
-        require(dir.fileKey().equals(directory(owner).fileKey()) && before.fileKey().equals(after.fileKey())
-                && before.size() == after.size() && before.lastModifiedTime().equals(after.lastModifiedTime())
+        require(dir.fileKey().equals(directory(owner).fileKey())
+                && before.fileKey().equals(after.fileKey())
+                && before.size() == after.size()
+                && before.lastModifiedTime().equals(after.lastModifiedTime())
                 && changed.equals(Files.getAttribute(file, "unix:ctime", NOFOLLOW_LINKS)));
         return snapshot;
     }
 
-    private byte[] readSecure(Path file, PosixFileAttributes dir, PosixFileAttributes before,
-                              Runnable afterOpen) throws IOException {
+    private byte[] readSecure(Path file, PosixFileAttributes dir, PosixFileAttributes before, Runnable afterOpen)
+            throws IOException {
         var bytes = ByteBuffer.allocate((int) before.size() + 1);
         try (var stream = Files.newDirectoryStream(folder)) {
             if (!(stream instanceof SecureDirectoryStream<Path> secure)) {
                 throw new IOException("IMAGE_UNAVAILABLE");
             }
-            var pinned = secure.getFileAttributeView(BasicFileAttributeView.class).readAttributes();
+            var pinned =
+                    secure.getFileAttributeView(BasicFileAttributeView.class).readAttributes();
             require(dir.fileKey().equals(pinned.fileKey()));
-            var relative = secure.getFileAttributeView(file.getFileName(), BasicFileAttributeView.class,
-                    NOFOLLOW_LINKS).readAttributes();
+            var relative = secure.getFileAttributeView(file.getFileName(), BasicFileAttributeView.class, NOFOLLOW_LINKS)
+                    .readAttributes();
             require(before.fileKey().equals(relative.fileKey()));
             try (var opened = secure.newByteChannel(file.getFileName(), READ)) {
                 afterOpen.run();
                 require(opened.size() == before.size());
-                while (bytes.hasRemaining() && opened.read(bytes) > 0) { /* bounded snapshot */ }
+                while (bytes.hasRemaining() && opened.read(bytes) > 0) {
+                    /* bounded snapshot */
+                }
                 require(bytes.position() == before.size() && opened.size() == before.size());
             }
         }

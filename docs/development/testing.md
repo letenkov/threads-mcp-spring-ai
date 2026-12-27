@@ -35,7 +35,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
-Check the [release report](v0.8.1-review.md) for historical test counts. Expect three smoke passes.
+Check the [release report](v0.8.2-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).
 The latter requires tunnel-client and JAVA_HOME. Neither command needs a real token.
@@ -48,6 +48,7 @@ exercise the packaged STDIO server in all three modes.
 | [ManagedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/client/ManagedTokenProviderTest.java) | Bootstrap, owner checks, error 190, fresh store, restart and manual rollback |
 | [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime and renewal during an active read-only session |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
+| [InsightsMapperTest](../../src/test/java/ru/letenkov/threadsmcp/client/InsightsMapperTest.java) | Missing and zero counts in series, audience groups and repeated links, invalid numeric types and overflow |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |
 | [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, eight or ten tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
 | [BootstrapToolsTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/BootstrapToolsTest.java) | Diagnostic ping |
@@ -149,8 +150,16 @@ still returns `WRITE_DISABLED` even with the local tool flags enabled.
 ### Writer renewal recovery
 
 ```bash
-./mvnw -B --no-transfer-progress -Dtest=SharedRenewalTest,SharedTokenProviderTest,RenewalCoordinatorTest,TokenLifecycleServiceTest test
+./mvnw -B --no-transfer-progress -Dtest=TokenRequestTest,SharedRenewalTest,SharedTokenProviderTest,RenewalCoordinatorTest,TokenLifecycleServiceTest test
 ```
+
+Run each class separately with `-Dtest=ClassName` as well as together.
+[TestClock](../../src/test/java/ru/letenkov/threadsmcp/TestClock.java)
+reads the current instant from the test that owns it. A zone change returns
+a fixed snapshot. [RenewalFixture](../../src/test/java/ru/letenkov/threadsmcp/token/RenewalFixture.java)
+copies the v2 fixture into a private directory for each test. The coordinator
+tests create their own locks to check the order of migration. The provider
+and renewal tests start with both locks in place.
 
 [SharedRenewalTest](../../src/test/java/ru/letenkov/threadsmcp/token/SharedRenewalTest.java)
 uses a controlled clock, synthetic credentials and request counters in Spring's
@@ -205,7 +214,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.8.1 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.8.2 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -285,8 +294,13 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.8.1 verification report](v0.8.1-review.md) for the JAR, ZIP,
+See the [v0.8.2 verification report](v0.8.2-review.md) for the JAR, ZIP,
 client checks and coverage limits.
+
+CI, release documentation checks and plugin packaging share the
+[version rules](../../scripts/release_version.py). A stable release tag
+must match the project version exactly, for example `v0.8.2` for `0.8.2`.
+Local builds also accept a `-SNAPSHOT` suffix.
 
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
 published stable releases. Pushes to other branches use the pull request
@@ -316,6 +330,10 @@ tag rules. Only a published stable release can upload files.
 Three Java 21 jobs run concurrently. Two run `StdioTest` and
 `StdioHandoffTest` in isolation. The packaging job runs `clean verify`
 with just those classes excluded. Keep the matrix and exclusions in sync.
+The same job runs `ArchitectureTest` during the test phase and both
+Spotless and Checkstyle during `verify`. Run `./mvnw -Dtest=ArchitectureTest verify`
+for a focused local check. See the [Java style guide](java-code-style.md)
+for formatting commands and the scope of the checks.
 The first build runs with `TZ=UTC`. The second runs with `TZ=Europe/Moscow`
 and uses `-DskipTests clean package` in a separate directory.
 Both builds must produce byte-identical JARs, ZIPs and SHA-256 files.
@@ -474,7 +492,7 @@ For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-ch
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.2.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -526,15 +544,25 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.1.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.8.2.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageRehearsalTest,ImageComparisonTest test`
-after populating the Maven cache. The transport tests use sentinels to check
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImagePublisherTest,ImagePublicationTest,ImageComparisonTest,LocalImageTest test`
+after populating the Maven cache. ImagePublisherTest checks account and token
+mismatches before journal reservation, a replaced token generation, duplicate
+simulation attempts and removal of the synthetic post ID from the result.
+The transport tests use sentinels to check
 request bodies, credential separation, object ownership, status polling and
-cleanup after failures. The comparison tests generate actual PNG and JPEG
-images in memory. They also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
+cleanup after failures. The interruption test stops the wait after the first
+`IN_PROGRESS` response. It checks that the interrupt flag remains set, no
+publication or deletion follows and the operation cannot be reused.
+LocalImageTest checks revocation during read consent and ensures a failed
+confirmation consumes the draft without starting a simulation.
+ImageComparisonTest generates PNG and JPEG images in memory. A one-channel
+change in the final partial PNG tile must fail. On a black JPEG fixture the
+mean error boundary is 5 versus 6 and the single-channel boundary is 96
+versus 97. The tests also recompress the [Desktop sample](../../examples/experiments/image-preview/src/main/resources/A/same.png)
 at eight JPEG quality settings from 60 to 100. Negative cases cover local color
 shifts, alternating brightness, an isolated bright mark, excessive color error
 and a partial edge tile. Synthetic progressive JPEGs exercise complete and
@@ -548,13 +576,36 @@ The test fixture `src/test/resources/fixtures/urgb.icc` contains only the 456-by
 uRGB profile marked CC0 in the Facebook photo experiment. Tests insert it into
 a generated JPEG and check the local rejection, remote match, altered pixels,
 wrong dimensions, unknown profile, changed segment numbering, truncation,
-duplicate segments and trailing data. ImageRehearsalTest checks that a rejected
+duplicate segments and trailing data. ImagePublicationTest checks that a rejected
 source never reaches container creation and keeps its reason after cleanup.
+
+## Image tool responses
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageToolResultsTest test`
+to compare text and structured JSON for four live outcomes and two simulation
+outcomes. These fixtures check error flags, optional fields and recovery commands
+without making network requests.
 
 ## Image simulation recovery
 
-Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImageRehearsalTest test`.
+Run `./mvnw -o -B --no-transfer-progress -Dtest=PublishJournalTest,ImageJournalTest,ImageCrashTest,RenewalCoordinatorTest test`
+to check journal contention, interrupted writes and token writer handoff.
+Both journal suites remove the lock from a synthetic journal and verify that
+the next attempt returns `PUBLISH_STATE_UNAVAILABLE` without recreating the
+lock, modifying the data or entering the callback.
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageCrashTest,ImageJournalTest,ImageRepeatTest,ImagePublicationTest test`.
 The crash tests start child JVMs with synthetic data and stop each child immediately before or after a fixture mutation. A second JVM tries the same submission with a different Page. Tests also inject a failed atomic replacement, malformed and oversized files, changed permissions, and a clock at the 24-hour boundary. No disk is filled. The ZIP check above rotates a synthetic credential during the form and inspects the journal after process exit. See [manual recovery](../en/images.md#interrupted-simulations).
+
+## Owner commands and token provider selection
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=OwnerCommandsTest,TokenLifecyclePropertiesTest test`.
+The command tests launch child JVMs with a temporary home, no credentials,
+no interactive console and a deliberately invalid Spring web application type.
+They check exit codes, diagnostics on stderr and empty stdout. In these cases
+the image connection check exits with 2. Inspection and reconciliation can
+report an error and exit with 0. Check stderr before assuming success.
+The configuration tests reject conflicting shared STDIO settings before opening storage.
 
 ## Live image adapter checks
 
@@ -565,8 +616,12 @@ It must never accept all three choices in live mode or create a live journal.
 ZIP tests require the same image tool names in simulation and live mode, with
 11 tools without replies and 12 with replies. Check titles and all four hints.
 The default catalog has eight read tools. The owner CLI runs outside MCP.
-ImageRehearsalTest changes each identity after a successful check and requires
-zero uploads. Fixture tests verify GET order,
-early termination, numeric Graph errors, redaction and missing HTTP status.
+
+Run `./mvnw -o -B --no-transfer-progress -Dtest=ImageConnectionCheckTest,ImagePublicationTest,DesktopImportTest,LiveImageExchangeTest test`.
+ImageConnectionCheckTest verifies GET order, early termination, revocation
+between requests and missing HTTP status. DesktopImportTest checks consent,
+exit codes and safe CLI output. ImagePublicationTest compares numeric Graph
+errors and redaction across both paths. It changes each identity after a
+successful check and requires zero uploads.
 A live post requires separate owner approval. Verify the Page, source, post,
 cleanup and recheck, then check availability again after 24–48 hours.

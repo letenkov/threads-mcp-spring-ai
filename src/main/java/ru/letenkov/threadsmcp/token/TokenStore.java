@@ -11,5 +11,6 @@ public interface TokenStore extends AutoCloseable {
     /** The caller must verify the candidate's account before saving. */
     void save(TokenState state) throws IOException;
 
-    @Override void close() throws IOException;
+    @Override
+    void close() throws IOException;
 }

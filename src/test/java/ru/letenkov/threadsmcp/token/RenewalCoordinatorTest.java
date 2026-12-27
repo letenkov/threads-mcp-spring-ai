@@ -26,7 +26,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.awaitility.Awaitility.await;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static ru.letenkov.threadsmcp.token.RenewalCoordinator.Role.READER;
 import static ru.letenkov.threadsmcp.token.RenewalCoordinator.Role.WRITER;
 
@@ -40,15 +47,11 @@ class RenewalCoordinatorTest {
     private Path writerLock;
     private Path maintenanceLock;
 
-    @BeforeEach void setup(@TempDir Path temp) throws IOException {
-        var dir = Files.createDirectory(temp.toRealPath().resolve("private"),
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
-        file = Files.createFile(dir.resolve("token.json"), TokenFile.privateMode());
-        writerLock = dir.resolve("token.json.lock");
-        maintenanceLock = dir.resolve("token.json.maintenance.lock");
-        try (var in = getClass().getResourceAsStream("/fixtures/store-v2.json")) {
-            Files.write(file, in.readAllBytes());
-        }
+    @BeforeEach
+    void setup(@TempDir Path temp) throws IOException {
+        file = RenewalFixture.createStore(temp);
+        writerLock = file.resolveSibling("token.json.lock");
+        maintenanceLock = file.resolveSibling("token.json.maintenance.lock");
         source = new TokenFile(file, "42");
         // A v1 installation already has the writer inode before maintenance provisions v2.
         try (var ignored = new FileTokenStore(file, "42")) {
@@ -63,11 +66,12 @@ class RenewalCoordinatorTest {
     }
 
     private static RenewalSnapshot pending(RenewalSnapshot current) {
-        return new RenewalSnapshot(current.token(), current.generation(), current.policy(),
-                RenewalSnapshot.Phase.PENDING, null, 0);
+        return new RenewalSnapshot(
+                current.token(), current.generation(), current.policy(), RenewalSnapshot.Phase.PENDING, null, 0);
     }
 
-    @Test void sameJvmContentionIsNeverAReader() throws IOException {
+    @Test
+    void sameJvmContentionIsNeverAReader() throws IOException {
         try (var v1 = new FileTokenStore(file, "42")) {
             assertThrows(IOException.class, () -> open(file));
             assertThrows(IOException.class, () -> RenewalCoordinator.maintain(source, s -> fail()));
@@ -85,7 +89,8 @@ class RenewalCoordinatorTest {
         });
     }
 
-    @Test void invalidStartupReleasesBothLocks() throws IOException {
+    @Test
+    void invalidStartupReleasesBothLocks() throws IOException {
         var expired = Clock.offset(CLOCK, Duration.ofDays(10));
         assertThrows(IOException.class, () -> RenewalCoordinator.open(file, "42", POLICY, expired));
         assertThrows(IOException.class, () -> RenewalCoordinator.open(file, "43", POLICY, CLOCK));
@@ -115,10 +120,12 @@ class RenewalCoordinatorTest {
         assertFalse(Files.exists(path));
     }
 
-    @Test void closeDrainsWriterAndRejectsLateTasks() throws Exception {
+    @Test
+    void closeDrainsWriterAndRejectsLateTasks() throws Exception {
         var entered = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);
-        try (var session = open(file); var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (var session = open(file);
+                var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var active = pool.submit(() -> {
                 session.update(snapshot -> {
                     entered.countDown();
@@ -138,7 +145,8 @@ class RenewalCoordinatorTest {
                 return null;
             });
             try {
-                assertThrows(java.util.concurrent.TimeoutException.class, () -> shutdown.get(200, TimeUnit.MILLISECONDS));
+                assertThrows(
+                        java.util.concurrent.TimeoutException.class, () -> shutdown.get(200, TimeUnit.MILLISECONDS));
                 assertThrows(IOException.class, () -> RenewalCoordinator.maintain(source, s -> fail()));
             } finally {
                 proceed.countDown();
@@ -147,11 +155,14 @@ class RenewalCoordinatorTest {
             shutdown.get(5, TimeUnit.SECONDS);
             assertThrows(IOException.class, () -> session.update(s -> fail()));
         }
-        assertEquals(RenewalSnapshot.Phase.PENDING, new RenewalReader(source, POLICY).load().phase());
+        assertEquals(
+                RenewalSnapshot.Phase.PENDING,
+                new RenewalReader(source, POLICY).load().phase());
         RenewalCoordinator.maintain(source, store -> store.checkParticipant(true));
     }
 
-    @Test void invalidSnapshotOnHandoffStopsReaderAndReleasesBothLocks() throws Exception {
+    @Test
+    void invalidSnapshotOnHandoffStopsReaderAndReleasesBothLocks() throws Exception {
         try (var writer = new Child(file)) {
             assertEquals("READY", writer.receive());
             writer.send("START");
@@ -174,18 +185,26 @@ class RenewalCoordinatorTest {
         }
     }
 
-    @Test void threeJvmsHandOffTwiceWithoutRestart() throws Exception {
+    @Test
+    void threeJvmsHandOffTwiceWithoutRestart() throws Exception {
         var key = TokenFile.checkFile(writerLock, source.uid);
-        try (var a = new Child(file); var b = new Child(file); var c = new Child(file)) {
+        try (var a = new Child(file);
+                var b = new Child(file);
+                var c = new Child(file)) {
             var live = new ArrayList<>(List.of(a, b, c));
-            for (var child : live) assertEquals("READY", child.receive());
-            for (var child : live) child.send("START");
+            for (var child : live) {
+                assertEquals("READY", child.receive());
+            }
+            for (var child : live) {
+                child.send("START");
+            }
             var first = singleWriter(live);
             live.remove(first);
             first.signal("STOP");
             try {
                 // Observe both readers for longer than the longest election interval.
-                await().during(Duration.ofMillis(5200)).atMost(Duration.ofSeconds(9))
+                await().during(Duration.ofMillis(5200))
+                        .atMost(Duration.ofSeconds(9))
                         .until(() -> live.stream().allMatch(child -> child.role() == READER));
             } finally {
                 first.signal("CONT");
@@ -235,19 +254,26 @@ class RenewalCoordinatorTest {
         }
 
         Child(Path file, Class<?> main) throws IOException {
-            var builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "-cp", System.getProperty("java.class.path"), main.getName(), file.toString());
+            var builder = new ProcessBuilder(
+                    Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-cp",
+                    System.getProperty("java.class.path"),
+                    main.getName(),
+                    file.toString());
             builder.environment().clear();
             process = builder.redirectError(ProcessBuilder.Redirect.DISCARD).start();
             out = process.inputReader();
             in = new PrintWriter(process.outputWriter(), true);
         }
 
-        void send(String command) { in.println(command); }
+        void send(String command) {
+            in.println(command);
+        }
 
         String receive() {
             try {
-                await().pollInterval(Duration.ofMillis(10)).atMost(Duration.ofSeconds(5))
+                await().pollInterval(Duration.ofMillis(10))
+                        .atMost(Duration.ofSeconds(5))
                         .until(() -> out.ready() || !process.isAlive());
                 String line = out.readLine();
                 assertNotNull(line, "Child exited before responding");
@@ -277,8 +303,11 @@ class RenewalCoordinatorTest {
             assertEquals(0, process.exitValue());
         }
 
-        @Override public void close() throws Exception {
-            if (process.isAlive()) process.destroyForcibly();
+        @Override
+        public void close() throws Exception {
+            if (process.isAlive()) {
+                process.destroyForcibly();
+            }
             assertTrue(process.waitFor(5, TimeUnit.SECONDS));
         }
     }
@@ -286,7 +315,9 @@ class RenewalCoordinatorTest {
     public static void main(String[] args) throws Exception {
         var input = new BufferedReader(new java.io.InputStreamReader(System.in));
         System.out.println("READY");
-        if (!"START".equals(input.readLine())) return;
+        if (!"START".equals(input.readLine())) {
+            return;
+        }
         try (var session = open(Path.of(args[0]))) {
             while ("ROLE".equals(input.readLine())) {
                 System.out.println(session.role());

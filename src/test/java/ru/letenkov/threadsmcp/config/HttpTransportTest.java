@@ -1,12 +1,11 @@
 package ru.letenkov.threadsmcp.config;
 
 import java.net.URI;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import org.junit.jupiter.api.io.TempDir;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -24,12 +23,11 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import fixture.FixtureServer;
-import org.junit.jupiter.api.condition.EnabledOnOs;
-import org.junit.jupiter.api.condition.OS;
-import ru.letenkov.threadsmcp.client.ManagedFixture;
-import static org.awaitility.Awaitility.await;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -37,17 +35,27 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import ru.letenkov.threadsmcp.ThreadsMcpApplication;
+import ru.letenkov.threadsmcp.client.ManagedFixture;
+
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static ru.letenkov.threadsmcp.ToolCatalog.assertCatalog;
-import static org.junit.jupiter.api.Assertions.*;
 
 class HttpTransportTest {
     private static final String RESOURCE = "https://mcp.example.org/mcp";
     private static final String ISSUER = "https://issuer.example.org";
-    private static final String INIT = """
+    private static final String INIT =
+            """
             {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25",
              "clientInfo":{"name":"fixture","version":"1"},"capabilities":{}}}
             """;
@@ -61,17 +69,26 @@ class HttpTransportTest {
             return KeyPairGenerator.getInstance("RSA").generateKeyPair();
         }
 
-        @Bean @Primary
+        @Bean
+        @Primary
         JwtDecoder fixtureDecoder(HttpSettings settings, KeyPair keys) {
             return HttpSecurityConfiguration.validate(
-                    NimbusJwtDecoder.withPublicKey((RSAPublicKey) keys.getPublic()).build(), settings);
+                    NimbusJwtDecoder.withPublicKey((RSAPublicKey) keys.getPublic())
+                            .build(),
+                    settings);
         }
     }
 
     private String token(KeyPair keys, String subject, String scope, String audience, long lifetime) throws Exception {
-        var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), new JWTClaimsSet.Builder()
-                .issuer(ISSUER).audience(audience).subject(subject).claim("scope", scope)
-                .expirationTime(Date.from(Instant.now().plusSeconds(lifetime))).build());
+        var jwt = new SignedJWT(
+                new JWSHeader(JWSAlgorithm.RS256),
+                new JWTClaimsSet.Builder()
+                        .issuer(ISSUER)
+                        .audience(audience)
+                        .subject(subject)
+                        .claim("scope", scope)
+                        .expirationTime(Date.from(Instant.now().plusSeconds(lifetime)))
+                        .build());
         jwt.sign(new RSASSASigner((RSAPrivateKey) keys.getPrivate()));
         return jwt.serialize();
     }
@@ -80,17 +97,27 @@ class HttpTransportTest {
         return sendWithHeaders(body, token, origin, session, session == null ? List.of() : List.of("2025-11-25"));
     }
 
-    private HttpResponse<String> sendWithHeaders(String body, String token, String origin, String sessionId,
-                                                  List<String> versions) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create(base + "/mcp")).timeout(Duration.ofSeconds(5))
+    private HttpResponse<String> sendWithHeaders(
+            String body, String token, String origin, String sessionId, List<String> versions) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(base + "/mcp"))
+                .timeout(Duration.ofSeconds(5))
                 .header("Accept", "application/json, text/event-stream")
                 .header("Content-Type", "application/json");
-        if (sessionId != null) request.header("Mcp-Session-Id", sessionId);
+        if (sessionId != null) {
+            request.header("Mcp-Session-Id", sessionId);
+        }
         versions.forEach(version -> request.header("MCP-Protocol-Version", version));
-        if (token != null) request.header("Authorization", "Bearer " + token);
-        if (origin != null) request.header("Origin", origin);
-        if (body == null) request.DELETE();
-        else request.POST(HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        if (origin != null) {
+            request.header("Origin", origin);
+        }
+        if (body == null) {
+            request.DELETE();
+        } else {
+            request.POST(HttpRequest.BodyPublishers.ofString(body));
+        }
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -101,8 +128,15 @@ class HttpTransportTest {
     private JsonNode readTool(String owner, int id, String name, Map<String, ?> arguments, boolean error)
             throws Exception {
         var json = JsonMapper.shared();
-        var request = Map.of("jsonrpc", "2.0", "id", id, "method", "tools/call",
-                "params", Map.of("name", name, "arguments", arguments));
+        var request = Map.of(
+                "jsonrpc",
+                "2.0",
+                "id",
+                id,
+                "method",
+                "tools/call",
+                "params",
+                Map.of("name", name, "arguments", arguments));
         var result = rpc(json.writeValueAsString(request), owner).get("result");
         assertEquals(error, result.path("isError").asBoolean());
         var body = result.get("structuredContent");
@@ -113,33 +147,40 @@ class HttpTransportTest {
 
     private JsonNode message(HttpResponse<String> response) {
         assertEquals(200, response.statusCode(), response::body);
-        String json = response.body().lines().filter(line -> line.startsWith("data:"))
-                .map(line -> line.substring(5)).findFirst().orElse(response.body());
+        String json = response.body()
+                .lines()
+                .filter(line -> line.startsWith("data:"))
+                .map(line -> line.substring(5))
+                .findFirst()
+                .orElse(response.body());
         return JsonMapper.shared().readTree(json);
     }
 
     @Test
     void requiresSecureConfiguration() {
         assertThrows(IllegalArgumentException.class, () -> new HttpSettings(null, null, null, null, null));
-        assertThrows(IllegalArgumentException.class, () ->
-                new HttpSettings(ISSUER, ISSUER + "/keys", "http://example.org/mcp", "owner", null));
-        assertThrows(IllegalArgumentException.class, () ->
-                new HttpSettings(ISSUER, ISSUER + "/keys", RESOURCE, "owner", "*"));
-        assertThrows(IllegalArgumentException.class, () ->
-                new HttpSettings(ISSUER, ISSUER + "/keys", RESOURCE, "", null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new HttpSettings(ISSUER, ISSUER + "/keys", "http://example.org/mcp", "owner", null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new HttpSettings(ISSUER, ISSUER + "/keys", RESOURCE, "owner", "*"));
+        assertThrows(
+                IllegalArgumentException.class, () -> new HttpSettings(ISSUER, ISSUER + "/keys", RESOURCE, "", null));
     }
 
     @Test
     void rejectsUnsafeOverrides() {
-        var env = new MockEnvironment().withProperty("server.address", "127.0.0.1")
+        var env = new MockEnvironment()
+                .withProperty("server.address", "127.0.0.1")
                 .withProperty("spring.ai.mcp.server.streamable-http.mcp-endpoint", "/mcp")
                 .withProperty("spring.ai.mcp.server.stdio", "false")
                 .withProperty("spring.ai.mcp.server.protocol", "STREAMABLE");
         assertThrows(IllegalStateException.class, () -> new HttpSecurityConfiguration(env));
         env.setActiveProfiles("streamable-http");
         assertDoesNotThrow(() -> new HttpSecurityConfiguration(env));
-        for (String property : List.of("threads.write-enabled", "threads.bootstrap.smoke-enabled",
-                "spring.ai.mcp.server.stdio")) {
+        for (String property :
+                List.of("threads.write-enabled", "threads.bootstrap.smoke-enabled", "spring.ai.mcp.server.stdio")) {
             env.setProperty(property, "true");
             assertThrows(IllegalStateException.class, () -> new HttpSecurityConfiguration(env));
             env.setProperty(property, "false");
@@ -154,18 +195,25 @@ class HttpTransportTest {
 
     private ConfigurableApplicationContext start(String idleTimeout, Path file) {
         var fixture = file == null ? FixtureServer.class : ManagedFixture.class;
-        var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class).run(
-                "--spring.config.location=classpath:/application.yml", "--spring.profiles.active=streamable-http",
-                "--server.port=0", "--server.address=127.0.0.1", "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
-                "--threads.api.expected-user-id=" + (file == null ? "" : "42"),
-                "--threads.token.management-enabled=" + (file != null),
-                "--threads.token.auto-refresh-enabled=" + (file != null),
-                "--threads.token.storage-type=" + (file == null ? "environment" : "file"),
-                "--threads.token.storage-path=" + (file == null ? "" : file),
-                "--threads.write-enabled=false", "--threads.http.issuer=" + ISSUER, "--threads.http.subject=owner",
-                "--threads.http.jwks=" + ISSUER + "/keys", "--threads.http.resource=" + RESOURCE,
-                "--spring.ai.mcp.server.streamable-http.session-idle-timeout=" + idleTimeout,
-                "--threads.http.origin=https://allowed.example.org");
+        var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class)
+                .run(
+                        "--spring.config.location=classpath:/application.yml",
+                        "--spring.profiles.active=streamable-http",
+                        "--server.port=0",
+                        "--server.address=127.0.0.1",
+                        "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
+                        "--threads.api.expected-user-id=" + (file == null ? "" : "42"),
+                        "--threads.token.management-enabled=" + (file != null),
+                        "--threads.token.auto-refresh-enabled=" + (file != null),
+                        "--threads.token.storage-type=" + (file == null ? "environment" : "file"),
+                        "--threads.token.storage-path=" + (file == null ? "" : file),
+                        "--threads.write-enabled=false",
+                        "--threads.http.issuer=" + ISSUER,
+                        "--threads.http.subject=owner",
+                        "--threads.http.jwks=" + ISSUER + "/keys",
+                        "--threads.http.resource=" + RESOURCE,
+                        "--spring.ai.mcp.server.streamable-http.session-idle-timeout=" + idleTimeout,
+                        "--threads.http.origin=https://allowed.example.org");
         base = "http://127.0.0.1:" + app.getEnvironment().getRequiredProperty("local.server.port");
         return app;
     }
@@ -174,22 +222,32 @@ class HttpTransportTest {
         var init = sendWithHeaders(INIT, owner, null, null, List.of());
         assertEquals(200, init.statusCode());
         String id = init.headers().firstValue("Mcp-Session-Id").orElseThrow();
-        assertEquals(202, sendWithHeaders("""
+        assertEquals(
+                202,
+                sendWithHeaders(
+                                """
                 {"jsonrpc":"2.0","method":"notifications/initialized"}
-                """, owner, null, id, List.of("2025-11-25")).statusCode());
+                """,
+                                owner,
+                                null,
+                                id,
+                                List.of("2025-11-25"))
+                        .statusCode());
         return id;
     }
 
     @Test
     @Timeout(35)
     void parallelSessionsExpireAndReconnect() throws Exception {
-        try (var app = start("1s"); var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (var app = start("1s");
+                var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
             String first = openSession(owner);
             String second = openSession(owner);
             assertNotEquals(first, second);
             var versions = List.of("2025-11-25");
-            String list = """
+            String list =
+                    """
                     {"jsonrpc":"2.0","id":11,"method":"tools/list"}
                     """;
             String ping = """
@@ -206,8 +264,10 @@ class HttpTransportTest {
 
             // The provider sweeps every idle interval. Polling a session would keep it alive.
             Thread.sleep(Duration.ofSeconds(3));
-            assertEquals(404, sendWithHeaders(list, owner, null, first, versions).statusCode());
-            assertEquals(404, sendWithHeaders(ping, owner, null, second, versions).statusCode());
+            assertEquals(
+                    404, sendWithHeaders(list, owner, null, first, versions).statusCode());
+            assertEquals(
+                    404, sendWithHeaders(ping, owner, null, second, versions).statusCode());
             session = openSession(owner);
             assertNotEquals(first, session);
             assertCatalog(rpc(list, owner).path("result"));
@@ -220,28 +280,48 @@ class HttpTransportTest {
         try (var app = start("15m")) {
             var keys = app.getBean(KeyPair.class);
             String owner = token(keys, "owner", "threads.read", RESOURCE, 300);
-            var meta = client.send(HttpRequest.newBuilder(URI.create(base + HttpSettings.METADATA)).build(),
+            var meta = client.send(
+                    HttpRequest.newBuilder(URI.create(base + HttpSettings.METADATA))
+                            .build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, meta.statusCode());
             var metadata = JsonMapper.shared().readTree(meta.body());
             assertEquals(RESOURCE, metadata.path("resource").asString());
             assertEquals(ISSUER, metadata.at("/authorization_servers/0").asString());
             assertEquals("threads.read", metadata.at("/scopes_supported/0").asString());
-            assertEquals("[\"header\"]", metadata.path("bearer_methods_supported").toString());
-            assertFalse(metadata.path("tls_client_certificate_bound_access_tokens").asBoolean());
-            var get = client.send(HttpRequest.newBuilder(URI.create(base + "/mcp")).build(),
-                    HttpResponse.BodyHandlers.discarding());
+            assertEquals(
+                    "[\"header\"]", metadata.path("bearer_methods_supported").toString());
+            assertFalse(
+                    metadata.path("tls_client_certificate_bound_access_tokens").asBoolean());
+            var get = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/mcp")).build(), HttpResponse.BodyHandlers.discarding());
             assertEquals(401, get.statusCode());
             var challenge = send(INIT, null, null);
             assertEquals(401, challenge.statusCode());
-            assertTrue(challenge.headers().firstValue("WWW-Authenticate").orElseThrow().contains(HttpSettings.METADATA));
+            assertTrue(challenge
+                    .headers()
+                    .firstValue("WWW-Authenticate")
+                    .orElseThrow()
+                    .contains(HttpSettings.METADATA));
             assertEquals(403, send(INIT, owner, "https://other.example.org").statusCode());
             assertEquals(401, send(INIT, "malformed", null).statusCode());
             var otherKey = KeyPairGenerator.getInstance("RSA").generateKeyPair();
-            assertEquals(401, send(INIT, token(otherKey, "owner", "threads.read", RESOURCE, 300), null).statusCode());
-            assertEquals(401, send(INIT, token(keys, "owner", "threads.read", ISSUER, 300), null).statusCode());
-            assertEquals(401, send(INIT, token(keys, "owner", "threads.read", RESOURCE, -300), null).statusCode());
-            assertEquals(403, send(INIT, token(keys, "owner", "other", RESOURCE, 300), null).statusCode());
+            assertEquals(
+                    401,
+                    send(INIT, token(otherKey, "owner", "threads.read", RESOURCE, 300), null)
+                            .statusCode());
+            assertEquals(
+                    401,
+                    send(INIT, token(keys, "owner", "threads.read", ISSUER, 300), null)
+                            .statusCode());
+            assertEquals(
+                    401,
+                    send(INIT, token(keys, "owner", "threads.read", RESOURCE, -300), null)
+                            .statusCode());
+            assertEquals(
+                    403,
+                    send(INIT, token(keys, "owner", "other", RESOURCE, 300), null)
+                            .statusCode());
             var init = send(INIT, owner, "https://allowed.example.org");
             assertEquals(200, init.statusCode(), init::body);
             assertTrue(init.body().contains("2025-11-25"));
@@ -249,33 +329,64 @@ class HttpTransportTest {
             session = init.headers().firstValue("Mcp-Session-Id").orElseThrow();
             String secondId = second.headers().firstValue("Mcp-Session-Id").orElseThrow();
             assertNotEquals(session, secondId);
-            assertEquals(202, send("""
+            assertEquals(
+                    202,
+                    send(
+                                    """
                     {"jsonrpc":"2.0","method":"notifications/initialized"}
-                    """, owner, null).statusCode());
-            String list = """
+                    """,
+                                    owner,
+                                    null)
+                            .statusCode());
+            String list =
+                    """
                     {"jsonrpc":"2.0","id":2,"method":"tools/list"}
                     """;
             assertEquals(401, send(list, null, null).statusCode());
-            assertEquals(403, send(list, token(keys, "another", "threads.read", RESOURCE, 300), null).statusCode());
-            for (var versions : List.of(List.of("invalid"), List.of("2099-01-01"), List.of(""),
-                    List.of("2025-11-25", "2025-11-25"), List.of("2025-11-25, 2099-01-01"))) {
+            assertEquals(
+                    403,
+                    send(list, token(keys, "another", "threads.read", RESOURCE, 300), null)
+                            .statusCode());
+            for (var versions : List.of(
+                    List.of("invalid"),
+                    List.of("2099-01-01"),
+                    List.of(""),
+                    List.of("2025-11-25", "2025-11-25"),
+                    List.of("2025-11-25, 2099-01-01"))) {
                 var rejected = sendWithHeaders(list, owner, null, session, versions);
                 assertEquals(400, rejected.statusCode(), versions::toString);
                 assertTrue(rejected.body().isEmpty());
             }
-            assertEquals(401, sendWithHeaders(list, null, null, session, List.of("invalid")).statusCode());
-            assertEquals(400, sendWithHeaders(null, owner, null, session, List.of("invalid")).statusCode());
-            assertEquals(200, sendWithHeaders(list, owner, null, session, List.of()).statusCode());
+            assertEquals(
+                    401,
+                    sendWithHeaders(list, null, null, session, List.of("invalid"))
+                            .statusCode());
+            assertEquals(
+                    400,
+                    sendWithHeaders(null, owner, null, session, List.of("invalid"))
+                            .statusCode());
+            assertEquals(
+                    200, sendWithHeaders(list, owner, null, session, List.of()).statusCode());
             var catalog = rpc(list, owner).path("result");
             assertCatalog(catalog);
             // Only public names from the authenticated fixture, never the full response.
-            Files.write(Path.of("target", "http-tools.txt"), catalog.path("tools").valueStream()
-                    .map(tool -> tool.path("name").asString()).sorted().toList());
-            String call = """
+            Files.write(
+                    Path.of("target", "http-tools.txt"),
+                    catalog.path("tools")
+                            .valueStream()
+                            .map(tool -> tool.path("name").asString())
+                            .sorted()
+                            .toList());
+            String call =
+                    """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
                     """;
-            for (var name : List.of("threads_create_thread", "threads_reply_to_thread",
-                    "threads_prepare_image", "threads_publish_image", "threads_check_image_connection")) {
+            for (var name : List.of(
+                    "threads_create_thread",
+                    "threads_reply_to_thread",
+                    "threads_prepare_image",
+                    "threads_publish_image",
+                    "threads_check_image_connection")) {
                 var denied = rpc(call.formatted(name), owner);
                 assertTrue(denied.has("error") || denied.at("/result/isError").asBoolean());
             }
@@ -283,39 +394,64 @@ class HttpTransportTest {
             // The first upstream fixture is the profile. Rejected calls must leave it untouched.
             assertEquals(401, send(read, null, null).statusCode());
             assertEquals(403, send(read, owner, "https://other.example.org").statusCode());
-            assertEquals(400, sendWithHeaders(read, owner, null, session, List.of("invalid")).statusCode());
+            assertEquals(
+                    400,
+                    sendWithHeaders(read, owner, null, session, List.of("invalid"))
+                            .statusCode());
             var profile = rpc(read, owner);
-            assertEquals("fixture", profile.at("/result/structuredContent/username").asString());
-            var search = rpc("""
+            assertEquals(
+                    "fixture", profile.at("/result/structuredContent/username").asString());
+            var search = rpc(
+                    """
                     {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{
                       "name":"threads_search_posts","arguments":{"query":"Spring AI"}}}
-                    """, owner);
-            assertEquals("post_author", search.at("/result/structuredContent/items/0/username").asString());
+                    """,
+                    owner);
+            assertEquals(
+                    "post_author",
+                    search.at("/result/structuredContent/items/0/username").asString());
             var mentions = rpc(call.formatted("threads_get_mentions"), owner);
             assertTrue(mentions.at("/result/structuredContent/items").isArray());
             assertTrue(mentions.at("/result/structuredContent/items").isEmpty());
-            assertEquals("123", readTool(owner, 5, "threads_get_threads", Map.of(), false)
-                    .at("/items/0/id").asString());
-            assertEquals("123", readTool(owner, 6, "threads_get_thread", Map.of("threadId", "123"), false)
-                    .get("id").asString());
+            assertEquals(
+                    "123",
+                    readTool(owner, 5, "threads_get_threads", Map.of(), false)
+                            .at("/items/0/id")
+                            .asString());
+            assertEquals(
+                    "123",
+                    readTool(owner, 6, "threads_get_thread", Map.of("threadId", "123"), false)
+                            .get("id")
+                            .asString());
             String insights = "threads_get_insights";
-            var invalid = readTool(owner, 7, insights, Map.of("target", "ACCOUNT",
-                    "metrics", List.of("follower_demographics")), true);
+            var invalid = readTool(
+                    owner, 7, insights, Map.of("target", "ACCOUNT", "metrics", List.of("follower_demographics")), true);
             assertEquals("INVALID_ARGUMENT", invalid.get("code").asString());
-            var account = readTool(owner, 8, insights, Map.of("target", "ACCOUNT",
-                    "metrics", List.of("views", "clicks")), false);
+            var account = readTool(
+                    owner, 8, insights, Map.of("target", "ACCOUNT", "metrics", List.of("views", "clicks")), false);
             assertEquals(12, account.at("/items/0/values/0/value").asInt());
             assertFalse(account.at("/items/0").has("breakdowns"));
-            assertEquals("https://example.org/a", account.at("/items/1/linkTotalValues/0/linkUrl").asString());
+            assertEquals(
+                    "https://example.org/a",
+                    account.at("/items/1/linkTotalValues/0/linkUrl").asString());
             assertEquals(0, account.at("/items/1/linkTotalValues/0/value").asInt(-1));
-            var demographics = readTool(owner, 9, insights, Map.of("target", "ACCOUNT",
-                    "metrics", List.of("follower_demographics"), "breakdown", "city"), false);
+            var demographics = readTool(
+                    owner,
+                    9,
+                    insights,
+                    Map.of("target", "ACCOUNT", "metrics", List.of("follower_demographics"), "breakdown", "city"),
+                    false);
             var group = demographics.at("/items/0/breakdowns/0");
             assertEquals("city", group.at("/dimensionKeys/0").asString());
-            assertEquals("Example City", group.at("/results/0/dimensionValues/0").asString());
+            assertEquals(
+                    "Example City", group.at("/results/0/dimensionValues/0").asString());
             assertEquals(0, group.at("/results/0/value").asInt(-1));
-            var post = readTool(owner, 10, insights, Map.of("target", "POST", "threadId", "123",
-                    "metrics", List.of("shares", "reposts")), false);
+            var post = readTool(
+                    owner,
+                    10,
+                    insights,
+                    Map.of("target", "POST", "threadId", "123", "metrics", List.of("shares", "reposts")),
+                    false);
             assertEquals("shares", post.at("/items/0/metric").asString());
             assertEquals(0, post.at("/items/0/values/0/value").asInt(-1));
             assertEquals("reposts", post.at("/items/1/metric").asString());
@@ -336,21 +472,32 @@ class HttpTransportTest {
             var keys = app.getBean(KeyPair.class);
             var owner = token(keys, "owner", "threads.read", RESOURCE, 300);
             session = openSession(owner);
-            assertCatalog(rpc("""
+            assertCatalog(rpc(
+                            """
                     {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-                    """, owner).path("result"));
-            String call = """
+                    """,
+                            owner)
+                    .path("result"));
+            String call =
+                    """
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"%s","arguments":{}}}
                     """;
             String read = call.formatted("threads_get_profile");
             assertEquals(401, send(read, "fixture-secret-old", null).statusCode());
-            assertEquals(403, send(read, token(keys, "another", "threads.read", RESOURCE, 300), null).statusCode());
+            assertEquals(
+                    403,
+                    send(read, token(keys, "another", "threads.read", RESOURCE, 300), null)
+                            .statusCode());
             assertEquals(List.of("verify-old"), Files.readAllLines(file.resolveSibling("events")));
             assertEquals("before", managedUsername(read, owner));
             await().until(() -> managedUsername(read, owner).equals("after"));
             assertEquals(401, send(read, "fixture-secret-new", null).statusCode());
-            for (var name : List.of("threads_create_thread", "threads_reply_to_thread",
-                    "threads_prepare_image", "threads_publish_image", "threads_check_image_connection")) {
+            for (var name : List.of(
+                    "threads_create_thread",
+                    "threads_reply_to_thread",
+                    "threads_prepare_image",
+                    "threads_publish_image",
+                    "threads_check_image_connection")) {
                 var denied = rpc(call.formatted(name), owner);
                 assertTrue(denied.has("error") || denied.at("/result/isError").asBoolean());
             }
@@ -361,7 +508,8 @@ class HttpTransportTest {
 
     private String managedUsername(String read, String owner) throws Exception {
         var response = send(read, owner, null);
-        assertFalse(response.body().contains("fixture-secret") || response.body().contains(owner));
+        assertFalse(
+                response.body().contains("fixture-secret") || response.body().contains(owner));
         return message(response).at("/result/structuredContent/username").asString();
     }
 }
