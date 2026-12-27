@@ -1,6 +1,6 @@
 # Why use MCP when there is already a REST API?
 
-[Read the original article in Russian](../../../editorial/habr/why-mcp/ARTICLE.md)
+[Read the original article in Russian](ARTICLE.md)
 
 A script can export Threads statistics to CSV. What happens when you want to ask a different AI client about the same account tomorrow?
 

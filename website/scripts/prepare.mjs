@@ -3,8 +3,9 @@ import { dirname, posix } from 'node:path'
 import { languages, pages, shared, repo, prompts, promptCount, releaseInfo } from './content.mjs'
 import { base, site } from './site.mjs'
 
-// Only explicitly selected Russian manuscripts are included in the site.
+// Only explicitly selected manuscripts are included in the site.
 const articleSources = new Map([
+  ['en/blog/why-mcp','editorial/habr/why-mcp/summary.en.md'],
   ['ru/blog/why-mcp','editorial/habr/why-mcp/ARTICLE.md']
 ])
 const sources = new Map(Object.entries(shared))
