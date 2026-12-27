@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- [Deployment plan](docs/development/v0.9.0-plan.md) and [Streamable HTTP review](docs/development/v0.9.0-review.md) covering local checks and remaining deployment work.
+
 ## 0.8.2 — 2026-12-27
 
 ### Added

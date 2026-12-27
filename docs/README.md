@@ -41,6 +41,7 @@
 
 ## Development · Разработка
 
+- [План v0.9.0 · Развёртывание](development/v0.9.0-plan.md) · [Ревизия Streamable HTTP](development/v0.9.0-review.md)
 - [Стиль Java](development/java-code-style.md) · [Границы ответственности и качество кода · ADR 007](development/adr/007-code-quality.md)
 - [План v0.8.2 · Качество кода и рефакторинг](development/v0.8.2-plan.md) · [Результаты и проверки v0.8.2](development/v0.8.2-review.md)
 - [План v0.8.1 · Инструменты и документация](development/v0.8.1-plan.md) · [Проверки v0.8.1](development/v0.8.1-review.md)
