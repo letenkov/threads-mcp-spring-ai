@@ -4,8 +4,26 @@
 
 [Settings and commands](streamable-http.md)
 
-Use an isolated test environment for v0.8.2. Before production, resolve
-the [remaining review findings in Russian](../development/v0.2.0-review.md). Local STDIO needs no proxy.
+Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.8.2 JAR.
+Use the deployment branch for Docker checks. Compose and NGINX files are
+separate from the plugin ZIP. The [verification report](../development/v0.9.0-review.md)
+covers an isolated environment.
+
+### Local Docker Compose check
+
+From the repository root with JDK 21, Docker Compose, Node.js 22+, Python 3, OpenSSL and awk, run
+
+```bash
+./mvnw -B --no-transfer-progress clean verify
+bash deploy/http/check.sh
+node deploy/http/check-https.mjs
+```
+
+The scripts start temporary containers and check HTTPS with test keys and no Meta token.
+The [Compose proxy](../../deploy/http/nginx.conf) shares a budget of 20 requests per
+second and eight active connections across clients. The standalone example
+in section 4 limits requests per IP address.
+
 If an authorized request returns 400, check that the proxy forwards a single
 `MCP-Protocol-Version` header with the negotiated version.
 

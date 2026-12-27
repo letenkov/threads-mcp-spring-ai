@@ -83,6 +83,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 По умолчанию используется STDIO. Через [Streamable HTTP](docs/ru/streamable-http.md) доступно только чтение.
 
+В ветке развёртывания можно [проверить HTTPS локально](docs/ru/http-deployment.md) через Docker Compose и NGINX без токена Meta. Для STDIO Docker не нужен.
+
 ```mermaid
 flowchart LR
     A["Локальный MCP-клиент"] -->|STDIO| B["Threads MCP · Java 21"]

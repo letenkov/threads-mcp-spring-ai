@@ -83,6 +83,8 @@ Image posts default to [offline simulation](docs/en/images.md#try-the-simulation
 
 STDIO is the default. [Streamable HTTP](docs/en/streamable-http.md) supports read-only access.
 
+The deployment branch includes a [local HTTPS check](docs/en/http-deployment.md) with Docker Compose and NGINX. It needs no Meta token. STDIO works without Docker.
+
 ```mermaid
 flowchart LR
     A["Local MCP client"] -->|STDIO| B["Threads MCP · Java 21"]
