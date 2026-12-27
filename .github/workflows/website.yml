@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'website/**'
+      - 'editorial/habr/why-mcp/**'
       - '.github/workflows/website.yml'
       - 'docs/en/**'
       - 'docs/ru/**'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      - 'editorial/habr/why-mcp/**'
       - '.github/workflows/website.yml'
       - 'docs/en/**'
       - 'docs/ru/**'

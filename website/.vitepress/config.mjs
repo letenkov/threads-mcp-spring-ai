@@ -24,6 +24,7 @@ function locale(lang) {
         {text:t('Руководство','Guide'),link:root+'installation'},
         {text:t('Примеры','Examples'),link:root+'examples'},
         {text:t('Инструменты','Tools'),link:root+'tools'},
+        {text:t('Блог','Blog'),link:root+'blog'},
         {text:t('Проект','Project'),items:[
           {text:t('История изменений','Changelog'),link:root+'changelog'},
           {text:t('План развития','Roadmap'),link:root+'roadmap'},
@@ -46,6 +47,7 @@ export default defineConfig({
   transformHead:metadata,
   transformPageData(page) {
     const lang=page.relativePath.split('/')[0]
+    if (page.frontmatter.description) return
     if (descriptions[lang] && page.title && page.title!=='Threads MCP') {
       page.description = page.title + (lang==='ru'?' — документация Threads MCP.':' — Threads MCP documentation.')
     }
