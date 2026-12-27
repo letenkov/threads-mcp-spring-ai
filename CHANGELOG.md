@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Expanded the [English](docs/en/faq.md) and [Russian](docs/ru/faq.md) FAQs with setup, search, publishing and analytics guidance.
+
 ## 0.8.2 — 2026-12-27
 
 ### Added
