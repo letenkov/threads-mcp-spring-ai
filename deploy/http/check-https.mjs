@@ -63,9 +63,7 @@ function fixtures() {
     .replace('https://issuer.example.org/keys', 'https://127.0.0.1:9443/keys') +
     'threads.http.origin=https://allowed.example.org\nspring.ai.mcp.server.streamable-http.session-idle-timeout=4s\n' +
     'spring.ai.mcp.server.streamable-http.keep-alive-interval=1s\n')
-  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const jwk = { ...publicKey.export({format:'jwk'}), kid:'fixture', alg:'RS256', use:'sig' }
-  const jwks = JSON.stringify({keys:[jwk]})
+  publishKeys(initial)
   // Add a loopback-only JWKS fixture to a temporary copy. Keep the TLS routes unchanged.
   const config = readFileSync(join(cwd, 'nginx.conf'), 'utf8')
   writeFileSync(env.NGINX_CONFIG, config.replace('http {', `http {
@@ -73,21 +71,38 @@ function fixtures() {
         listen 127.0.0.1:9443 ssl;
         ssl_certificate /run/tls/issuer-fullchain.pem;
         ssl_certificate_key /run/tls/issuer-privkey.pem;
-        location = /keys { default_type application/json; return 200 '${jwks}'; }
+        location = /keys { default_type application/json; alias /run/tls/keys.json; }
     }`))
   for (const file of [env.NGINX_CONFIG, env.HTTP_SETTINGS_FILE]) chmodSync(file, 0o644)
-  const claims = {iss:'https://issuer.example.org', aud:resource, sub:'example-owner',
-    scope:'threads.read', exp:Math.floor(Date.now()/1000)+600}
-  const input = encode({alg:'RS256',kid:'fixture'}) + '.' + encode(claims)
-  return {ca, token: input + '.' + sign('sha256', Buffer.from(input), privateKey).toString('base64url')}
+  return ca
 }
 
-async function verify(ca, token) {
+function signingKey(kid) {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const jwk = { ...publicKey.export({format:'jwk'}), kid, alg:'RS256', use:'sig' }
+  return { jwk, privateKey }
+}
+
+const initial = signingKey('initial')
+const keyFile = join(tls, 'keys.json')
+function publishKeys(...signers) {
+  writeFileSync(keyFile, JSON.stringify({keys:signers.map(signer => signer.jwk)}))
+  chmodSync(keyFile, 0o644)
+}
+
+function bearer(signer, overrides = {}) {
+  const claims = {iss:'https://issuer.example.org', aud:resource, sub:'example-owner',
+    scope:'threads.read', exp:Math.floor(Date.now()/1000)+600, ...overrides}
+  const input = encode({alg:'RS256',kid:signer.jwk.kid}) + '.' + encode(claims)
+  return 'Bearer ' + input + '.' + sign('sha256', Buffer.from(input), signer.privateKey).toString('base64url')
+}
+
+async function verify(ca) {
   const binding = compose('port', 'mcp', '8443')
   assert.match(binding, /^127\.0\.0\.1:\d+$/)
   const options = {hostname:'127.0.0.1', port:Number(binding.split(':')[1]),
     servername:host, agent:false, ca}
-  const auth = {Authorization:'Bearer ' + token, Origin:'https://allowed.example.org'}
+  const auth = {Authorization:bearer(initial), Origin:'https://allowed.example.org'}
   const accept = 'application/json, text/event-stream'
   function send(method, path, headers={}, body) {
     return new Promise((resolve, reject) => {
@@ -134,11 +149,14 @@ async function verify(ca, token) {
     await expect(202, 'POST', '/mcp', session, {method:'notifications/initialized'})
   }
   const list = {id:2, method:'tools/list', params:{}}
-  async function catalog() {
-    const result = await expect(200, 'POST', '/mcp', session, list)
+  async function rpc(body) {
+    const result = await expect(200, 'POST', '/mcp', session, body)
     const data = result.text.split('\n').find(line => line.startsWith('data:'))
     assert.ok(data)
-    assert.equal(JSON.parse(data.slice(5)).result.tools.length, 8)
+    return JSON.parse(data.slice(5)).result
+  }
+  async function catalog() {
+    assert.equal((await rpc(list)).tools.length, 8)
   }
   await initialize()
   await catalog()
@@ -163,10 +181,61 @@ async function verify(ca, token) {
   await expect(200, 'DELETE', '/mcp', session)
   console.log('PASS POST, version filtering, GET SSE disconnect, DELETE, idle expiry and reconnect')
 
+  await initialize()
+  for (const [claims, status] of [
+    [{iss:'https://other.example.org'}, 401],
+    [{aud:resource + '/other'}, 401],
+    [{exp:Math.floor(Date.now()/1000) - 300}, 401],
+    [{exp:undefined}, 401],
+    [{sub:'another-owner'}, 403],
+    [{scope:'other.read'}, 403],
+  ]) {
+    await expect(status, 'POST', '/mcp', {...session, Authorization:bearer(initial, claims)}, list)
+  }
+  const profile = await rpc({id:3, method:'tools/call',
+    params:{name:'threads_get_profile', arguments:{}}})
+  assert.equal(profile.isError, true)
+  assert.equal(profile.structuredContent?.code ?? JSON.parse(profile.content[0].text).code, 'NOT_AUTHORIZED')
+  console.log('PASS issuer, audience, expiry, owner, scope and missing Meta credentials')
+
+  async function updateKeys(...signers) {
+    if (signers.length) publishKeys(...signers)
+    else rmSync(keyFile)
+    await retry(() => {
+      if (!signers.length) return compose('exec', '-T', 'proxy', 'test', '!', '-f', '/run/tls/keys.json')
+      const mounted = compose('exec', '-T', 'proxy', 'cat', '/run/tls/keys.json')
+      assert.equal(mounted, readFileSync(keyFile, 'utf8'))
+    })
+  }
+  const rotated = signingKey('rotated')
+  await updateKeys(initial, rotated)
+  session.Authorization = bearer(rotated)
+  await catalog()
+  await updateKeys()
+  const next = signingKey('next')
+  await expect(401, 'POST', '/mcp', {...session, Authorization:bearer(next)}, list)
+  await updateKeys(next)
+  session.Authorization = bearer(next)
+  await catalog()
+  await expect(401, 'POST', '/mcp', {...session, Authorization:bearer(initial)}, list)
+  await expect(200, 'DELETE', '/mcp', session)
+  console.log('PASS signing key rotation, unavailable JWKS, recovery and retired key rejection')
+
   const renewed = certificate('renewed')
+  // Wait for Docker Desktop to propagate both files before signaling the master.
+  await retry(() => {
+    const mounted = compose('exec', '-T', 'proxy', 'cat', '/run/tls/fullchain.pem')
+    assert.equal(new X509Certificate(mounted).fingerprint256, new X509Certificate(renewed).fingerprint256)
+    compose('exec', '-T', 'proxy', 'nginx', '-t')
+  })
+  // NGINX runs as PID 1 with one worker. Wait until the old worker has exited.
+  const workers = () => compose('exec', '-T', 'proxy', 'cat', '/proc/1/task/1/children').split(/\s+/)
+  const previous = workers()
+  assert.equal(previous.length, 1)
+  assert.match(previous[0], /^\d+$/)
   options.ca = renewed
-  compose('exec', '-T', 'proxy', 'nginx', '-t')
   compose('exec', '-T', 'proxy', 'nginx', '-s', 'reload')
+  await retry(() => assert.ok(!workers().includes(previous[0])))
   await retry(async () => {
     const res = await send('GET', metadata)
     const peer = res.socket.getPeerCertificate()
@@ -174,6 +243,7 @@ async function verify(ca, token) {
     assert.equal(res.statusCode, 200)
     assert.equal(peer.fingerprint256, new X509Certificate(renewed).fingerprint256)
   })
+  auth.Authorization = bearer(next)
   await initialize()
   await catalog()
   await expect(200, 'DELETE', '/mcp', session)
@@ -181,10 +251,10 @@ async function verify(ca, token) {
 }
 
 try {
-  const {ca,token} = fixtures()
+  const ca = fixtures()
   try {
     compose('up', '-d', '--build', '--wait', '--wait-timeout', '90')
-    await verify(ca, token)
+    await verify(ca)
   } finally {
     compose('down', '--rmi', 'local')
   }
