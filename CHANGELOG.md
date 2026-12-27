@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.2 — 2026-12-27
+
 ### Added
 
 - Maven verification now checks Java formatting and five Checkstyle rules. An ArchUnit test guards dependencies between the five server packages.
