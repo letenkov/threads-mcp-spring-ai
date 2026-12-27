@@ -456,6 +456,16 @@ class HttpTransportTest {
             assertEquals(0, post.at("/items/0/values/0/value").asInt(-1));
             assertEquals("reposts", post.at("/items/1/metric").asString());
             assertEquals(4, post.at("/items/1/values/0/value").asInt());
+
+            var replies = readTool(owner, 11, "threads_get_replies", Map.of("threadId", "123"), false);
+            assertEquals(1, replies.path("items").size());
+            assertEquals("456", replies.at("/items/0/id").asString());
+            assertEquals("next1", replies.path("nextCursor").asString());
+
+            var conversation = readTool(owner, 12, "threads_get_conversation", Map.of("threadId", "123"), false);
+            assertEquals(2, conversation.path("items").size());
+            assertEquals("789", conversation.at("/items/1/id").asString());
+            assertEquals("next2", conversation.path("nextCursor").asString());
             assertEquals(2, send(null, owner, null).statusCode() / 100);
             assertEquals(404, send(list, owner, null).statusCode());
             session = secondId;

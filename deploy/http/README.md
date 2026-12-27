@@ -86,8 +86,8 @@ node deploy/http/check-https.mjs
 Он проверяет метаданные, ответ 401, заголовки, каталог, SSE, разрыв,
 истечение сессии, DELETE и смену сертификата. Для теста интервал keep-alive
 составляет одну секунду, время простоя сессии — четыре секунды.
-В конце сценарий удаляет свой проект и временные файлы. Ожидаются десять
-строки `PASS`. При первом запуске Docker загрузит также образ NGINX.
+В конце сценарий удаляет свой проект и временные файлы. Ожидаются одиннадцать
+строк `PASS`. При первом запуске Docker загрузит также образ NGINX.
 
 ### Ручная проверка
 
@@ -242,8 +242,49 @@ npm может потребовать доступа к реестру паке�
 npm exec --package=prettier@3.9.5 -- prettier --single-quote --no-semi --print-width 100 --check deploy/http/*.mjs
 node --check deploy/http/check-https.mjs
 node --check deploy/http/check-limits.mjs
+node --check deploy/http/check-catalog.mjs
 ```
 
 Для форматирования замените `--check` в команде Prettier на `--write`.
 Сценарий HTTPS проверяет работу AWK на тестовых данных и запускает
 `nginx -t` внутри контейнера.
+
+## D6 · Сквозная проверка чтения
+
+Для локального прогона используйте полную копию проекта с тестовыми ресурсами.
+Из корня выполните
+
+```bash
+./mvnw -B --no-transfer-progress clean verify
+python3 -B scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
+python3 -B scripts/package_plugins.py
+python3 -B scripts/package_plugins.py --verify target/desktop-import/*.zip
+python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
+python3 -B scripts/check_release_docs.py --catalog-dir target
+bash deploy/http/check.sh
+node deploy/http/check-https.mjs
+```
+
+- [Эталон входных схем](../../src/test/resources/read-schemas.json) получен
+  из каталога чтения STDIO версии 0.8.2. Обновляйте его только после ревью
+  изменения публичного контракта. Сравнение учитывает описания и обязательные поля.
+- [Тест HTTP](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java)
+  проверяет успешные ответы восьми инструментов на локальных данных и отклонение
+  вызовов записи. Тесты Java используют тот же эталон для STDIO.
+- [Проверка HTTPS](check-catalog.mjs) сверяет полный каталог и четыре признака
+  каждого инструмента за NGINX. После инициализации с тестовым JWT все восемь
+  вызовов без токена Meta должны вернуть NOT_AUTHORIZED. Проверяются совпадение
+  текста ошибки с объектом structuredContent и восстановление каталога после разрыва.
+
+### Приёмка на чистом хосте
+
+1. На отдельном Ubuntu Server 24.04 amd64 зафиксируйте коммит, версии Java,
+   Node.js, Docker и Compose и идентификаторы образов. Повторите прогон выше.
+   Пример настроек не должен содержать токен Meta.
+2. Пройдите процедуру D4 отдельно в Inspector и ChatGPT. Для каждого клиента
+   укажите версию, дату, способ входа, число инструментов и результаты сверки
+   имён и схем. Зафиксируйте, если клиент скрывает схему или заголовки.
+3. Проверьте ответ без токена Meta, разрыв потока и новую сессию после
+   истечения предыдущей. Убедитесь, что после входа снова доступны только
+   восемь инструментов чтения. Не сохраняйте JWT, идентификаторы сессий
+   или содержимое аккаунта в отчёте. Реальное чтение согласуйте отдельно.

@@ -12,6 +12,7 @@
 - [Optional HTTPS proxy](deploy/http/README.md) and an isolated test for MCP sessions, SSE streaming and certificate rotation.
 - Local JWT validation, JWKS rotation and recovery checks, plus an [OAuth acceptance guide](deploy/http/README.md) for Inspector and ChatGPT.
 - Request limits, recovery tests and a [local proxy log summary](deploy/http/alerts.awk) for the single-owner HTTPS deployment.
+- Shared input schema checks for eight read tools across STDIO, HTTP and HTTPS, with reply and conversation fixtures and offline authorization checks.
 
 ### Fixed
 

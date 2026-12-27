@@ -16,6 +16,7 @@ import { request } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { checkCatalog, checkMissingCredentials } from './check-catalog.mjs'
 import { checkLimits } from './check-limits.mjs'
 
 const cwd = import.meta.dirname
@@ -277,7 +278,7 @@ async function verify(ca) {
     return JSON.parse(data.slice(5)).result
   }
   async function catalog() {
-    assert.equal((await rpc(list)).tools.length, 8)
+    checkCatalog(await rpc(list))
   }
   await initialize()
   await catalog()
@@ -325,17 +326,9 @@ async function verify(ca) {
       list,
     )
   }
-  const profile = await rpc({
-    id: 3,
-    method: 'tools/call',
-    params: { name: 'threads_get_profile', arguments: {} },
-  })
-  assert.equal(profile.isError, true)
-  assert.equal(
-    profile.structuredContent?.code ?? JSON.parse(profile.content[0].text).code,
-    'NOT_AUTHORIZED',
-  )
-  console.log('PASS issuer, audience, expiry, owner, scope and missing Meta credentials')
+  await checkMissingCredentials(rpc)
+  console.log('PASS issuer, audience, expiry, owner and scope')
+  console.log('PASS eight read schemas, annotations and safe errors without Meta credentials')
 
   async function updateKeys(...signers) {
     if (signers.length) publishKeys(...signers)

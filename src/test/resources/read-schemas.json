@@ -1,0 +1,190 @@
+{
+  "threads_get_conversation": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "description": "Opaque nextCursor from previous page",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size 1-50, default 25",
+        "format": "int32",
+        "type": "integer"
+      },
+      "threadId": {
+        "description": "Numeric Threads post ID",
+        "type": "string"
+      }
+    },
+    "required": [
+      "threadId"
+    ],
+    "type": "object"
+  },
+  "threads_get_insights": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "breakdown": {
+        "description": "Required only for follower_demographics. Choose country, city, age or gender. Request this metric alone without dates. Preserve raw values without assuming percentages.",
+        "enum": [
+          "country",
+          "city",
+          "age",
+          "gender"
+        ],
+        "type": "string"
+      },
+      "metrics": {
+        "description": "views, likes, replies, reposts, quotes. ACCOUNT also accepts clicks, followers_count, follower_demographics. POST also accepts shares, separate from reposts",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "since": {
+        "description": "ACCOUNT only, supply both bounds in Unix seconds",
+        "format": "int64",
+        "type": "integer"
+      },
+      "target": {
+        "description": "ACCOUNT or POST",
+        "type": "string"
+      },
+      "threadId": {
+        "description": "Required only for POST",
+        "type": "string"
+      },
+      "until": {
+        "description": "ACCOUNT only, supply both bounds in Unix seconds",
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "target",
+      "metrics"
+    ],
+    "type": "object"
+  },
+  "threads_get_mentions": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "description": "Opaque nextCursor from the same interval",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size 1-50, default 25",
+        "format": "int32",
+        "type": "integer"
+      },
+      "since": {
+        "description": "Start in Unix seconds, supply with until",
+        "format": "int64",
+        "type": "integer"
+      },
+      "until": {
+        "description": "End in Unix seconds, after since and no later than now",
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "threads_get_profile": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "threads_get_replies": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "description": "Opaque nextCursor from previous page",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size 1-50, default 25",
+        "format": "int32",
+        "type": "integer"
+      },
+      "threadId": {
+        "description": "Numeric Threads post ID",
+        "type": "string"
+      }
+    },
+    "required": [
+      "threadId"
+    ],
+    "type": "object"
+  },
+  "threads_get_thread": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "description": "Numeric Threads post ID",
+        "type": "string"
+      }
+    },
+    "required": [
+      "threadId"
+    ],
+    "type": "object"
+  },
+  "threads_get_threads": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "description": "Opaque nextCursor from previous page",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size 1-50, default 25",
+        "format": "int32",
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "threads_search_posts": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "after": {
+        "description": "Opaque nextCursor from the same search",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size 1-50, default 25",
+        "format": "int32",
+        "type": "integer"
+      },
+      "query": {
+        "description": "Nonblank search term or topic tag",
+        "type": "string"
+      },
+      "searchMode": {
+        "description": "KEYWORD (default) or TAG",
+        "type": "string"
+      },
+      "searchType": {
+        "description": "RECENT (default) or TOP",
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "type": "object"
+  }
+}

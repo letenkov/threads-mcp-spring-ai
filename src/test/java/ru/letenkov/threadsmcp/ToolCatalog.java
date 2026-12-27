@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,11 +20,14 @@ public final class ToolCatalog {
             "threads_get_conversation",
             "threads_search_posts",
             "threads_get_mentions");
+    private static final JsonNode READ_SCHEMAS =
+            JsonMapper.shared().readTree(ToolCatalog.class.getResourceAsStream("/read-schemas.json"));
     private static final String PING = "threads_bootstrap_ping";
 
     private ToolCatalog() {}
 
     public static void assertCatalog(JsonNode listing, String... extras) {
+        assertEquals(READS, READ_SCHEMAS.propertyNames());
         var tools = listing.path("tools");
         assertTrue(tools.isArray());
         assertTrue(listing.path("nextCursor").isMissingNode()
@@ -33,6 +37,9 @@ public final class ToolCatalog {
         for (var tool : tools) {
             String name = tool.path("name").asString();
             assertTrue(remaining.remove(name), "Unexpected or duplicate tool: " + name);
+            if (READS.contains(name)) {
+                assertEquals(READ_SCHEMAS.get(name), tool.get("inputSchema"), name);
+            }
             boolean read = READS.contains(name) || PING.equals(name);
             flag(tool, "/annotations/readOnlyHint", read);
             flag(tool, "/annotations/destructiveHint", false);
