@@ -9,6 +9,11 @@
 - [Docker and Compose setup](deploy/http/README.md) for local Streamable HTTP checks without published ports or Meta credentials.
 - [Optional HTTPS proxy](deploy/http/README.md) and an isolated test for MCP sessions, SSE streaming and certificate rotation.
 - Local JWT validation, JWKS rotation and recovery checks, plus an [OAuth acceptance guide](deploy/http/README.md) for Inspector and ChatGPT.
+- Request limits, recovery tests and a [local proxy log summary](deploy/http/alerts.awk) for the single-owner HTTPS deployment.
+
+### Fixed
+
+- Disabled MCP SDK logging in the HTTP container to keep client-supplied names and session identifiers out of application logs.
 
 ## 0.8.2 — 2026-12-27
 
