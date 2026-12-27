@@ -5,6 +5,7 @@
 ### Added
 
 - [Deployment plan](docs/development/v0.9.0-plan.md) and [Streamable HTTP review](docs/development/v0.9.0-review.md) covering local checks and remaining deployment work.
+- [Proposed deployment architecture](docs/development/adr/008-http-deployment.md) for a single owner, including proxy networking, OAuth and rollback criteria.
 
 ## 0.8.2 — 2026-12-27
 
