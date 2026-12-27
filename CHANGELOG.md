@@ -4,6 +4,7 @@
 
 - Added a project blog with a Russian article on MCP and REST APIs and an English summary.
 - Expanded the [English](docs/en/faq.md) and [Russian](docs/ru/faq.md) FAQs with setup, search, publishing and analytics guidance.
+- Fixed guide and GitHub links on both home pages so iPhones display theme-colored arrows instead of emoji.
 
 ## 0.8.2 — 2026-12-27
 
