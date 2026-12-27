@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import {useData,withBase} from 'vitepress'
 import {repo,allExamples} from '../../scripts/content.mjs'
+import LinkArrow from './LinkArrow.vue'
 import Knot from './Knot.vue'
 
 const {frontmatter:meta}=useData()
@@ -68,9 +69,9 @@ const chapters=computed(()=>[
     <section class="guides">
       <h2>{{t('Руководства','Guides')}}</h2>
       <a v-for="[page,title,description] in chapters" :key="page" :href="link(page)">
-        <strong>{{title}}</strong><span>{{description}}</span><b>↗</b>
+        <strong>{{title}}</strong><span>{{description}}</span><LinkArrow/>
       </a>
     </section>
-    <footer><span>© {{t('Евгений Летенков','Eugene Letenkov')}}</span><a :href="link('privacy')">{{t('Конфиденциальность','Privacy')}}</a><a :href="link('security')">{{t('Безопасность','Security')}}</a><a :href="repo">GitHub ↗</a></footer>
+    <footer><span>© {{t('Евгений Летенков','Eugene Letenkov')}}</span><a :href="link('privacy')">{{t('Конфиденциальность','Privacy')}}</a><a :href="link('security')">{{t('Безопасность','Security')}}</a><a :href="repo">GitHub <LinkArrow/></a></footer>
   </main>
 </template>

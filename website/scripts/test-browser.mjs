@@ -18,7 +18,16 @@ test('local documentation prototype',async t=>{
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png'})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width)
   }
+  const checkArrows=async()=>{
+    const arrows=page.locator('.guides a svg.link-arrow,footer a svg.link-arrow')
+    assert.equal(await arrows.count(),4)
+    assert.ok(await arrows.evaluateAll(icons=>icons.every(icon=>
+      icon.getAttribute('aria-hidden')==='true' && icon.getBoundingClientRect().width>0 &&
+      getComputedStyle(icon).stroke===getComputedStyle(icon).color)))
+    assert.equal(await page.locator('.guides,footer').getByText('↗').count(),0)
+  }
   await shot('home')
+  await checkArrows()
   assert.equal(await page.locator('footer > span').textContent(),'© Евгений Летенков')
   await page.getByText('Аналитика',{exact:true}).click()
   await page.locator('.prompt button').click()
@@ -43,6 +52,7 @@ test('local documentation prototype',async t=>{
   await page.locator('.VPNavBarAppearance button').click()
   await page.waitForSelector('html.dark')
   await shot('dark')
+  await checkArrows()
   assert.equal(await page.locator('footer > span').textContent(),'© Eugene Letenkov')
   await page.keyboard.press('Control+k')
   await page.locator('#localsearch-input').fill('installation')
@@ -55,6 +65,7 @@ test('local documentation prototype',async t=>{
   await page.waitForSelector('html:not(.dark)')
   await page.waitForLoadState('networkidle')
   await shot('mobile')
+  await checkArrows()
   await page.locator('.VPNavBarHamburger').click()
   await page.locator('.VPNavScreen').waitFor()
   await page.locator('.VPNavBarHamburger').click()

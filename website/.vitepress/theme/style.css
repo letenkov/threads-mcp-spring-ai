@@ -38,7 +38,7 @@
 .landing h2 {font-size:clamp(27px,2.6vw,36px);line-height:1.23;letter-spacing:-.05em;font-weight:800}
 .samples,.guides {border-top:1px solid var(--vp-c-divider);padding:40px 0 56px}
 .samples header {justify-content:space-between;margin-bottom:24px;gap:10px}
-.samples header a,.guides b {color:var(--vp-c-brand-1);font-size:15px;font-weight:700}
+.samples header a {color:var(--vp-c-brand-1);font-size:15px;font-weight:700}
 .samples header a:hover,footer a:hover,.version:hover {text-decoration:underline}
 .sample {border-radius:14px;border:1px solid var(--vp-c-divider);overflow:hidden}
 .choices {padding:10px 16px;gap:5px;border-bottom:1px solid var(--vp-c-divider);background:var(--vp-c-bg-soft)}
@@ -51,7 +51,8 @@
 .guides a {display:grid;grid-template-columns:30% auto 32px;padding:20px 0;border-bottom:1px solid var(--vp-c-divider);gap:10px}
 .guides a:hover {color:var(--vp-c-brand-1)}
 .guides span,footer {color:var(--vp-c-text-2)}
-.guides b {text-align:right;font-size:20px}
+.guides .link-arrow {color:var(--vp-c-brand-1);justify-self:end;margin-top:2px;font-size:20px}
+footer .link-arrow {display:inline-block;vertical-align:-.1em}
 footer {gap:26px;font-size:14px;padding:0 0 36px;flex-wrap:wrap}
 footer span {margin-right:auto}
 :focus-visible {outline:3px solid var(--vp-c-brand-1);outline-offset:3px}
@@ -66,7 +67,7 @@ footer span {margin-right:auto}
  .samples,.guides{padding:28px 0}.samples header{align-items:flex-start;flex-direction:column;margin-bottom:16px}
  .choices{display:grid;grid-template-columns:1fr 1fr;padding:8px;gap:2px}.sample button{font-size:13px;padding:8px;gap:5px}
  .prompt{padding:18px;flex-direction:column;gap:16px}.prompt p{font-size:16px}
- .guides a{grid-template-columns:auto 24px}.guides span{grid-row:2}.guides b{grid-area:1/2}
+ .guides a{grid-template-columns:auto 24px}.guides span{grid-row:2}.guides .link-arrow{grid-area:1/2}
  footer{gap:12px;font-size:13px}footer span{width:100%}
 }
 @media(max-width:370px){.choices svg{display:none}.actions a{padding:0 8px}}
