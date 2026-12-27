@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a project blog with a Russian article on MCP and REST APIs and an English summary.
+
 ## 0.8.2 — 2026-12-27
 
 ### Added
