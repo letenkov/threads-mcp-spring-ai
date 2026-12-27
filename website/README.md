@@ -33,6 +33,14 @@ and an axe-core sample in both themes. Regenerate social.png with
 The sitemap uses the GitHub Pages project URL. The generated robots.txt is a
 project file. Crawlers look for robots.txt at the domain root, outside this project.
 
+## Blog
+
+The Blog navigation in `scripts/content.mjs` lists the index and articles.
+Maintain both indexes in `docs/{ru,en}/blog.md`. Map each selected
+manuscript in `scripts/prepare.mjs` and include it in the website workflow paths.
+Keep the English summary alongside the original manuscript. Editorial plans and
+unlisted drafts stay outside the generated site.
+
 ## GitHub Pages
 
 The `Documentation site` workflow runs on changes to this project

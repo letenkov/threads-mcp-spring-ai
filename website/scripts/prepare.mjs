@@ -3,9 +3,14 @@ import { dirname, posix } from 'node:path'
 import { languages, pages, shared, repo, prompts, promptCount, releaseInfo } from './content.mjs'
 import { base, site } from './site.mjs'
 
+// Only explicitly selected manuscripts are included in the site.
+const articleSources = new Map([
+  ['en/blog/why-mcp','editorial/habr/why-mcp/summary.en.md'],
+  ['ru/blog/why-mcp','editorial/habr/why-mcp/ARTICLE.md']
+])
 const sources = new Map(Object.entries(shared))
 for (const lang of languages) for (const page of pages)
-  sources.set('docs/'+lang+'/'+page+'.md',lang+'/'+page)
+  sources.set(articleSources.get(lang+'/'+page) ?? 'docs/'+lang+'/'+page+'.md',lang+'/'+page)
 for (const name of readdirSync('../docs/releases'))
   if (/^v\d+\.\d+\.\d+\.md$/.test(name)) sources.set('docs/releases/'+name,'releases/'+name.slice(0,-3))
 
@@ -59,12 +64,37 @@ function documentPage(source, route, lang) {
   return text
 }
 
+// Keep the author's manuscript intact. Only the listed images enter the build.
+const illustrations = {
+  '01-documentation': 'Главная страница документации Threads MCP v0.8.1',
+  '02-mcp-architecture': 'Путь запроса от пользователя через клиент и Threads MCP к Meta API',
+  '03-integration-comparison': 'Прямые интеграции и подключение клиентов через общий MCP-сервер',
+  '04-component-architecture': 'От MCP-инструментов до API Threads и управления токенами',
+  '05-github-releases': 'Страница GitHub Releases с выпуском v0.8.1',
+  'IMG-06': 'Форма подтверждения публикации в Desktop',
+  'IMG-07': 'Отчёт за 19–25 декабря 2026 года по опубликованным постам',
+  'IMG-08': 'Разрешения приложения в консоли Meta',
+  '09-ai-engineering-workflow': 'Этапы работы с ИИ от требований до обратной связи',
+  '10-code-review-feedback': 'Замечания разработчика к классу ThreadsApiClient и ответ автора проекта'
+}
+for (const name of Object.keys(illustrations)) {
+  write('public/blog/why-mcp/'+name+'.png',readFileSync('../editorial/habr/why-mcp/images/'+name+'.png'))
+}
+function illustrate(text) {
+  return text.replace(/^\[Вставить (?:скриншот|диаграмму) (?:IMG-)?(\d{2}).*\]$/gm, (_, id) => {
+    const name=Object.keys(illustrations).find(key=>key.startsWith(id+'-')||key==='IMG-'+id)
+    if (!name) throw new Error('Missing blog image '+id)
+    return '!['+illustrations[name]+'](/blog/why-mcp/'+name+'.png)'
+  })
+}
+
 let expectedCount
 for (const lang of languages) {
   for (const [source, route] of sources) {
     if (localized(route) && !route.startsWith(lang+'/')) continue
     const target = localized(route) ? route : lang+'/'+route
-    write(target+'.md',documentPage(source,route,lang))
+    const body = documentPage(source,route,lang)
+    write(target+'.md',route==='ru/blog/why-mcp' ? illustrate(body) : body)
   }
   const text = read('docs/'+lang+'/examples.md')
   const count = promptCount(text)
