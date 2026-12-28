@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.8.2](releases/v0.8.2.md)**
+**Current release · Текущая версия — [v0.9.0](releases/v0.9.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.9.0](releases/v0.9.0.md) · Deployment
+
+Run a single-owner, read-only MCP server with Docker Compose, HTTPS and OAuth. The owner verified all eight tools in ChatGPT Web.
+
+Сервер для одного владельца можно развернуть с Docker Compose, HTTPS и OAuth. Владелец проверил все восемь инструментов чтения в ChatGPT Web.
+
+[Implementation plan · План](development/v0.9.0-plan.md) · [Verification report · Отчёт о проверках](development/v0.9.0-review.md)
 
 ### [v0.8.2](releases/v0.8.2.md) · Code Quality & Refactoring
 
@@ -139,7 +147,6 @@ Later version numbers are provisional.
 
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
-| v0.9.0 | **Deployment.** Verify Docker and Compose setup on a clean host, HTTPS, OAuth sign-in and renewal. Check proxy limits and logs. Document rollback. | **Развёртывание.** Проверить запуск через Docker и Compose на чистом хосте, HTTPS, вход и продление доступа через OAuth. Проверить лимиты и логи прокси. Описать откат. |
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
 
 ## Deferred work · Отложенные задачи

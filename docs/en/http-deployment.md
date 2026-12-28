@@ -1,13 +1,13 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.8.2
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.9.0
 
 [Settings and commands](streamable-http.md)
 
-Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.8.2 JAR.
-Use the deployment branch for Docker checks. Compose and NGINX files are
+Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.9.0 JAR.
+Use the [v0.9.0 sources](https://github.com/letenkov/threads-mcp-spring-ai/tree/v0.9.0) for Docker checks. Compose and NGINX files are
 separate from the plugin ZIP. The [verification report](../development/v0.9.0-review.md)
-covers an isolated environment.
+covers local tests and a single-owner Ubuntu deployment.
 
 ### Local Docker Compose check
 
@@ -104,8 +104,7 @@ and [request limits](https://nginx.org/en/docs/http/ngx_http_limit_req_module.ht
 
 ## 6. Update and recover a Compose test deployment
 
-This section covers the upcoming v0.9.0 deployment. The local rehearsal uses
-no Meta token. The instructions above still apply to the standalone v0.8.2 JAR.
+The local rehearsal uses no Meta token. The fallback below uses the previous v0.8.2 JAR over STDIO.
 
 ### Before updating
 
