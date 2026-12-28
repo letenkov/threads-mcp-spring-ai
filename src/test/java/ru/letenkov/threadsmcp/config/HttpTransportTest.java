@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 
 import com.nimbusds.jose.JWSAlgorithm;
@@ -23,6 +24,8 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import fixture.FixtureServer;
+import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
+import io.modelcontextprotocol.server.McpSyncServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -238,6 +241,83 @@ class HttpTransportTest {
                                 List.of("2025-11-25"))
                         .statusCode());
         return id;
+    }
+
+    @Test
+    @Timeout(35)
+    void readHandlerReceivesOnlyAuthorizedSessionIdsAcrossTokenRenewal() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var keys = app.getBean(KeyPair.class);
+            String owner = token(keys, "owner", "threads.read", RESOURCE, 300);
+            String renewed = token(keys, "owner", "threads.read", RESOURCE, 600);
+            String other = token(keys, "other", "threads.read", RESOURCE, 300);
+            var upstream = app.getBean(QuotaFixture.class);
+            // Observe the SDK exchange without adding any session data to tool inputs or results.
+            List<?> tools = app.getBean("threadsTools", List.class);
+            var profile = tools.stream()
+                    .map(SyncToolSpecification.class::cast)
+                    .filter(spec -> spec.tool().name().equals("threads_get_profile"))
+                    .findFirst()
+                    .orElseThrow();
+            var seen = new ConcurrentLinkedQueue<String>();
+            var server = app.getBean(McpSyncServer.class);
+            server.removeTool(profile.tool().name());
+            server.addTool(new SyncToolSpecification(profile.tool(), (exchange, request) -> {
+                seen.add(exchange.sessionId());
+                return profile.callHandler().apply(exchange, request);
+            }));
+
+            String first = openSession(owner);
+            String second = openSession(owner);
+            assertFalse(first.equals(second));
+            session = first;
+            String call =
+                    """
+                    {"jsonrpc":"2.0","id":2,"method":"tools/call",
+                     "params":{"name":"threads_get_profile","arguments":{}}}
+                    """;
+            assertEquals(403, send(call, other, null).statusCode());
+            assertTrue(seen.isEmpty());
+            var sessions = List.of(first, second, first);
+            for (int i = 0; i < sessions.size(); i++) {
+                String expected = sessions.get(i);
+                session = expected;
+                upstream.expectOwner();
+                String bearer = i == 0 ? owner : renewed;
+                var result = readTool(bearer, i + 3, "threads_get_profile", Map.of(), false);
+                assertEquals("fixture", result.path("username").asString());
+                assertTrue(expected.equals(seen.poll()));
+                assertTrue(seen.isEmpty());
+                upstream.verifyAndReset();
+            }
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void samePublicErrorCanOriginateBeforeOrDuringTheMainRead() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+
+            var local = readTool(owner, 2, tool, Map.of("threadId", "invalid"), true);
+            assertEquals("INVALID_ARGUMENT", local.path("code").asString());
+            upstream.verifyAndReset();
+
+            upstream.expectOwnerBadRequest();
+            var ownerFailure = readTool(owner, 3, tool, args, true);
+            assertEquals(local, ownerFailure);
+            upstream.verifyAndReset();
+
+            upstream.expectOwner();
+            upstream.expectPost(400);
+            var mainFailure = readTool(owner, 4, tool, args, true);
+            assertEquals(local, mainFailure);
+            upstream.verifyAndReset();
+        }
     }
 
     @Test

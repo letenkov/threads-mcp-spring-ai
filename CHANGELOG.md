@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Tests
+
+- Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
+
 ### Changed
 
 - Publish the multi-platform HTTP image to GHCR after stable release assets pass verification. Keep manual publication available on main.

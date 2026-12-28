@@ -39,6 +39,11 @@ public class QuotaFixture {
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
     }
 
+    public void expectOwnerBadRequest() {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
+                .andRespond(withRawStatus(400));
+    }
+
     public void expectPost(int status) {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/123?")))
                 .andRespond(
