@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.9.0](releases/v0.9.0.md)**
+**Current release · Текущая версия — [v0.10.0](releases/v0.10.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.10.0](releases/v0.10.0.md) · Meta API quota protection
+
+Sessions in one server process share cooldowns. Each Threads API request counts toward a local limit of 60 per rolling minute. A read can retry once on selected gateway failures.
+
+Сессии одного процесса соблюдают общую паузу. Сервер ограничивает число запросов к Threads API до 60 за скользящую минуту. При отдельных ошибках шлюза чтение можно повторить один раз.
+
+[Implementation plan · План](development/v0.10.0-plan.md) · [Verification report · Отчёт о проверках](development/v0.10.0-review.md)
 
 ### [v0.9.0](releases/v0.9.0.md) · Deployment
 
@@ -141,53 +149,19 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-The next priority is to protect the Meta API quota. Versions and scope are provisional.
+The next priority is to test deployment and monitoring in Minikube. Versions and scope are provisional.
 Review test results at each milestone before moving on.
 
-Ближайшая задача — защитить квоту Meta API. Номера версий и состав релизов предварительные.
+Ближайшая задача — проверить развёртывание и мониторинг в Minikube. Номера версий и состав релизов предварительные.
 После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| v0.10.0 | Limit outbound requests and retries | Ограничить частоту запросов и число повторов |
 | v0.11.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 | v0.12.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
-
-### Meta API rate limits · Защита квоты Meta API
-
-**Target for v0.10.0.** Limit outbound Meta API requests per quota across
-sessions in the same server process. After HTTP 429 or an equivalent Graph API
-quota error, respect `Retry-After` or use a bounded fallback delay. During the
-pause, return `RATE_LIMITED` with the remaining `retryAfterSeconds` locally.
-Never retry writes automatically.
-
-**План на v0.10.0.** Ограничить частоту исходящих запросов к
-Meta API по каждой квоте для всех сессий одного процесса. После HTTP 429 или
-аналогичной ошибки квоты Graph API выдерживать паузу по `Retry-After`. Если
-заголовок отсутствует или некорректен, использовать резервную паузу с верхней
-границей. Во время паузы возвращать `RATE_LIMITED` и оставшееся время в
-`retryAfterSeconds` локально. Операции записи автоматически не повторять.
-
-**Acceptance.** Simulate a 60-second pause with a fake clock. Ten repeated calls
-across two sessions must cause zero additional requests against that quota,
-including owner checks. After expiry, the next read can proceed within the limit.
-
-**Критерий готовности.** В тесте с управляемыми часами задать паузу 60 секунд.
-Десять повторных вызовов из двух сессий за это время должны дать ноль новых
-запросов к Meta по этой квоте, включая проверки владельца. После паузы следующий
-запрос чтения проходит в пределах лимита.
-
-**Read retries.** Identify transient errors that justify retrying a safe read.
-Test the attempt cap and count every attempt against the quota. Invalid arguments,
-authorization failures and active cooldowns must trigger no automatic retries.
-
-**Повторы при чтении.** Определить, при каких временных ошибках можно повторить
-безопасный запрос чтения. Проверить ограничение числа попыток и учёт каждой
-попытки в квоте. При неверных аргументах, ошибках авторизации и во время паузы
-автоматических повторов быть не должно.
 
 ### v0.11.0 · Kubernetes and monitoring · Kubernetes и мониторинг
 

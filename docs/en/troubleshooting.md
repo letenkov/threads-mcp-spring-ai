@@ -1,12 +1,12 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.9.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.10.0
 
-[CLI connection check](images.md#connection-check) · In v0.9.0 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
+[CLI connection check](images.md#connection-check) · In v0.10.0 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
 
 ## Desktop publishing
 
-These codes apply to the [v0.9.0 ZIP](publishing.md). Check the plugin
+These codes apply to the [v0.10.0 ZIP](publishing.md). Check the plugin
 source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
 
 | Result | What to do |
@@ -19,7 +19,7 @@ source first. If you see a duplicate name during import, [update the existing pl
 | `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
 | `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
 
-For a confirmed uncertain operation, run the matching v0.9.0 JAR in a local
+For a confirmed uncertain operation, run the matching v0.10.0 JAR in a local
 terminal with `java -jar threads-mcp-spring-ai.jar --reconcile-publication OPERATION_ID`.
 Use the returned `operationId`, not the form number. Enter `FOUND <postId>`
 with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
@@ -29,7 +29,7 @@ updates the journal locally. A wrong decision can allow a duplicate.
 For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
 Keep tokens and raw responses private.
 
-## Local plugin for v0.9.0
+## Local plugin for v0.10.0
 
 | Symptom | Check |
 |---|---|
@@ -44,7 +44,7 @@ Keep tokens and raw responses private.
 | Server missing or exits immediately | Run `java -version` in the client's environment. Verify Java 21, the absolute path and the [JAR digest](installation.md). Check stderr locally |
 | No prompt after starting Java | STDIO waits for a client. Stop with Ctrl+C and run [Inspector](getting-started.md) |
 | Launcher rejects .env | Check the [file format](configuration.md), owner, permissions 0600 and token source. Manual mode requires a token. Managed mode can reopen an initialized store. Do not print the file |
-| Read-only catalog size | Expect eight tools in v0.9.0. Check the [tool names](tools.md) and server version |
+| Read-only catalog size | Expect eight tools in v0.10.0. Check the [tool names](tools.md) and server version |
 | Unexpected publishing tools | Disable writes in the active configuration, restart all server processes and check that the publishing tools are gone |
 | Inspector exits 5 | Read the tool error below. A rejected call can still mean the connection succeeded |
 
@@ -66,7 +66,7 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `CONTAINER_FAILED` | The container failed or expired. No publication request was sent. |
 | `PUBLISH_OUTCOME_UNKNOWN` | Stop. Inspect your posts or the conversation manually. A replay could create a duplicate. |
 
-In source builds after v0.9.0, the client receives a delay in seconds
+In v0.10.0, the client receives a delay in seconds
 even when Meta sends a date in `Retry-After`. A missing, expired or unusable
 delay defaults to 60 seconds. For example, on `retryAfterSeconds: 90`,
 stop the current attempt and wait at least 90 seconds before reading again.
@@ -79,7 +79,7 @@ repeating a read returns `RATE_LIMITED` before the owner check. This saves API
 requests, but repeated tool calls can still cost model tokens. Restarting the
 process clears the local limits. Other processes track their own limits.
 
-In source builds after v0.9.0, the server may repeat the main read request
+In v0.10.0, the server may repeat the main read request
 once on HTTP 502, 503 or 504 without a Graph error or a `Retry-After` header.
 The retry counts toward the quota and uses only the remaining read time.
 HTTP 429 returns a cooldown immediately. If the read fails, show the error
@@ -97,7 +97,7 @@ For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) inc
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
-## Managed tokens in v0.9.0
+## Managed tokens in v0.10.0
 
 | Symptom | Action |
 |---|---|

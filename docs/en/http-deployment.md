@@ -1,12 +1,14 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.9.0
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.10.0
 
 [Settings and commands](streamable-http.md)
 
-Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.9.0 JAR.
+Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.10.0 JAR.
 
 ## GHCR
+
+The pinned image below predates the quota controls in 0.10.0. Use the 0.10.0 JAR or build from the matching source to enable them.
 
 The GitHub Container Registry (GHCR) image for Linux AMD64 and ARM64 includes Java. The host needs Bash, Docker
 and Compose with `!reset` support. You can skip Maven. Use `0.9.0` for the
