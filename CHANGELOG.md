@@ -8,6 +8,10 @@
 - Protect active blocks when the 1,024-key history fills up. Reclaim expired entries on reads and expose the local rejection count as `threads.loop.rejected` when a Micrometer registry is available.
 - Configure the threshold, observation window and block duration with `THREADS_LOOP_THRESHOLD`, `THREADS_LOOP_WINDOW` and `THREADS_LOOP_BLOCK`.
 
+### Documentation
+
+- Document the blocked read response, client stop conditions and per-process limits in English and Russian. See the [local verification report](docs/development/v0.11.0-review.md).
+
 ### Tests
 
 - Exercise loop protection over HTTP for all eight read tools. Check that blocked calls skip owner verification, changed arguments reach the fixture, and temporary failures retain the existing retry budget.

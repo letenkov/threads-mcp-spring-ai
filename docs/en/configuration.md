@@ -28,6 +28,23 @@ For direct startup, use your client's secure environment mechanism. Never includ
 
 Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
 
+### Repeated reads in the development build
+
+These options require the development JAR and, if used, the matching launcher.
+They are unavailable in v0.10.0. Set them in the process environment or the
+launcher's private `.env` and restart the server.
+
+| Variable | Default | Allowed values |
+|---|---|---|
+| `THREADS_LOOP_THRESHOLD` | `2` | 2–100 consecutive failures with the same eligible error |
+| `THREADS_LOOP_WINDOW` | `30s` | Observation window from 1 ms to 24 h |
+| `THREADS_LOOP_BLOCK` | `60s` | Block duration from 1 ms to 24 h |
+
+Use a positive integer followed by `ms`, `s`, `m` or `h` for durations.
+For example, with a threshold of `3` the third eligible failure still returns
+the original error. The fourth identical call during the block returns
+[`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads-in-the-development-build).
+
 ## Use a private .env file
 
 This optional macOS/Linux setup needs the [v0.10.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.10.0.zip).

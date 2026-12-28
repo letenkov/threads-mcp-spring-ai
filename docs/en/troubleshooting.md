@@ -108,13 +108,30 @@ Further attempts return `AGENT_LOOP_DETECTED` with `retryable=false` before any
 owner check. A shared `RATE_LIMITED` pause takes precedence. Repeating the call
 does not extend the block and can still consume model tokens.
 
-For example, after two failed post lookups the agent can say “I stopped retrying.
-Please check the post ID and whether the account can see it.”
+For example, omitting `limit` and passing `limit=25` identify the same page.
+A successful read breaks the error streak. Each HTTP session has its own
+history, even when two sessions use the same account. Separate server
+processes do not share this history.
 
-For the JAR environment or the local launcher’s private `.env`, the defaults are
-`THREADS_LOOP_THRESHOLD=2` (2–100), `THREADS_LOOP_WINDOW=30s` and
-`THREADS_LOOP_BLOCK=60s` (1ms–24h each). Restart to apply changes.
-These settings are absent from v0.10.0.
+On the third identical call with the default settings, check `isError=true`
+and read the following `structuredContent`.
+
+```json
+{
+  "code": "AGENT_LOOP_DETECTED",
+  "message": "Repeated read failure. Stop retrying this call and review its arguments.",
+  "retryable": false,
+  "retryAfterSeconds": null,
+  "containerId": null
+}
+```
+
+Stop the current attempt. A null delay gives no instruction to retry. Do not
+poll, change arguments just to bypass the block, or start a new session.
+For a missing post, tell the user “I stopped retrying. Please check the post
+ID and whether the account can see it.”
+
+See [threshold and timing settings](configuration.md#repeated-reads-in-the-development-build).
 
 Each process tracks up to 1,024 keys. Incoming reads clear expired entries.
 At capacity the server evicts the oldest idle failure streak. If every slot
