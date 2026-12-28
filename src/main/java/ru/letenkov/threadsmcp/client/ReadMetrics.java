@@ -1,0 +1,121 @@
+package ru.letenkov.threadsmcp.client;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Code;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+
+/** Bind only fixed labels at startup. A scoped client carries the same meters onto the retry worker. */
+public final class ReadMetrics {
+    public static final ReadMetrics DISABLED = new ReadMetrics(null);
+    private static final Set<String> TOOLS = Set.of(
+            "threads_get_profile",
+            "threads_get_threads",
+            "threads_get_thread",
+            "threads_get_replies",
+            "threads_get_conversation",
+            "threads_get_mentions",
+            "threads_get_insights",
+            "threads_search_posts");
+
+    private final Meters meters;
+
+    enum Phase {
+        OWNER,
+        MAIN,
+        RETRY,
+        UNTRACKED
+    }
+
+    private record Meters(
+            Counter success,
+            Counter error,
+            Timer duration,
+            Counter owner,
+            Counter main,
+            Counter retry,
+            Counter loop,
+            Counter quota,
+            AtomicInteger active) {}
+
+    private ReadMetrics(Meters meters) {
+        this.meters = meters;
+    }
+
+    public static Map<String, ReadMetrics> bind(MeterRegistry registry) {
+        var active = registry.gauge("threads.read.active", new AtomicInteger());
+        var loop = registry.counter("threads.read.rejected", "reason", "loop");
+        var quota = registry.counter("threads.read.rejected", "reason", "quota");
+        var tools = new HashMap<String, ReadMetrics>();
+        for (String tool : TOOLS) {
+            var meters = new Meters(
+                    registry.counter("threads.read.calls", "tool", tool, "outcome", "success"),
+                    registry.counter("threads.read.calls", "tool", tool, "outcome", "error"),
+                    registry.timer("threads.read.duration", "tool", tool),
+                    registry.counter("threads.read.dispatches", "tool", tool, "phase", "owner"),
+                    registry.counter("threads.read.dispatches", "tool", tool, "phase", "main"),
+                    registry.counter("threads.read.dispatches", "tool", tool, "phase", "retry"),
+                    loop,
+                    quota,
+                    active);
+            tools.put(tool, new ReadMetrics(meters));
+        }
+        return Map.copyOf(tools);
+    }
+
+    public <T> T measure(Supplier<T> operation) {
+        if (meters == null) {
+            return operation.get();
+        }
+        long start = System.nanoTime();
+        boolean success = false;
+        try {
+            T result = operation.get();
+            success = true;
+            return result;
+        } catch (Failure failure) {
+            if (failure.problem.code() == Code.AGENT_LOOP_DETECTED) {
+                meters.loop.increment();
+            } else if (failure.problem.code() == Code.RATE_LIMITED && failure.diagnostic == null) {
+                // A rate limit returned by Meta carries HTTP diagnostics, even for a Graph error.
+                meters.quota.increment();
+            }
+            throw failure;
+        } finally {
+            meters.duration.record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
+            (success ? meters.success : meters.error).increment();
+        }
+    }
+
+    <T> T dispatch(Phase phase, Supplier<T> exchange) {
+        if (meters == null) {
+            return exchange.get();
+        }
+        Counter attempts =
+                switch (phase) {
+                    case OWNER -> meters.owner;
+                    case MAIN -> meters.main;
+                    case RETRY -> meters.retry;
+                    case UNTRACKED -> null;
+                };
+        if (attempts == null) {
+            return exchange.get();
+        }
+        attempts.increment();
+        meters.active.incrementAndGet();
+        try {
+            return exchange.get();
+        } finally {
+            meters.active.decrementAndGet();
+        }
+    }
+}

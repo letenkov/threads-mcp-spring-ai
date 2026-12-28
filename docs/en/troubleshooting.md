@@ -143,6 +143,17 @@ With a Micrometer registry, `threads.loop.rejected` counts MCP reads rejected
 with `AGENT_LOOP_DETECTED`. A single read can require several HTTP requests,
 so this count cannot tell you exactly how many requests were avoided.
 
+### Read metrics in the development build
+
+If Spring can select a Micrometer registry, compare `threads.read.calls`
+with `threads.read.dispatches` by tool. A post read with an owner check
+and a retry counts as one call and three dispatches (owner, main, retry).
+`threads.read.duration` times the operation and `threads.read.active` tracks
+in-flight exchanges. A 429 from Meta counts as an error. A later local
+refusal during the pause increments `threads.read.rejected` with reason
+`quota`. The `loop` reason overlaps with `threads.loop.rejected`.
+No metrics endpoint is exposed.
+
 ## Managed tokens in v0.11.0
 
 | Symptom | Action |

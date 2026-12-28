@@ -4,7 +4,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 
@@ -14,9 +14,9 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.UPSTREAM_TIMEOUT
 final class ReadRetry {
     private ReadRetry() {}
 
-    static <T> T execute(long deadline, Supplier<T> read) {
+    static <T> T execute(long deadline, Function<ReadMetrics.Phase, T> read) {
         try {
-            return read.get();
+            return read.apply(ReadMetrics.Phase.MAIN);
         } catch (Failure first) {
             if (!first.transientGateway || cancelled(deadline)) {
                 throw first;
@@ -27,7 +27,7 @@ final class ReadRetry {
             if (cancelled(deadline)) {
                 throw new Failure(UPSTREAM_TIMEOUT);
             }
-            return read.get();
+            return read.apply(ReadMetrics.Phase.RETRY);
         });
         Thread.startVirtualThread(retry);
         try {

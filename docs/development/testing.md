@@ -38,6 +38,11 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 Run the optional [HTTP read baseline](api-resilience-baseline.md) with
 `./mvnw -B --no-transfer-progress test -Dtest=HttpReadBaseline` to measure
 request counts across five sessions, response sizes and local latency.
+The fixture compares Micrometer calls, timer counts and owner/main/retry
+dispatches against each tool's warmup, ten samples and one failed call.
+It also checks the active gauge while five GETs overlap and after completion.
+[ReadMetricsTest](../../src/test/java/ru/letenkov/threadsmcp/client/ReadMetricsTest.java)
+covers cancellation and cleanup after an exception.
 
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same

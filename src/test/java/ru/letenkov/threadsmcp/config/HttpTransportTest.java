@@ -240,7 +240,7 @@ class HttpTransportTest {
             for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
                 sessions.add(openSession(owner));
             }
-            baseline.run(app.getBean(QuotaFixture.class), (index, request) -> {
+            baseline.run(app.getBean(QuotaFixture.class), app.getBean(SimpleMeterRegistry.class), (index, request) -> {
                 var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
                 return new HttpReadBaseline.Reply(
                         message(response), response.body().getBytes(UTF_8).length);
@@ -355,6 +355,23 @@ class HttpTransportTest {
             upstream.expectPost(400);
             var mainFailure = readTool(owner, 4, tool, args, true);
             assertEquals(local, mainFailure);
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            assertEquals(
+                    3,
+                    meters.get("threads.read.duration")
+                            .tag("tool", tool)
+                            .timer()
+                            .count());
+            assertEquals(
+                    3,
+                    meters.get("threads.read.calls")
+                            .tags("tool", tool, "outcome", "error")
+                            .counter()
+                            .count());
+            assertEquals(2, dispatches(meters, tool, "owner"));
+            assertEquals(1, dispatches(meters, tool, "main"));
+            assertEquals(0, dispatches(meters, tool, "retry"));
+            assertEquals(0, meters.get("threads.read.active").gauge().value());
             upstream.verifyAndReset();
         }
     }
@@ -420,6 +437,25 @@ class HttpTransportTest {
             }
             assertEquals(8.0, rejected.count());
 
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            var labels = meters.getMeters().stream().map(meter -> meter.getId()).toList();
+            assertEquals(
+                    8,
+                    meters.get("threads.read.rejected")
+                            .tag("reason", "loop")
+                            .counter()
+                            .count());
+            for (var read : reads) {
+                assertEquals(2, dispatches(meters, read.tool(), "main"));
+                assertEquals(read.path().equals("me") ? 0 : 2, dispatches(meters, read.tool(), "owner"));
+                assertEquals(
+                        3,
+                        meters.get("threads.read.calls")
+                                .tags("tool", read.tool(), "outcome", "error")
+                                .counter()
+                                .count());
+            }
+
             // Change one argument of a blocked call. Each new key must reach the main read.
             for (var read : List.of(
                     new Read("threads_get_thread", "456", Map.of("threadId", "456")),
@@ -433,8 +469,19 @@ class HttpTransportTest {
                 upstream.verifyAndReset();
             }
             assertEquals(8.0, rejected.count());
+            assertEquals(
+                    labels,
+                    meters.getMeters().stream().map(meter -> meter.getId()).toList());
+            assertRedacted(labels.toString(), owner);
             assertRedacted(output.getAll(), owner);
         }
+    }
+
+    static double dispatches(SimpleMeterRegistry meters, String tool, String phase) {
+        return meters.get("threads.read.dispatches")
+                .tags("tool", tool, "phase", phase)
+                .counter()
+                .count();
     }
 
     private void assertRedacted(String text, String owner) {
@@ -601,11 +648,21 @@ class HttpTransportTest {
                             .path("code")
                             .asString());
             upstream.verifyAndReset();
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            var quota =
+                    meters.get("threads.read.rejected").tag("reason", "quota").counter();
+            assertEquals(0, quota.count());
+            assertEquals(1, dispatches(meters, "threads_get_profile", "main"));
             upstream.advance(Duration.ofSeconds(15));
             session = first;
             var limited = readTool(owner, 6, tool, args, true);
             assertEquals("RATE_LIMITED", limited.path("code").asString());
             assertEquals(45, limited.path("retryAfterSeconds").asInt());
+            assertEquals(1, quota.count());
+            assertEquals(2, dispatches(meters, tool, "owner"));
+            assertEquals(2, dispatches(meters, tool, "main"));
+            assertEquals(2, dispatches(meters, tool, "retry"));
+            assertEquals(0, meters.get("threads.read.active").gauge().value());
             upstream.verifyAndReset();
         }
     }

@@ -12,6 +12,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.core.io.ClassPathResource;
@@ -27,6 +28,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static ru.letenkov.threadsmcp.config.HttpTransportTest.dispatches;
 
 // Opt-in snapshot of v0.11.0. Request counts will intentionally change as protections are introduced.
 class HttpReadBaseline {
@@ -51,7 +53,7 @@ class HttpReadBaseline {
         new HttpTransportTest().measureReads(this);
     }
 
-    void run(QuotaFixture upstream, Caller caller) throws Exception {
+    void run(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller) throws Exception {
         var post = Map.of("threadId", "123");
         var metrics = Map.of(
                 "target", "ACCOUNT", "metrics", List.of("views", "likes"), "since", 1726358400L, "until", 1726617600L);
@@ -67,9 +69,32 @@ class HttpReadBaseline {
         for (Read read : reads) {
             sequential(upstream, caller, read);
             gatewayFailure(upstream, caller, read);
+            // Includes one warmup, ten samples and one failed call with a retry.
+            String tool = read.tool();
+            assertEquals(
+                    SAMPLES + 1,
+                    meters.get("threads.read.calls")
+                            .tags("tool", tool, "outcome", "success")
+                            .counter()
+                            .count());
+            assertEquals(
+                    1,
+                    meters.get("threads.read.calls")
+                            .tags("tool", tool, "outcome", "error")
+                            .counter()
+                            .count());
+            assertEquals(
+                    SAMPLES + 2,
+                    meters.get("threads.read.duration")
+                            .tag("tool", tool)
+                            .timer()
+                            .count());
+            assertEquals(read.path().equals("me") ? 0 : SAMPLES + 2, dispatches(meters, tool, "owner"));
+            assertEquals(SAMPLES + 2, dispatches(meters, tool, "main"));
+            assertEquals(1, dispatches(meters, tool, "retry"));
         }
-        parallel(upstream, caller, true);
-        parallel(upstream, caller, false);
+        parallel(upstream, caller, meters, true);
+        parallel(upstream, caller, meters, false);
         failures(upstream, caller);
     }
 
@@ -131,7 +156,8 @@ class HttpReadBaseline {
         System.err.printf("R0 %s 503 owners=%d attempts=%d%n", read.tool(), owners.get(), attempts.get());
     }
 
-    private void parallel(QuotaFixture upstream, Caller caller, boolean same) throws Exception {
+    private void parallel(QuotaFixture upstream, Caller caller, SimpleMeterRegistry meters, boolean same)
+            throws Exception {
         upstream.advance(Duration.ofMinutes(2));
         var owners = new AtomicInteger();
         var main = new AtomicInteger();
@@ -145,7 +171,9 @@ class HttpReadBaseline {
                 return withSuccess(profile, MediaType.APPLICATION_JSON).createResponse(request);
             }
             String id = path.substring("/v1.0/".length());
-            main.incrementAndGet();
+            if (main.incrementAndGet() == CLIENTS) {
+                assertEquals(CLIENTS, meters.get("threads.read.active").gauge().value());
+            }
             arrived.countDown();
             try {
                 if (!arrived.await(3, TimeUnit.SECONDS)) {
@@ -171,6 +199,7 @@ class HttpReadBaseline {
             }
         }
         upstream.verifyAndReset();
+        assertEquals(0, meters.get("threads.read.active").gauge().value());
         assertEquals(CLIENTS, owners.get());
         assertEquals(CLIENTS, main.get());
         System.err.printf("R0 parallel same=%s calls=%d owners=%d main=%d%n", same, CLIENTS, owners.get(), main.get());

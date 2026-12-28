@@ -77,6 +77,7 @@ public final class ThreadsApiClient {
     private final MetaQuotas quotas;
     private final boolean desktopWrite;
     private final ReadGuard guard;
+    private final ReadMetrics metrics;
 
     @FunctionalInterface
     public interface ReadGuard {
@@ -101,7 +102,7 @@ public final class ThreadsApiClient {
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
-        this(config, http, clock, tokens, new MetaQuotas(clock), false, UNGUARDED);
+        this(config, http, clock, tokens, new MetaQuotas(clock), false, UNGUARDED, ReadMetrics.DISABLED);
     }
 
     private ThreadsApiClient(
@@ -111,7 +112,9 @@ public final class ThreadsApiClient {
             ThreadsTokenProvider tokens,
             MetaQuotas quotas,
             boolean desktopWrite,
-            ReadGuard guard) {
+            ReadGuard guard,
+            ReadMetrics metrics) {
+        this.metrics = metrics;
         this.guard = guard;
         this.desktopWrite = desktopWrite;
         this.quotas = quotas;
@@ -123,7 +126,11 @@ public final class ThreadsApiClient {
 
     /** A single MCP call shares the transport, token provider and quotas of the server. */
     public ThreadsApiClient forRead(ReadGuard guard) {
-        return new ThreadsApiClient(config, http, clock, tokens, quotas, desktopWrite, guard);
+        return forRead(ReadMetrics.DISABLED, guard);
+    }
+
+    public ThreadsApiClient forRead(ReadMetrics metrics, ReadGuard guard) {
+        return new ThreadsApiClient(config, http, clock, tokens, quotas, desktopWrite, guard, metrics);
     }
 
     /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
@@ -150,7 +157,7 @@ public final class ThreadsApiClient {
                 tokens.authorizationRejected(snapshot);
             }
         };
-        return new ThreadsApiClient(config, http, clock, pinned, quotas, true, UNGUARDED);
+        return new ThreadsApiClient(config, http, clock, pinned, quotas, true, UNGUARDED, ReadMetrics.DISABLED);
     }
 
     /** Recheck the approved account, token generation and local permissions before each request. */
@@ -376,7 +383,9 @@ public final class ThreadsApiClient {
                 .queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build()
                 .toUri();
-        var node = allowRetry ? guardedRead(uri, false) : get(uri);
+        var node = allowRetry
+                ? guardedRead(uri, false)
+                : withToken(token -> exchange(http.get().uri(uri), false, token, ReadMetrics.Phase.OWNER));
         String id = required(node, "id");
         if (!config.expectedUserId().isEmpty() && !config.expectedUserId().equals(id)) {
             throw new Failure(PERMISSION_DENIED);
@@ -690,8 +699,8 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode read(URI uri, long deadline) {
-        return withToken(
-                token -> ReadRetry.execute(deadline, () -> exchange(http.get().uri(uri), false, token)));
+        return withToken(token ->
+                ReadRetry.execute(deadline, phase -> exchange(http.get().uri(uri), false, token, phase)));
     }
 
     private JsonNode checked(URI uri) {
@@ -786,6 +795,11 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing, String token) {
+        return exchange(spec, writing, token, ReadMetrics.Phase.UNTRACKED);
+    }
+
+    private JsonNode exchange(
+            RestClient.RequestHeadersSpec<?> spec, boolean writing, String token, ReadMetrics.Phase phase) {
         if (token == null || token.isEmpty()) {
             throw Failure.token(TokenIssue.TOKEN_MISSING);
         }
@@ -793,8 +807,9 @@ public final class ThreadsApiClient {
             throw Failure.token(TokenIssue.TOKEN_INVALID);
         }
         try {
-            return quotas.threads().dispatch(() -> spec.headers(h -> h.setBearerAuth(token))
-                    .exchange((request, response) -> readThreadsResponse(response, writing, token)));
+            return quotas.threads()
+                    .dispatch(() -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
+                            .exchange((request, response) -> readThreadsResponse(response, writing, token))));
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {

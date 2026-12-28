@@ -2,7 +2,7 @@
 
 29 декабря 2026 года · Базовая версия v0.11.0 · Код приложения из `57accd5`
 
-[Проект ADR 012](adr/012-api-resilience.md) · [План](api-resilience-plan.md) · [Замеры до введения квот](meta-request-baseline.md) · [Правила повторов](adr/009-meta-quota.md) · [Защита от циклов](adr/010-agent-loop-protection.md)
+[ADR 012](adr/012-api-resilience.md) · [План](api-resilience-plan.md) · [Замеры до введения квот](meta-request-baseline.md) · [Правила повторов](adr/009-meta-quota.md) · [Защита от циклов](adr/010-agent-loop-protection.md)
 
 ## Как повторить
 
