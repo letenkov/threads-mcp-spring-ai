@@ -582,6 +582,13 @@ class StdioTest {
             assertEquals(
                     "NOT_AUTHORIZED",
                     call("profile", Map.of(), true).get("code").asString());
+            for (int i = 0; i < 12; i++) {
+                var error = call("profile", Map.of(), true);
+                assertEquals(
+                        i < 2 ? "NOT_FOUND" : "AGENT_LOOP_DETECTED",
+                        error.path("code").asString());
+                assertFalse(error.path("retryable").asBoolean(true));
+            }
             if (writes) {
                 invalidSchema("threads_create_thread", Map.of("threadId", "123", "text", "test"));
                 invalidSchema("threads_create_thread", Map.of("text", 12));

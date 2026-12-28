@@ -340,6 +340,83 @@ class HttpTransportTest {
 
     @Test
     @Timeout(35)
+    void repeatedReadsStopBeforeOwnerVerificationAndResumeAtExpiry() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            for (int i = 0; i < 2; i++) {
+                upstream.expectOwner();
+                upstream.expectPost(404);
+                var result = readTool(owner, i + 2, tool, args, true);
+                assertEquals("NOT_FOUND", result.path("code").asString());
+                upstream.verifyAndReset();
+            }
+
+            // No HTTP requests are expected, even for GET /me.
+            for (int i = 0; i < 10; i++) {
+                if (i == 9) {
+                    upstream.advance(Duration.ofMillis(59999));
+                }
+                var error = readTool(owner, i + 4, tool, args, true);
+                assertEquals("AGENT_LOOP_DETECTED", error.path("code").asString());
+                assertFalse(error.path("retryable").asBoolean(true));
+                assertTrue(error.path("retryAfterSeconds").isNull());
+            }
+            upstream.verifyAndReset();
+            upstream.advance(Duration.ofMillis(1));
+            upstream.expectOwner();
+            upstream.expectPost(200);
+            assertEquals(
+                    "123", readTool(owner, 14, tool, args, false).path("id").asString());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void sessionBlockCountsFinalReadOnceAndYieldsToSharedCooldown() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            String first = openSession(owner);
+            String second = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            session = first;
+            for (int i = 0; i < 2; i++) {
+                upstream.expectOwner();
+                upstream.expectPost(503);
+                upstream.expectPost(400);
+                var error = readTool(owner, i + 2, tool, args, true);
+                assertEquals("INVALID_ARGUMENT", error.path("code").asString());
+                upstream.verifyAndReset();
+            }
+            assertEquals(
+                    "AGENT_LOOP_DETECTED",
+                    readTool(owner, 4, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+
+            session = second;
+            upstream.expectOwner();
+            upstream.expectPost(429);
+            assertEquals(
+                    "RATE_LIMITED",
+                    readTool(owner, 5, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+            upstream.advance(Duration.ofSeconds(15));
+            session = first;
+            var limited = readTool(owner, 6, tool, args, true);
+            assertEquals("RATE_LIMITED", limited.path("code").asString());
+            assertEquals(45, limited.path("retryAfterSeconds").asInt());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
     void cooldownIsSharedBeforeOwnerChecksAndExpiresAcrossSessions() throws Exception {
         try (var app = start("5m", null, QuotaFixture.class)) {
             var upstream = app.getBean(QuotaFixture.class);

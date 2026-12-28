@@ -30,6 +30,14 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual("sample+abc==", env["THREADS_ACCESS_TOKEN"])
         self.assertEqual("42", env["THREADS_USER_ID"])
 
+    def test_loop_settings(self):
+        with self.file.open("a") as file:
+            file.write("THREADS_LOOP_THRESHOLD=3\nTHREADS_LOOP_WINDOW=45s\nTHREADS_LOOP_BLOCK=2m\n")
+        settings = run_local.read_settings(self.file)
+        self.assertEqual("3", settings["THREADS_LOOP_THRESHOLD"])
+        self.assertEqual("45s", settings["THREADS_LOOP_WINDOW"])
+        self.assertEqual("2m", settings["THREADS_LOOP_BLOCK"])
+
     def test_explicit_write_mode_only(self):
         with patch.dict(os.environ, {"THREADS_WRITE_ENABLED": "true"}):
             self.assertNotIn("THREADS_WRITE_ENABLED", run_local.read_settings(self.file))
@@ -39,6 +47,7 @@ class LauncherTest(unittest.TestCase):
 
     def test_rejects_bad_settings(self):
         for other in ("THREADS_ACCESS_TOKEN=duplicate", "THREADS_WRITE_ENABLED=yes",
+                      "THREADS_LOOP_THRESHOLD=1", "THREADS_LOOP_WINDOW=-1s", "THREADS_LOOP_BLOCK=0s",
                       "JAVA_TOOL_OPTIONS=bad", "THREADS_READ_TIMEOUT=$(id)", "THREADS_API_VERSION=../"):
             self.file.write_text("THREADS_ACCESS_TOKEN=sample\n" + other)
             with self.assertRaises(ValueError):

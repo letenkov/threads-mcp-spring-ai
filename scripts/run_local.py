@@ -24,6 +24,9 @@ FIELDS = {
     "THREADS_API_VERSION": r"v1\.0",
     "THREADS_WRITE_ENABLED": r"false|true",
     "THREADS_CONNECT_TIMEOUT": r"[0-9]+(?:ms|s|m)",
+    "THREADS_LOOP_THRESHOLD": r"[2-9]|[1-9][0-9]|100",
+    "THREADS_LOOP_WINDOW": r"[1-9][0-9]*(?:ms|s|m|h)",
+    "THREADS_LOOP_BLOCK": r"[1-9][0-9]*(?:ms|s|m|h)",
     "THREADS_READ_TIMEOUT": r"[0-9]+(?:ms|s|m)",
 }
 

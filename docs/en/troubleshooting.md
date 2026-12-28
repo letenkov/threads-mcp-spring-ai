@@ -58,6 +58,7 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `NOT_AUTHORIZED` | Verify the token source, expiry and restart. This is expected in the no-token quick start. |
 | `PERMISSION_DENIED` | Compare the expected ID with the intended profile. Check tester status and actual token grants. |
 | `NOT_FOUND` | Confirm the ID is current and visible to the account. Use the ID, not a permalink. |
+| `AGENT_LOOP_DETECTED` | Stop retrying. Check the original error and arguments before starting another read. |
 | `RATE_LIMITED` | Pause. Use `retryAfterSeconds` if present. Reassess the quota before another read. |
 | `UPSTREAM_TIMEOUT` | Check connectivity and configured per-request timeouts. Review the account first if a write was attempted. |
 | `UPSTREAM_ERROR` | Check availability. Unexpected IDs or duplicate requested metrics can also cause this error. |
@@ -96,6 +97,25 @@ See the [example prompt](examples.md#3-recent-posts).
 For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) include OS, Java version, client, server version, tool name and a minimal synthetic example. Remove secrets, environment dumps, account identifiers, personal data and raw responses. Never post credentials or sensitive security details in a public issue.
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
+
+## Repeated reads in the development build
+
+The eight read tools track identical calls within one HTTP session or STDIO process.
+By default, two consecutive `NOT_FOUND` or two consecutive `INVALID_ARGUMENT`
+responses from the main Meta read within 30 seconds block that call for 60 seconds.
+Local validation errors do not count. The first two errors are unchanged.
+Further attempts return `AGENT_LOOP_DETECTED` with `retryable=false` before any
+owner check. A shared `RATE_LIMITED` pause takes precedence. Repeating the call
+does not extend the block and can still consume model tokens.
+
+For example, after two failed post lookups the agent can say “I stopped retrying.
+Please check the post ID and whether the account can see it.”
+
+For the JAR environment or the local launcher’s private `.env`, the defaults are
+`THREADS_LOOP_THRESHOLD=2` (2–100), `THREADS_LOOP_WINDOW=30s` and
+`THREADS_LOOP_BLOCK=60s` (1ms–24h each). Restart to apply changes.
+The process holds up to 1,024 keys. Eviction or restart can clear a block early.
+These settings are absent from v0.10.0.
 
 ## Managed tokens in v0.10.0
 

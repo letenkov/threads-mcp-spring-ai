@@ -3,12 +3,11 @@ package ru.letenkov.threadsmcp.mcp;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.stereotype.Component;
 
-import ru.letenkov.threadsmcp.client.ThreadsApiClient;
-
 @Component
-public record ReplyTools(ThreadsApiClient client) {
+public record ReplyTools(ReadCalls reads) {
 
     @McpTool(
             name = "threads_get_replies",
@@ -21,10 +20,11 @@ public record ReplyTools(ThreadsApiClient client) {
                             idempotentHint = true,
                             openWorldHint = true))
     public CallToolResult replies(
+            McpSyncRequestContext context,
             @McpToolParam(required = true, description = "Numeric Threads post ID") String threadId,
             @McpToolParam(required = false, description = "Page size 1-50, default 25") Integer limit,
             @McpToolParam(required = false, description = "Opaque nextCursor from previous page") String after) {
-        return ToolResults.call(() -> client.replies(threadId, limit, after));
+        return reads.call(context, client -> client.replies(threadId, limit, after));
     }
 
     @McpTool(
@@ -38,9 +38,10 @@ public record ReplyTools(ThreadsApiClient client) {
                             idempotentHint = true,
                             openWorldHint = true))
     public CallToolResult conversation(
+            McpSyncRequestContext context,
             @McpToolParam(required = true, description = "Numeric Threads post ID") String threadId,
             @McpToolParam(required = false, description = "Page size 1-50, default 25") Integer limit,
             @McpToolParam(required = false, description = "Opaque nextCursor from previous page") String after) {
-        return ToolResults.call(() -> client.conversation(threadId, limit, after));
+        return reads.call(context, client -> client.conversation(threadId, limit, after));
     }
 }

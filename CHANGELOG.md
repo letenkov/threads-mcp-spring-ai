@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Stop repeated failed reads in one MCP session before contacting Meta. By default, two identical eligible failures in 30 seconds block the same call for 60 seconds. Further calls return `AGENT_LOOP_DETECTED` with `retryable=false`. A shared quota pause takes precedence.
+- Configure the threshold, observation window and block duration with `THREADS_LOOP_THRESHOLD`, `THREADS_LOOP_WINDOW` and `THREADS_LOOP_BLOCK`.
+
 ### Tests
 
-- Check read-call keys for all eight read tools, including default arguments, HTTP session isolation, JWT changes and reconnection. Loop blocking remains disabled.
+- Check read-call keys for all eight read tools, including default arguments, HTTP session isolation, JWT changes and reconnection.
 - Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
 
 ### Changed

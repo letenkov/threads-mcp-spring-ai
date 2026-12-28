@@ -58,6 +58,8 @@ public class FixtureServer {
                         + "?fields=id,text,timestamp,permalink,media_type,has_replies,username"))
                 .andRespond(withSuccess(new ClassPathResource("fixtures/post.json"), MediaType.APPLICATION_JSON));
         mock.expect(anything()).andRespond(withBadRequest().body(new ClassPathResource("fixtures/token.json")));
+        mock.expect(requestTo(profile)).andRespond(withRawStatus(404));
+        mock.expect(requestTo(profile)).andRespond(withRawStatus(404));
         for (String parent : new String[] {"", "&reply_to_id=123"}) {
             mock.expect(method(HttpMethod.POST))
                     .andExpect(content().string("media_type=TEXT&text=test" + parent))

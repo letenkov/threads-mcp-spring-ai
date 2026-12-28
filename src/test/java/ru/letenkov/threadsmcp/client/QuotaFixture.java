@@ -1,5 +1,6 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -23,11 +24,20 @@ public class QuotaFixture {
             MockRestServiceServer.bindTo(builder).build();
 
     @Bean
+    Clock fixtureClock() {
+        return new TestClock(() -> now);
+    }
+
+    public static ApiErrorMapper.Failure failure(int status) {
+        return ApiErrorMapper.map(status, null, null, Clock.systemUTC());
+    }
+
+    @Bean
     @Primary
-    ThreadsApiClient client() {
+    ThreadsApiClient client(Clock clock) {
         var timeout = Duration.ofSeconds(5);
         var config = new ThreadsProperties("fixture-secret", "42", "v1.0", timeout, timeout);
-        return new ThreadsApiClient(config, builder.build(), new TestClock(() -> now));
+        return new ThreadsApiClient(config, builder.build(), clock);
     }
 
     public void advance(Duration elapsed) {
