@@ -72,6 +72,7 @@ public final class ApiErrorMapper {
         public final Problem problem;
         public final TokenIssue tokenIssue;
         public final Diagnostic diagnostic;
+        final boolean transientGateway;
 
         public Failure(Code code) {
             this(code, null, null);
@@ -82,7 +83,12 @@ public final class ApiErrorMapper {
         }
 
         private Failure(Problem problem, TokenIssue tokenIssue, Diagnostic diagnostic) {
+            this(problem, tokenIssue, diagnostic, false);
+        }
+
+        private Failure(Problem problem, TokenIssue tokenIssue, Diagnostic diagnostic, boolean transientGateway) {
             super(problem.message());
+            this.transientGateway = transientGateway;
             this.problem = problem;
             this.tokenIssue = tokenIssue;
             this.diagnostic = diagnostic;
@@ -172,6 +178,12 @@ public final class ApiErrorMapper {
                     case RATE_LIMITED -> TokenIssue.RATE_LIMIT_EXCEEDED;
                     default -> null;
                 };
-        return new Failure(code, delay, issue).response(status, body);
+        var failure = new Failure(code, delay, issue).response(status, body);
+        if ((status == 502 || status == 503 || status == 504)
+                && retryAfter == null
+                && (body == null || !body.has("error"))) {
+            return new Failure(failure.problem, issue, failure.diagnostic, true);
+        }
+        return failure;
     }
 }

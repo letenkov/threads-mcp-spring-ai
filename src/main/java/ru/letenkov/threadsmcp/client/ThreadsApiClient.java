@@ -74,6 +74,7 @@ public final class ThreadsApiClient {
     private final Clock clock;
     private final ThreadsTokenProvider tokens;
     private final MetaQuotas quotas;
+    private final boolean desktopWrite;
 
     MetaQuotas quotas() {
         return quotas;
@@ -88,11 +89,17 @@ public final class ThreadsApiClient {
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
-        this(config, http, clock, tokens, new MetaQuotas(clock));
+        this(config, http, clock, tokens, new MetaQuotas(clock), false);
     }
 
     private ThreadsApiClient(
-            ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens, MetaQuotas quotas) {
+            ThreadsProperties config,
+            RestClient http,
+            Clock clock,
+            ThreadsTokenProvider tokens,
+            MetaQuotas quotas,
+            boolean desktopWrite) {
+        this.desktopWrite = desktopWrite;
         this.quotas = quotas;
         this.tokens = tokens;
         this.clock = clock;
@@ -124,7 +131,7 @@ public final class ThreadsApiClient {
                 tokens.authorizationRejected(snapshot);
             }
         };
-        return new ThreadsApiClient(config, http, clock, pinned, quotas);
+        return new ThreadsApiClient(config, http, clock, pinned, quotas, true);
     }
 
     /** Recheck the approved account, token generation and local permissions before each request. */
@@ -342,10 +349,15 @@ public final class ThreadsApiClient {
     }
 
     public Profile profile() {
-        var node = get(path("me")
+        return profile(!desktopWrite);
+    }
+
+    private Profile profile(boolean allowRetry) {
+        var uri = path("me")
                 .queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build()
-                .toUri());
+                .toUri();
+        var node = allowRetry ? read(uri, readDeadline()) : get(uri);
         String id = required(node, "id");
         if (!config.expectedUserId().isEmpty() && !config.expectedUserId().equals(id)) {
             throw new Failure(PERMISSION_DENIED);
@@ -654,12 +666,22 @@ public final class ThreadsApiClient {
                 .pathSegment(segments);
     }
 
+    private long readDeadline() {
+        return System.nanoTime() + config.readTimeout().toNanos();
+    }
+
+    private JsonNode read(URI uri, long deadline) {
+        return withToken(
+                token -> ReadRetry.execute(deadline, () -> exchange(http.get().uri(uri), false, token)));
+    }
+
     private JsonNode checked(URI uri) {
+        long deadline = readDeadline();
         quotas.threads().check();
         if (!config.expectedUserId().isEmpty()) {
-            profile();
+            profile(false);
         }
-        return get(uri);
+        return desktopWrite ? get(uri) : read(uri, deadline);
     }
 
     public String createTextContainer(String text, String replyTo) {
@@ -671,7 +693,7 @@ public final class ThreadsApiClient {
         }
         if (!config.expectedUserId().isEmpty()) {
             try {
-                profile();
+                profile(false);
             } catch (Failure failure) {
                 throw failure.at(Stage.FETCH_PROFILE);
             }
@@ -718,13 +740,17 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
+        return withToken(token -> exchange(spec, writing, token));
+    }
+
+    private JsonNode withToken(Function<String, JsonNode> operation) {
         quotas.threads().check();
         TokenState snapshot = tokens.current();
         if (snapshot.status(clock) == TokenState.Status.EXPIRED) {
             throw Failure.token(TokenIssue.TOKEN_EXPIRED);
         }
         try {
-            return exchange(spec, writing, snapshot.accessToken());
+            return operation.apply(snapshot.accessToken());
         } catch (Failure failure) {
             if (failure.tokenIssue == TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED) {
                 tokens.authorizationRejected(snapshot);
