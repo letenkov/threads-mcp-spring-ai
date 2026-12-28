@@ -459,6 +459,22 @@ The job never deletes or replaces an asset. For a local simulation, run
 `python3 -m unittest discover -s scripts -p 'test_release_assets.py'`.
 This uses fixtures and requires neither GitHub credentials nor a test release.
 
+### HTTP image publication
+
+In the upstream repository, `http-image` waits for successful `verify`,
+`stdio` and `publish` jobs on a published stable release. It checks the
+release tag against the event ref and compares the build JAR with the
+published JAR before pushing the multi-platform image. A failed asset
+upload blocks image publication. A failed image job leaves existing
+release assets intact.
+
+Manual publication on `main` still requires `publish_http_image` and a
+successful build. The release asset job is skipped for this path.
+See the [GHCR runbook](../../deploy/http/README.md#ghcr) for recovery.
+Run `actionlint .github/workflows/ci.yml` and
+`python3 -B -m unittest discover -s scripts -p 'test_http_image.py'` locally.
+The offline tests do not publish an image.
+
 ### M8ven release report
 
 After the four assets pass verification, a separate read-only job in the

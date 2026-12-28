@@ -1,4 +1,4 @@
-"""Plan manual GHCR publication using the verified JAR and stable release metadata."""
+"""Plan GHCR publication using the verified JAR and stable release metadata."""
 import hashlib
 import json
 import os
@@ -66,8 +66,16 @@ def series_target(version, digest, tags):
     return series if not current or current != digest else ""
 
 
+def release_tag(env):
+    tag = env.get("RELEASE_TAG", "")
+    if env.get("GITHUB_EVENT_NAME") == "release":
+        if not re.fullmatch(STABLE_TAG, tag) or env.get("GITHUB_REF") != f"refs/tags/{tag}":
+            raise ValueError("Expected the stable tag of the release event")
+    return tag
+
+
 def main():
-    tag = os.environ.get("RELEASE_TAG", "")
+    tag = release_tag(os.environ)
     version = ""
     if tag:
         version = project_version(tag)

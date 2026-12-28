@@ -91,10 +91,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 Для ChatGPT Web доступен [готовый образ из GHCR](docs/ru/http-deployment.md#ghcr)
 для Linux AMD64 и ARM64. Java входит в образ. Для STDIO Docker не нужен.
 
-Для защиты квоты в 0.10.0 используйте [JAR](docs/ru/streamable-http.md) или сборку из исходников. Команда ниже загружает ранее проверенный образ 0.9.0.
-
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.9.0
+docker pull ghcr.io/letenkov/threads-mcp:0.10.0
 ```
 
 ```mermaid

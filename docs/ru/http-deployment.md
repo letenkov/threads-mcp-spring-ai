@@ -8,21 +8,23 @@
 
 ## GHCR
 
-Проверенный образ ниже выпущен до появления защиты квоты в 0.10.0. Для неё используйте JAR 0.10.0 или соберите образ из исходников этой версии.
+В образ 0.10.0 для Linux AMD64 и ARM64 входят защита квоты и Java.
+На хосте нужны Bash, Docker и Compose с поддержкой `!reset`.
+Тег `0.10.0` закрепляет версию, а `0.10` следует за последним опубликованным
+патчем серии.
 
-В GitHub Container Registry (GHCR) доступен образ для Linux AMD64 и ARM64. На хосте нужны Bash, Docker и
-Compose с поддержкой `!reset`. Java входит в образ, Maven не требуется.
-Тег `0.9.0` закрепляет версию, а `0.9` следует за последним опубликованным
-патчем серии. Для воспроизводимой установки ниже указан digest версии 0.9.0.
+```bash
+docker pull ghcr.io/letenkov/threads-mcp:0.10.0
+```
 
 ### Проверка без токена Meta
 
-Распакуйте [проверенный снимок репозитория](https://github.com/letenkov/threads-mcp-spring-ai/archive/21a87913f04102f46a670fa8cf86c910ea0474e7.zip) и откройте его корень в Bash.
-Файл `deploy/http/compose.image.yaml` добавили после выпуска исходников
-`v0.9.0`. В ZIP плагина файлов Compose нет.
+Распакуйте [исходники v0.10.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.10.0.zip)
+и откройте корень проекта в Bash. В ZIP плагина Desktop файлов Compose нет.
+Для воспроизводимой установки команда ниже использует проверенный digest образа 0.10.0.
 
 ```bash
-export HTTP_IMAGE_DIGEST=sha256:7256ab7ace8b2ef57429db9539d2ac6ac311b26199d7707e0b53880ca14a066d
+export HTTP_IMAGE_DIGEST=sha256:f863b1cf590c2da7a82f78b3cbba9272640a4b22d9d268760ef20b35d0674f87
 bash deploy/http/check.sh "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST"
 ```
 
@@ -69,7 +71,7 @@ done
 `threads.api.expected-user-id` в приватный файл настроек. Пересоздайте оба
 контейнера командой `"${dc[@]}" up -d --force-recreate --no-build --wait`.
 После повторного подключения вызовите `threads_get_profile`. Для остановки выполните `"${dc[@]}" down`.
-[Результаты проверки образа](../development/v0.9.0-review.md#ghcr).
+[Результаты проверки образа](../development/v0.10.0-review.md#ghcr).
 
 ## Проверка сборки из исходников
 
