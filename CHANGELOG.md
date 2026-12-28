@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Documented installation from GHCR in English and Russian, including HTTPS checks and the results of the Ubuntu deployment.
 - Distinguish manual HTTP image publication from build and test runs in GitHub Actions titles.
 
 ## 0.9.0 — 2026-12-28

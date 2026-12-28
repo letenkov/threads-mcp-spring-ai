@@ -7,7 +7,7 @@ English · [Русский](README.ru.md)
 Experimental · [Desktop images](docs/en/images.md)
 
 Read Threads in multiple local Codex sessions with one account and automatic
-token renewal. Install Java 21 separately. The standalone JAR still defaults
+token renewal. Install Java 21 separately for the local plugin. The standalone JAR still defaults
 to manual tokens.
 
 The [Desktop plugin](docs/en/publishing.md) supports opt-in text posts and replies.
@@ -84,7 +84,12 @@ Image posts default to [offline simulation](docs/en/images.md#try-the-simulation
 
 STDIO is the default. [Streamable HTTP](docs/en/streamable-http.md) supports read-only access.
 
-The deployment branch includes a [local HTTPS check](docs/en/http-deployment.md) with Docker Compose and NGINX. It needs no Meta token. STDIO works without Docker.
+For ChatGPT Web, use the [prebuilt GHCR image](docs/en/http-deployment.md#ghcr)
+for Linux AMD64 or ARM64. Java is included. STDIO works without Docker.
+
+```bash
+docker pull ghcr.io/letenkov/threads-mcp:0.9.0
+```
 
 ```mermaid
 flowchart LR
