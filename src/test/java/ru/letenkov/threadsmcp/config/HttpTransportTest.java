@@ -25,6 +25,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import fixture.FixtureServer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.server.McpSyncServer;
 import org.junit.jupiter.api.Test;
@@ -355,6 +356,11 @@ class HttpTransportTest {
                 upstream.verifyAndReset();
             }
 
+            var rejected = app.getBean(SimpleMeterRegistry.class)
+                    .get("threads.loop.rejected")
+                    .functionCounter();
+            assertTrue(rejected.getId().getTags().isEmpty());
+            assertEquals(0.0, rejected.count());
             // No HTTP requests are expected, even for GET /me.
             for (int i = 0; i < 10; i++) {
                 if (i == 9) {
@@ -366,11 +372,13 @@ class HttpTransportTest {
                 assertTrue(error.path("retryAfterSeconds").isNull());
             }
             upstream.verifyAndReset();
+            assertEquals(10.0, rejected.count());
             upstream.advance(Duration.ofMillis(1));
             upstream.expectOwner();
             upstream.expectPost(200);
             assertEquals(
                     "123", readTool(owner, 14, tool, args, false).path("id").asString());
+            assertEquals(10.0, rejected.count());
             upstream.verifyAndReset();
         }
     }

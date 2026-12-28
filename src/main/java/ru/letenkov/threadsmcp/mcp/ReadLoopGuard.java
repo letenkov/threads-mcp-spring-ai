@@ -15,6 +15,9 @@ final class ReadLoopGuard {
     private final Clock clock;
     private final LinkedHashMap<ReadKeys.Key, State> entries = new LinkedHashMap<>();
 
+    private Instant nextSweep = Instant.MIN;
+    private long rejected;
+
     private static final class State {
         final ArrayDeque<Instant> failures = new ArrayDeque<>();
         Code code;
@@ -57,21 +60,61 @@ final class ReadLoopGuard {
         };
     }
 
+    synchronized long rejectedCalls() {
+        return rejected;
+    }
+
+    synchronized int trackedKeys() {
+        return entries.size();
+    }
+
+    // Called under the admission lock. Idle processes need no timer or housekeeping thread.
+    private void sweep(Instant now) {
+        Instant cutoff = now.minus(settings.window());
+        entries.values().removeIf(state -> {
+            if (state.blockedUntil != null) {
+                return !now.isBefore(state.blockedUntil);
+            }
+            return state.active == 0 && !state.failures.getLast().isAfter(cutoff);
+        });
+        nextSweep = now.plusSeconds(1);
+    }
+
+    private boolean makeRoom() {
+        if (entries.size() < MAX_ENTRIES) {
+            return true;
+        }
+        var states = entries.values().iterator();
+        while (states.hasNext()) {
+            var candidate = states.next();
+            if (candidate.blockedUntil == null && candidate.active == 0) {
+                states.remove();
+                return true;
+            }
+        }
+        return false;
+    }
+
     private synchronized State admit(ReadKeys.Key key) {
+        Instant now = clock.instant();
+        if (!now.isBefore(nextSweep) || (entries.size() >= MAX_ENTRIES && !entries.containsKey(key))) {
+            sweep(now);
+        }
         var state = entries.get(key);
         if (state != null && state.blockedUntil != null) {
-            if (clock.instant().isBefore(state.blockedUntil)) {
+            if (now.isBefore(state.blockedUntil)) {
+                rejected++;
                 throw new Failure(Code.AGENT_LOOP_DETECTED);
             }
             entries.remove(key);
             state = null;
         }
         if (state == null) {
-            if (entries.size() >= MAX_ENTRIES) {
-                entries.pollFirstEntry();
-            }
             state = new State();
-            entries.put(key, state);
+            // If all slots are protected, this read still uses the shared quota but leaves no history.
+            if (makeRoom()) {
+                entries.put(key, state);
+            }
         }
         state.active++;
         return state;

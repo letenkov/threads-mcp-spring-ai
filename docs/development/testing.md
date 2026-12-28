@@ -51,7 +51,7 @@ exercise the packaged STDIO server in all three modes.
 |---|---|
 | [ManagedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/client/ManagedTokenProviderTest.java) | Bootstrap, owner checks, error 190, fresh store, restart and manual rollback |
 | [ReadKeysTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadKeysTest.java) | Read tool allowlist, effective defaults, recursive key ordering, array order and session boundaries |
-| [ReadLoopGuardTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadLoopGuardTest.java) | Sliding window, exact expiry, settings, reset on success, error changes and excluded failures |
+| [ReadLoopGuardTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadLoopGuardTest.java) | Sliding window, exact expiry, settings, resets, eviction at capacity, restart, concurrent rejections and late responses |
 | [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime, stable profile keys across JWT changes, new keys after reconnection, token renewal, ten blocked reads without owner checks and shared cooldown priority |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [InsightsMapperTest](../../src/test/java/ru/letenkov/threadsmcp/client/InsightsMapperTest.java) | Missing and zero counts in series, audience groups and repeated links, invalid numeric types and overflow |

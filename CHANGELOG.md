@@ -5,6 +5,7 @@
 ### Added
 
 - Stop repeated failed reads in one MCP session before contacting Meta. By default, two identical eligible failures in 30 seconds block the same call for 60 seconds. Further calls return `AGENT_LOOP_DETECTED` with `retryable=false`. A shared quota pause takes precedence.
+- Protect active blocks when the 1,024-key history fills up. Reclaim expired entries on reads and expose the local rejection count as `threads.loop.rejected` when a Micrometer registry is available.
 - Configure the threshold, observation window and block duration with `THREADS_LOOP_THRESHOLD`, `THREADS_LOOP_WINDOW` and `THREADS_LOOP_BLOCK`.
 
 ### Tests

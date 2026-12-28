@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
@@ -22,6 +23,11 @@ public class QuotaFixture {
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer upstream =
             MockRestServiceServer.bindTo(builder).build();
+
+    @Bean
+    SimpleMeterRegistry fixtureMeters() {
+        return new SimpleMeterRegistry();
+    }
 
     @Bean
     Clock fixtureClock() {

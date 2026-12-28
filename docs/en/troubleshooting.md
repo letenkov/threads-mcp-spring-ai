@@ -114,8 +114,16 @@ Please check the post ID and whether the account can see it.”
 For the JAR environment or the local launcher’s private `.env`, the defaults are
 `THREADS_LOOP_THRESHOLD=2` (2–100), `THREADS_LOOP_WINDOW=30s` and
 `THREADS_LOOP_BLOCK=60s` (1ms–24h each). Restart to apply changes.
-The process holds up to 1,024 keys. Eviction or restart can clear a block early.
 These settings are absent from v0.10.0.
+
+Each process tracks up to 1,024 keys. Incoming reads clear expired entries.
+At capacity the server evicts the oldest idle failure streak. If every slot
+is blocked or in use, new keys temporarily have no loop history. The shared
+quota still applies. Restarting clears all history, blocks and counts.
+
+With a Micrometer registry, `threads.loop.rejected` counts MCP reads rejected
+with `AGENT_LOOP_DETECTED`. A single read can require several HTTP requests,
+so this count cannot tell you exactly how many requests were avoided.
 
 ## Managed tokens in v0.10.0
 
