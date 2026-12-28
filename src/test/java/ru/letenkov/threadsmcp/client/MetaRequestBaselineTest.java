@@ -135,6 +135,27 @@ class MetaRequestBaselineTest {
         assertEquals(60, requests.size());
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {502, 503, 504})
+    void retryOnlyTheDataRequestOnce(int status) {
+        response = new Response(status, "{}");
+        var api = client("42");
+        assertThrows(Failure.class, () -> api.thread("123"));
+        assertEquals(List.of(PROFILE, POST, POST), List.copyOf(requests));
+    }
+
+    @Test
+    void noRetryWhenFirstAttemptSpendsLastPermit() {
+        var api = client("42");
+        for (int i = 0; i < 58; i++) {
+            api.quotas().threads().acquire();
+        }
+        response = new Response(502, "{}");
+        var error = assertThrows(Failure.class, () -> api.thread("123"));
+        assertEquals(Code.RATE_LIMITED, error.problem.code());
+        assertEquals(List.of(PROFILE, POST), List.copyOf(requests));
+    }
+
     @Test
     void invalidIdStopsBeforeOwnerCheck() {
         var api = client("42");
@@ -158,7 +179,11 @@ class MetaRequestBaselineTest {
         "401,190,NOT_AUTHORIZED,",
         "403,10,PERMISSION_DENIED,",
         "429,0,RATE_LIMITED,60",
-        "400,613,RATE_LIMITED,60"
+        "400,613,RATE_LIMITED,60",
+        "503,613,RATE_LIMITED,60",
+        "502,190,NOT_AUTHORIZED,",
+        "504,100,INVALID_ARGUMENT,",
+        "503,2,UPSTREAM_ERROR,"
     })
     void upstreamFailureIsNotReplayed(int status, int graphCode, Code expected, Integer delay) {
         response = new Response(status, "{\"error\":{\"code\":" + graphCode + "}}");

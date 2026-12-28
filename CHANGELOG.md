@@ -4,6 +4,7 @@
 
 ### Added
 
+- Allow one extra attempt for the main GET of each read tool on HTTP 502, 503 or 504 without a Graph error or `Retry-After`. The retry uses the remaining read budget and consumes a separate quota slot. Owner checks, token operations and publishing stay outside this policy.
 - Shared Threads API cooldowns across MCP sessions in one process. A local sliding window allows up to 60 outbound Threads requests per minute, including owner checks. Token operations and Facebook Page requests have separate cooldowns.
 - Recorded the [outbound request baseline](docs/development/meta-request-baseline.md) and tested request counts for all eight read tools with a local HTTP server.
 - Added an author profile to both homepages and a shared footer with project links and contact details across the documentation site.

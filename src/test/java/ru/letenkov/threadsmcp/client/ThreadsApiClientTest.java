@@ -568,4 +568,48 @@ class ThreadsApiClientTest {
                         .code());
         mock.verify();
     }
+
+    @Test
+    void profileRecoversOnceAndChargesBothAttempts() {
+        mock.expect(anything()).andRespond(withRawStatus(502).body("bad gateway"));
+        fixture("me?fields=id,username,name,threads_biography,threads_profile_picture_url", "profile");
+        assertEquals("42", api.profile().id());
+        mock.verify();
+        for (int i = 0; i < 58; i++) {
+            api.quotas().threads().acquire();
+        }
+        assertThrows(Failure.class, api.quotas().threads()::check);
+    }
+
+    @Test
+    void neverRetryWhenUpstreamRequestsADelay() {
+        mock.expect(anything()).andRespond(withRawStatus(503).header("Retry-After", "90"));
+        assertEquals(
+                Code.UPSTREAM_ERROR,
+                assertThrows(Failure.class, api::profile).problem.code());
+        mock.verify();
+    }
+
+    @Test
+    void failedOwnerCheckIsNotRetried() {
+        var pinned = client(TOKEN, "42");
+        mock.expect(anything()).andRespond(withRawStatus(503));
+        assertEquals(
+                Code.UPSTREAM_ERROR,
+                assertThrows(Failure.class, () -> pinned.thread("123")).problem.code());
+        mock.verify();
+    }
+
+    @Test
+    void secondAttemptRateLimitBlocksTheNextCall() {
+        mock.expect(anything()).andRespond(withRawStatus(504));
+        mock.expect(anything()).andRespond(withRawStatus(429));
+        assertEquals(
+                Code.RATE_LIMITED,
+                assertThrows(Failure.class, api::profile).problem.code());
+        assertEquals(
+                Code.RATE_LIMITED,
+                assertThrows(Failure.class, api::profile).problem.code());
+        mock.verify();
+    }
 }

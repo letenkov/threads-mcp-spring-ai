@@ -79,6 +79,12 @@ repeating a read returns `RATE_LIMITED` before the owner check. This saves API
 requests, but repeated tool calls can still cost model tokens. Restarting the
 process clears the local limits. Other processes track their own limits.
 
+In source builds after v0.9.0, the server may repeat the main read request
+once on HTTP 502, 503 or 504 without a Graph error or a `Retry-After` header.
+The retry counts toward the quota and uses only the remaining read time.
+HTTP 429 returns a cooldown immediately. If the read fails, show the error
+to the user and stop.
+
 > [!WARNING]
 > Never retry a write automatically. For a lost connection or uncertain publication use the [recovery steps](publishing.md). Even if a read is marked retryable, check the cause and any delay first.
 
