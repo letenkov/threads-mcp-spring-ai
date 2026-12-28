@@ -66,6 +66,12 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `CONTAINER_FAILED` | The container failed or expired. No publication request was sent. |
 | `PUBLISH_OUTCOME_UNKNOWN` | Stop. Inspect your posts or the conversation manually. A replay could create a duplicate. |
 
+In source builds after v0.9.0, the client receives a delay in seconds
+even when Meta sends a date in `Retry-After`. A missing, expired or unusable
+delay defaults to 60 seconds. For example, on `retryAfterSeconds: 90`,
+stop the current attempt and wait at least 90 seconds before reading again.
+The client is responsible for observing this delay.
+
 > [!WARNING]
 > Never retry a write automatically. For a lost connection or uncertain publication use the [recovery steps](publishing.md). Even if a read is marked retryable, check the cause and any delay first.
 

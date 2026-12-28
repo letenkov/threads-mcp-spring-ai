@@ -137,7 +137,7 @@
 | Недействительный или истёкший токен | `NOT_AUTHORIZED` |
 | Отказ в доступе, включая HTTP 400 с кодом Meta 10 | `PERMISSION_DENIED` |
 | Ресурс недоступен, HTTP 404 | `NOT_FOUND` |
-| Исчерпана квота | `RATE_LIMITED` с `retryAfterSeconds` при наличии допустимого заголовка |
+| Исчерпана квота | `RATE_LIMITED` с `retryAfterSeconds` по [правилам адаптера](threads-api.md#response-rules) |
 | Истекло время сетевого запроса | `UPSTREAM_TIMEOUT` |
 | Нет массива данных, отсутствует корректный ID, записей больше лимита или нельзя продолжить заявленную страницу | `UPSTREAM_ERROR` |
 

@@ -52,7 +52,7 @@ check the profile. The Desktop service also rechecks the account and any reply t
 
 - Page size is 1–50, default 25. A next link indicates another page. Return only the validated cursor. Never return the raw paging URL.
 - Reject an oversized page, malformed required fields or a duplicate requested metric. Discard unrequested metrics. Preserve nulls and zeroes separately.
-- [ApiErrorMapper](../../src/main/java/ru/letenkov/threadsmcp/client/ApiErrorMapper.java) maps Graph and HTTP failures. A numeric Retry-After can accompany a quota error. See the [error catalog](../en/troubleshooting.md).
+- [ApiErrorMapper](../../src/main/java/ru/letenkov/threadsmcp/client/ApiErrorMapper.java) maps Graph and HTTP failures. For `RATE_LIMITED`, [RetryAfter](../../src/main/java/ru/letenkov/threadsmcp/client/RetryAfter.java) parses decimal seconds or an [HTTP date](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.7) using the client clock. Round positive fractions up. Missing, invalid, nonpositive or expired values and delays beyond 2,147,483,647 seconds use a fixed 60-second fallback. Other error codes carry no delay. See the [error catalog](../en/troubleshooting.md).
 - A failed POST can have an unknown outcome, including a transport timeout or an unusable success response. The publishing service disables retries for mapped failures and preserves a known container ID. Never infer success from the container ID.
 - Use [synthetic fixtures](../../src/test/resources/fixtures) in tests. Never copy a live response, real access token or paging link into fixtures.
 

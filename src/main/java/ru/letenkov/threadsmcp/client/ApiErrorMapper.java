@@ -1,5 +1,7 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.time.Clock;
+
 import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
@@ -132,7 +134,7 @@ public final class ApiErrorMapper {
         }
     }
 
-    static Failure map(int status, JsonNode body, String retryAfter) {
+    static Failure map(int status, JsonNode body, String retryAfter, Clock clock) {
         int graph = body == null ? -1 : body.path("error").path("code").asInt(-1);
         Code code =
                 switch (graph) {
@@ -152,9 +154,7 @@ public final class ApiErrorMapper {
                         default -> Code.UPSTREAM_ERROR;
                     };
                 };
-        Integer delay = code == Code.RATE_LIMITED && retryAfter != null && retryAfter.matches("[0-9]{1,8}")
-                ? Integer.valueOf(retryAfter)
-                : null;
+        Integer delay = code == Code.RATE_LIMITED ? RetryAfter.seconds(retryAfter, clock) : null;
         TokenIssue issue =
                 switch (code) {
                     case NOT_AUTHORIZED -> TokenIssue.TOKEN_REAUTHORIZATION_REQUIRED;
