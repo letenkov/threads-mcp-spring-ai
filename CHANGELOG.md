@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-28
+
 ### Added
 
 - Added a project blog with a Russian article on MCP and REST APIs and an English summary.
 - Expanded the [English](docs/en/faq.md) and [Russian](docs/ru/faq.md) FAQs with setup, search, publishing and analytics guidance.
-- [Deployment plan](docs/development/v0.9.0-plan.md) and [Streamable HTTP review](docs/development/v0.9.0-review.md) covering local checks and remaining deployment work.
+- [Deployment plan](docs/development/v0.9.0-plan.md) and [Streamable HTTP review](docs/development/v0.9.0-review.md) covering local checks and the Ubuntu deployment with ChatGPT Web and Auth0.
 - [Deployment architecture](docs/development/adr/008-http-deployment.md) for a single owner, including proxy networking, OAuth and rollback criteria.
 - [Docker and Compose setup](deploy/http/README.md) for local Streamable HTTP checks without published ports or Meta credentials.
 - [Optional HTTPS proxy](deploy/http/README.md) and an isolated test for MCP sessions, SSE streaming and certificate rotation.

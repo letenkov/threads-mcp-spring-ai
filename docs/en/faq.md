@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.8.2
+[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.9.0
 
 ## About the project
 
@@ -116,11 +116,11 @@ The project uses Java 21 and Spring Boot to run and configure the server. Spring
 
 ### How is code quality checked?
 
-In v0.8.2 Maven checks formatting, Java style and package dependencies. Protocol tests check which tools clients see in each mode. The [verification report](../development/v0.8.2-review.md) lists results and limitations.
+In v0.9.0 Maven checks formatting, Java style and package dependencies. Protocol tests check which tools clients see in each mode. The [verification report](../development/v0.9.0-review.md) lists results and limitations.
 
 ### Can I use a hosted version without my own Meta app?
 
-There is no public hosted service. The [v0.9.0 roadmap](../ROADMAP.md) covers testing self-hosted deployment with Docker, HTTPS and OAuth. Access to Threads data still requires Meta authorization.
+There is no public hosted service. Follow the [deployment guide](http-deployment.md) to run your own server with Docker, HTTPS and OAuth. Access to Threads data still requires Meta authorization.
 
 ### Will other social networks be supported?
 
