@@ -26,9 +26,29 @@ test('local documentation prototype',async t=>{
       getComputedStyle(icon).stroke===getComputedStyle(icon).color)))
     assert.equal(await page.locator('.guides,footer').getByText('↗').count(),0)
   }
+  const checkFooter=async lang=>{
+    await page.locator("html[lang="+lang+"]").waitFor()
+    const footer=page.locator('.site-footer')
+    const name=lang==='ru'?'Евгений Летенков':'Eugene Letenkov'
+    assert.equal(await footer.locator('.legal span').textContent(),'© 2026 '+name)
+    assert.equal(await footer.locator('a').count(),15)
+    for(const slug of ['installation','examples','tools','blog','roadmap','changelog','privacy','security']){
+      assert.equal(await footer.locator('a[href="'+new URL(base+lang+'/'+slug+'.html').pathname+'"]').count(),1)
+    }
+  }
+  const checkAuthor=async lang=>{
+    await checkFooter(lang)
+    const photo=page.locator('#author img')
+    await photo.scrollIntoViewIfNeeded()
+    await photo.evaluate(img=>img.decode())
+    for(const url of ['https://letenkov.ru/','https://github.com/letenkov','https://t.me/letenkov','https://www.threads.com/@letenkov']){
+      assert.equal(await page.locator('#author a[href="'+url+'"],.site-footer a[href="'+url+'"]').count(),2)
+    }
+    await page.evaluate(()=>window.scrollTo(0,0))
+  }
   await shot('home')
   await checkArrows()
-  assert.equal(await page.locator('footer > span').textContent(),'© Евгений Летенков')
+  await checkAuthor('ru')
   await page.getByText('Аналитика',{exact:true}).click()
   await page.locator('.prompt button').click()
   assert.equal(await page.evaluate(()=>window.copied),await page.locator('.prompt p').textContent())
@@ -39,10 +59,12 @@ test('local documentation prototype',async t=>{
   await page.keyboard.press('Enter')
   await page.waitForURL('**/ru/plugin-installation.html')
   await page.locator('.vp-doc h1').first().waitFor()
+  await checkFooter('ru')
   await shot('guide')
   await page.locator('.VPNavBarTranslations').hover()
   await page.getByText('English',{exact:true}).first().click()
   await page.waitForURL('**/en/plugin-installation.html')
+  await checkFooter('en')
   await page.goto(base+'security.html?check=1#scope')
   await page.waitForURL(base+'ru/security.html?check=1#scope')
   await page.locator('.VPNavBarTranslations').hover()
@@ -53,7 +75,7 @@ test('local documentation prototype',async t=>{
   await page.waitForSelector('html.dark')
   await shot('dark')
   await checkArrows()
-  assert.equal(await page.locator('footer > span').textContent(),'© Eugene Letenkov')
+  await checkAuthor('en')
   await page.keyboard.press('Control+k')
   await page.locator('#localsearch-input').fill('installation')
   await page.locator('.VPLocalSearchBox a').first().waitFor()
