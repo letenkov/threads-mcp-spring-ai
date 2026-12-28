@@ -157,21 +157,47 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-The next priority is to test deployment and monitoring on Minikube.
+The next priority is read-only access to Threads trending topics.
 Review test results at each milestone before moving on.
 
-Ближайшая задача — проверить развёртывание и мониторинг в Minikube.
+Ближайшая задача — добавить чтение популярных тем Threads.
 После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| v0.12.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
+| v0.12.0 | Read trending topics by country | Получать популярные темы по стране |
+| TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 | v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
-### v0.12.0 · Kubernetes and monitoring · Kubernetes и мониторинг
+### v0.12.0 · Trending Topics · Популярные темы
+
+[Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
+`threads_get_trending_topics` for one country at a time. The
+[API review](research/trending-topics.md) identified two prerequisites.
+Confirm which MCP clients can meet Meta’s data handling restrictions and
+design separate app token handling. The first release would list topics only.
+
+В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
+предложили инструмент `threads_get_trending_topics` для одной страны за запрос.
+По итогам [проверки API](research/trending-topics.md) нужно уточнить,
+какие MCP-клиенты могут соблюдать ограничения Meta на передачу и изменение
+данных, и согласовать работу с токеном приложения. В план входит только список тем.
+
+**Acceptance.** For supported modes, test all five countries, missing descriptions
+for Japan, empty lists, invalid inputs, denied access, rate limits and secret
+redaction on fixtures. Verify the tool catalogs, update both language guides
+and invite the reporter to test in #64.
+
+**Критерии готовности.** Для допустимых режимов проверить на фикстурах пять
+стран, отсутствие описания для Японии, пустой список, неверные аргументы,
+отказ в доступе, ограничения запросов и защиту секретов. Сверить каталоги
+инструментов, обновить инструкции на двух языках и пригласить автора
+issue #64 к тестированию.
+
+### Kubernetes and monitoring · Kubernetes и мониторинг
 
 Deploy the HTTP image from GHCR to Minikube with a Helm chart. Start with one
 replica because processes do not share quota state. Configure startup, readiness
