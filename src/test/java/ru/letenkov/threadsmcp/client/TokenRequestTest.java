@@ -300,6 +300,11 @@ class TokenRequestTest {
         assertEquals(code, error.problem.code());
         assertEquals(reason, error.tokenIssue);
         assertEquals(code == Code.RATE_LIMITED ? 42 : null, error.problem.retryAfterSeconds());
+        if (code == Code.RATE_LIMITED) {
+            var blocked = assertThrows(Failure.class, () -> api.exchangeShortLivedToken(initial, SECRET));
+            assertEquals(42, blocked.problem.retryAfterSeconds());
+            api.quotas().threads().check();
+        }
         assertNull(error.getCause());
         var json = JsonMapper.shared().writeValueAsString(error.problem);
         assertFalse(json.contains(reason.name()));

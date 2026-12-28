@@ -115,6 +115,10 @@ public final class ApiErrorMapper {
                             diagnostic == null ? null : diagnostic.apiErrorCode()));
         }
 
+        static Failure rateLimited(int seconds) {
+            return new Failure(Code.RATE_LIMITED, seconds, TokenIssue.RATE_LIMIT_EXCEEDED);
+        }
+
         static Failure token(TokenIssue issue) {
             return new Failure(Code.NOT_AUTHORIZED, null, issue);
         }
@@ -134,13 +138,20 @@ public final class ApiErrorMapper {
         }
     }
 
+    static boolean isQuotaCode(int graph) {
+        return switch (graph) {
+            case 4, 17, 32, 613, 80001 -> true;
+            default -> false;
+        };
+    }
+
     static Failure map(int status, JsonNode body, String retryAfter, Clock clock) {
         int graph = body == null ? -1 : body.path("error").path("code").asInt(-1);
-        Code code =
-                switch (graph) {
+        Code code = status == 429 || isQuotaCode(graph)
+                ? Code.RATE_LIMITED
+                : switch (graph) {
                     case 102, 190 -> Code.NOT_AUTHORIZED;
                     case 10, 200, 294 -> Code.PERMISSION_DENIED;
-                    case 4, 17, 32, 613, 80001 -> Code.RATE_LIMITED;
                     case 100 -> body.path("error").path("error_subcode").asInt(-1) == 33
                             ? Code.NOT_FOUND
                             : Code.INVALID_ARGUMENT;
@@ -149,7 +160,6 @@ public final class ApiErrorMapper {
                         case 401 -> Code.NOT_AUTHORIZED;
                         case 403 -> Code.PERMISSION_DENIED;
                         case 404 -> Code.NOT_FOUND;
-                        case 429 -> Code.RATE_LIMITED;
                         case 408, 504 -> Code.UPSTREAM_TIMEOUT;
                         default -> Code.UPSTREAM_ERROR;
                     };

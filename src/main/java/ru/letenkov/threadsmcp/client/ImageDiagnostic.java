@@ -26,6 +26,7 @@ public record ImageDiagnostic(Reason reason, Integer httpStatus, Integer apiErro
         INVALID_RESPONSE,
         IDENTITY_MISMATCH,
         ACCESS_CHANGED,
+        RATE_LIMITED,
         PHOTO_OWNER_MISMATCH,
         SOURCE_METADATA_INVALID,
         SOURCE_SIZE_UNAVAILABLE,
@@ -72,6 +73,9 @@ public record ImageDiagnostic(Reason reason, Integer httpStatus, Integer apiErro
             return stop.diagnostic;
         }
         if (error instanceof ApiErrorMapper.Failure failure) {
+            if (failure.problem.code() == ApiErrorMapper.Code.RATE_LIMITED) {
+                return new ImageDiagnostic(Reason.RATE_LIMITED, null, null);
+            }
             return new ImageDiagnostic(
                     failure.problem.code() == ApiErrorMapper.Code.PUBLISH_STATE_UNAVAILABLE
                             ? Reason.JOURNAL_UNAVAILABLE

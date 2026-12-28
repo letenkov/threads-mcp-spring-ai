@@ -542,14 +542,22 @@ class ThreadsApiClientTest {
     }
 
     @Test
-    void graphQuotaAndEchoedSecret() {
+    void graphQuotaBlocksSubsequentReads() {
         mock.expect(anything()).andRespond(withBadRequest().body("{\"error\":{\"code\":613}}"));
-        mock.expect(anything())
-                .andRespond(withSuccess("{\"id\":\"123\",\"text\":\"fixture-secret\"}", MediaType.APPLICATION_JSON));
-        mock.expect(anything()).andRespond(withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON));
         assertEquals(
                 Code.RATE_LIMITED,
                 assertThrows(Failure.class, api::profile).problem.code());
+        assertEquals(
+                Code.RATE_LIMITED,
+                assertThrows(Failure.class, () -> api.thread("123")).problem.code());
+        mock.verify();
+    }
+
+    @Test
+    void echoedSecretIsRejected() {
+        mock.expect(anything())
+                .andRespond(withSuccess("{\"id\":\"123\",\"text\":\"fixture-secret\"}", MediaType.APPLICATION_JSON));
+        mock.expect(anything()).andRespond(withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON));
         assertEquals(
                 Code.UPSTREAM_ERROR,
                 assertThrows(Failure.class, () -> api.thread("123")).problem.code());

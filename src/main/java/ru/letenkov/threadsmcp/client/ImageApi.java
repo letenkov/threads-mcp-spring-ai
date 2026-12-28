@@ -104,6 +104,11 @@ final class ImageApi {
             throw new ImageDiagnostic.Stop(INVALID_RESPONSE, 200, null);
         }
         if (result.status() != 200 || json.has("error")) {
+            if (result.status() != 429
+                    && ApiErrorMapper.isQuotaCode(
+                            json.path("error").path("code").asInt(-1))) {
+                result.onGraphLimit().run();
+            }
             throw ImageDiagnostic.graph(result.status(), json);
         }
         return json;

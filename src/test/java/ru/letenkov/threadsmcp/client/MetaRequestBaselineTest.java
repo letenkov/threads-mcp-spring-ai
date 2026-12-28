@@ -123,6 +123,19 @@ class MetaRequestBaselineTest {
     }
 
     @Test
+    void everyOwnerCheckAndDataRequestSpendsOnePermit() throws IOException {
+        var api = client("42");
+        response = fixture("post");
+        for (int i = 0; i < 30; i++) {
+            api.thread("123");
+        }
+        assertEquals(60, requests.size());
+        var error = assertThrows(Failure.class, () -> api.thread("123"));
+        assertEquals(Code.RATE_LIMITED, error.problem.code());
+        assertEquals(60, requests.size());
+    }
+
+    @Test
     void invalidIdStopsBeforeOwnerCheck() {
         var api = client("42");
         assertEquals(
