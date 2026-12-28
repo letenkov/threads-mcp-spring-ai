@@ -6,6 +6,10 @@
 
 - Optional manual [GHCR publication](deploy/http/README.md#ghcr) of the verified HTTP container for Linux AMD64 and ARM64, tagged by commit.
 
+### Changed
+
+- Distinguish manual HTTP image publication from build and test runs in GitHub Actions titles.
+
 ## 0.9.0 — 2026-12-28
 
 ### Added

@@ -1,4 +1,10 @@
 name: CI
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' &&
+      (inputs.publish_http_image && github.ref == 'refs/heads/main' &&
+       github.repository == 'letenkov/threads-mcp-spring-ai' &&
+       'Publish HTTP image to GHCR · main' ||
+       format('Build and test Threads MCP · {0}', github.ref_name)) || '' }}
 on:
   push:
     branches: [main]
