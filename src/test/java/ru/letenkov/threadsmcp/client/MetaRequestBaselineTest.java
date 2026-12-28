@@ -141,7 +141,11 @@ class MetaRequestBaselineTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"401,190,NOT_AUTHORIZED,", "403,10,PERMISSION_DENIED,", "429,0,RATE_LIMITED,60", "400,613,RATE_LIMITED,"
+    @CsvSource({
+        "401,190,NOT_AUTHORIZED,",
+        "403,10,PERMISSION_DENIED,",
+        "429,0,RATE_LIMITED,60",
+        "400,613,RATE_LIMITED,60"
     })
     void upstreamFailureIsNotReplayed(int status, int graphCode, Code expected, Integer delay) {
         response = new Response(status, "{\"error\":{\"code\":" + graphCode + "}}");

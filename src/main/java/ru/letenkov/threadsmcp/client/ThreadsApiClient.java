@@ -775,7 +775,7 @@ public final class ThreadsApiClient {
         return new Failure(UPSTREAM_ERROR);
     }
 
-    private static JsonNode readResponse(ClientHttpResponse response) throws java.io.IOException {
+    private JsonNode readResponse(ClientHttpResponse response) throws java.io.IOException {
         int status = response.getStatusCode().value();
         JsonNode body;
         try {
@@ -784,10 +784,10 @@ public final class ThreadsApiClient {
             if (status >= 200 && status < 300) {
                 throw new Failure(UPSTREAM_ERROR).response(status, null);
             }
-            throw map(status, null, response.getHeaders().getFirst("Retry-After"));
+            throw map(status, null, response.getHeaders().getFirst("Retry-After"), clock);
         }
         if (!response.getStatusCode().is2xxSuccessful() || body == null || !body.isObject() || body.has("error")) {
-            throw map(status, body, response.getHeaders().getFirst("Retry-After"));
+            throw map(status, body, response.getHeaders().getFirst("Retry-After"), clock);
         }
         return body;
     }
