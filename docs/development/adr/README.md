@@ -19,7 +19,7 @@
 | [009 · Квоты и повторы](009-meta-quota.md) | Реализовано | Ограничение отправок и пауза действуют в пределах процесса. | [MetaQuota](../../../src/main/java/ru/letenkov/threadsmcp/client/MetaQuota.java) · [Отчёт v0.10.0](../v0.10.0-review.md) |
 | [010 · Защита от циклов](010-agent-loop-protection.md) | Реализовано | У одного владельца история повторных ошибок сохраняется при смене HTTP-сессии в одном процессе. | [ReadLoopGuard](../../../src/main/java/ru/letenkov/threadsmcp/mcp/ReadLoopGuard.java) · [Отчёт v0.11.0](../v0.11.0-review.md) |
 | [011 · HTTP-образ в GHCR](011-ghcr-image.md) | Реализовано | Для воспроизводимого развёртывания фиксируем digest индекса двух платформ. | [http_image.py](../../../scripts/http_image.py) · [CI](../../../.github/workflows/ci.yml) · [Отчёт v0.11.0](../v0.11.0-review.md) |
-| [012 · Защита чтений Threads](012-api-resilience.md) | Проект R1 | Предложение без изменений поведения v0.11.0. | [Замеры R0](../api-resilience-baseline.md) · [План](../api-resilience-plan.md) |
+| [012 · Защита чтений Threads](012-api-resilience.md) | Принято поэтапно | R2 добавляет метрики чтений. Ограничения R3–R7 запланированы. | [Замеры R0](../api-resilience-baseline.md) · [План](../api-resilience-plan.md) |
 
 [План передачи роли Writer](003-token-writer-handoff-plan.md) относится к ADR 003.
 При изменении решения укажите, какие режимы затронуты, дайте ссылки на

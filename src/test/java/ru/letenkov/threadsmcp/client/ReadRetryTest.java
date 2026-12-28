@@ -26,7 +26,7 @@ class ReadRetryTest {
 
     @Test
     void expiredBudgetPreventsRetry() {
-        assertThrows(Failure.class, () -> ReadRetry.execute(System.nanoTime(), this::unavailable));
+        assertThrows(Failure.class, () -> ReadRetry.execute(System.nanoTime(), phase -> unavailable()));
         assertEquals(1, calls.get());
     }
 
@@ -34,7 +34,7 @@ class ReadRetryTest {
     void interruptedCallerDoesNotRetry() {
         Thread.currentThread().interrupt();
         try {
-            assertThrows(Failure.class, () -> ReadRetry.execute(Long.MAX_VALUE, this::unavailable));
+            assertThrows(Failure.class, () -> ReadRetry.execute(Long.MAX_VALUE, phase -> unavailable()));
             assertTrue(Thread.currentThread().isInterrupted());
             assertEquals(1, calls.get());
         } finally {
@@ -49,7 +49,7 @@ class ReadRetryTest {
         long deadline = System.nanoTime() + Duration.ofMillis(500).toNanos();
         var error = assertThrows(
                 Failure.class,
-                () -> ReadRetry.execute(deadline, () -> {
+                () -> ReadRetry.execute(deadline, phase -> {
                     if (calls.get() == 0) {
                         return unavailable();
                     }

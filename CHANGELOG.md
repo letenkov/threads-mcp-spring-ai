@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Count MCP reads, upstream dispatches by phase and local rejections with an optional Micrometer registry. Track read duration and active exchanges without exporting request data or opening a port.
+
 ### Tests
 
 - Add an opt-in [HTTP read baseline](docs/development/api-resilience-baseline.md) for all eight read tools, concurrent sessions and upstream failures.
