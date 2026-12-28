@@ -16,6 +16,7 @@
 
 ### Tests
 
+- Allow two idle intervals plus one second for WebMVC session cleanup before checking for HTTP 404 in the local HTTPS test.
 - Exercise loop protection over HTTP for all eight read tools. Check that blocked calls skip owner verification, changed arguments reach the fixture, and temporary failures retain the existing retry budget.
 - Check read-call keys for all eight read tools, including default arguments, rejection of other subjects, JWT changes and reconnection. A three-session regression test verifies zero outbound calls during the block.
 - Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
