@@ -4,6 +4,11 @@ on:
     branches: [main]
     tags: ['**']
   workflow_dispatch:
+    inputs:
+      publish_http_image:
+        description: Publish the verified HTTP image to GHCR (main only, commit tag)
+        type: boolean
+        default: false
   pull_request:
   release:
     types: [published]
@@ -51,6 +56,18 @@ jobs:
         run: |
           python3 -B -m unittest discover -s scripts -p 'test_*.py'
           node --test scripts/test_tunnel_settings.mjs
+      - name: Check pinned HTTP deployment without pulling an image
+        if: steps.scope.outputs.scope == 'full'
+        shell: bash
+        working-directory: deploy/http
+        run: |
+          export HTTP_SETTINGS_FILE="$PWD/http.example.properties"
+          printf -v HTTP_IMAGE_DIGEST 'sha256:%064d' 0
+          export HTTP_IMAGE_DIGEST
+          docker compose --env-file /dev/null -f compose.yaml -f compose.image.yaml config --format json |
+            jq -e --arg image "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST" '
+              .services.mcp | .image == $image and (has("build") | not) and
+              .read_only and .volumes[0].read_only and (.ports | length == 0)'
 
   stdio:
     needs: checks
@@ -127,8 +144,8 @@ jobs:
         run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
       - name: Compare both README tables with HTTP, STDIO and Desktop tools/list
         run: python3 -B scripts/check_release_docs.py --ref "$GITHUB_SHA" --catalog-dir target
-      - name: Transfer verified files within this release run
-        if: github.event_name == 'release'
+      - name: Transfer verified files within this run
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_http_image && github.ref == 'refs/heads/main')
         id: bundle
         uses: actions/upload-artifact@v7
         with:
@@ -137,6 +154,53 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  http-image:
+    needs: [verify, stdio]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish_http_image &&
+      github.repository == 'letenkov/threads-mcp-spring-ai' &&
+      github.ref == 'refs/heads/main' && needs.verify.outputs.bundle != ''
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.verify.outputs.bundle }}
+          merge-multiple: true
+          path: target
+      - name: Verify the JAR and test the HTTP container without credentials
+        run: |
+          (cd target && sha256sum -c threads-mcp-spring-ai.jar.sha256)
+          bash deploy/http/check.sh
+      - name: Sign in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish and inspect the multi-platform image
+        shell: bash
+        run: |
+          image="ghcr.io/letenkov/threads-mcp:sha-$GITHUB_SHA"
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --file deploy/http/Dockerfile --tag "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$RUNNER_TEMP/image.json" --push .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          pinned="${image%:*}@$digest"
+          docker buildx imagetools inspect "$pinned" --raw |
+            jq -e 'any(.manifests[].platform; .os == "linux" and .architecture == "amd64") and
+                   any(.manifests[].platform; .os == "linux" and .architecture == "arm64")'
+          bash deploy/http/check.sh "$pinned"
+          printf 'Image %s\n\nPinned reference %s\n' "$image" "$pinned" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: [verify, stdio]

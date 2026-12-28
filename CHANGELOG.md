@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Optional manual [GHCR publication](deploy/http/README.md#ghcr) of the verified HTTP container for Linux AMD64 and ARM64, tagged by commit.
+
 ## 0.9.0 — 2026-12-28
 
 ### Added

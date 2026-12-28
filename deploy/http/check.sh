@@ -1,17 +1,35 @@
 #!/usr/bin/env bash
-# Run only against an isolated local Docker engine with a trusted, prebuilt JAR.
+# Run only against an isolated local Docker engine with a trusted JAR or pinned GHCR image.
 set -euo pipefail
 cd "$(dirname "$0")"
-test -s Dockerfile.dockerignore
-test -s ../../target/threads-mcp-spring-ai.jar
+pinned=${1-}
+if (( $# == 0 )); then
+    test -s Dockerfile.dockerignore
+    test -s ../../target/threads-mcp-spring-ai.jar
+    start=(--build)
+elif (( $# == 1 )) && [[ "$pinned" =~ ^ghcr[.]io/letenkov/threads-mcp@sha256:[0-9a-f]{64}$ ]]; then
+    export HTTP_IMAGE_DIGEST="${pinned#*@}"
+    start=(--no-build --pull always)
+else
+    echo 'Expected a pinned ghcr.io/letenkov/threads-mcp@sha256:… reference' >&2
+    exit 2
+fi
 work=$(mktemp -d)
 project="threads-test-${work##*.}"
 project=$(printf '%s' "$project" | tr '[:upper:]' '[:lower:]')
 export HTTP_SETTINGS_FILE="$work/http.properties"
 compose=(docker compose --env-file /dev/null -p "$project" -f compose.yaml)
 
+if [[ -n "$pinned" ]]; then
+    compose+=(-f compose.image.yaml)
+fi
+
 cleanup() {
-    "${compose[@]}" down --rmi local
+    if [[ -n "$pinned" ]]; then
+        "${compose[@]}" down
+    else
+        "${compose[@]}" down --rmi local
+    fi
     rm -f "$HTTP_SETTINGS_FILE" "$work/invalid.log"
     rmdir "$work"
 }
@@ -20,7 +38,7 @@ trap cleanup EXIT
 # Only public fixture values. The enclosing temporary directory is private.
 cp http.example.properties "$HTTP_SETTINGS_FILE"
 chmod 444 "$HTTP_SETTINGS_FILE"
-"${compose[@]}" up -d --build --wait --wait-timeout 90
+"${compose[@]}" up -d "${start[@]}" --wait --wait-timeout 90
 
 check_server() {
     local id

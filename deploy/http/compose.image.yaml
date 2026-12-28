@@ -1,0 +1,4 @@
+services:
+  mcp:
+    build: !reset null
+    image: ghcr.io/letenkov/threads-mcp@${HTTP_IMAGE_DIGEST:?Set HTTP_IMAGE_DIGEST to sha256 followed by a colon and 64 hex digits}
