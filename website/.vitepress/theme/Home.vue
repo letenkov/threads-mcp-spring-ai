@@ -3,6 +3,9 @@ import {computed,ref} from 'vue'
 import {useData,withBase} from 'vitepress'
 import {repo,allExamples} from '../../scripts/content.mjs'
 import LinkArrow from './LinkArrow.vue'
+import SiteFooter from './SiteFooter.vue'
+import ContactLinks from './ContactLinks.vue'
+import portrait from './eugene-letenkov.jpeg'
 import Knot from './Knot.vue'
 
 const {frontmatter:meta}=useData()
@@ -72,6 +75,19 @@ const chapters=computed(()=>[
         <strong>{{title}}</strong><span>{{description}}</span><LinkArrow/>
       </a>
     </section>
-    <footer><span>© {{t('Евгений Летенков','Eugene Letenkov')}}</span><a :href="link('privacy')">{{t('Конфиденциальность','Privacy')}}</a><a :href="link('security')">{{t('Безопасность','Security')}}</a><a :href="repo">GitHub <LinkArrow/></a></footer>
+    <section id="author" class="author">
+      <img :src="portrait" width="168" height="168" alt="" loading="lazy">
+      <div>
+        <p class="author-label">{{t('Об авторе','About the author')}}</p>
+        <h2>{{t('Евгений Летенков','Eugene Letenkov')}}</h2>
+        <p class="author-role">AI &amp; Platform Engineering · {{t('27 лет в IT','27 years in IT')}}</p>
+      </div>
+      <p class="author-bio">{{t(
+        'Создаю инструменты с открытым кодом для ИИ-агентов, работаю с платформами данных и Kubernetes. В Threads рассказываю, как развиваю Threads MCP.',
+        'I build open-source tools for AI agents and work with data platforms and Kubernetes. I share how I develop Threads MCP on Threads.'
+      )}}</p>
+      <div class="author-links"><ContactLinks/></div>
+    </section>
   </main>
+  <SiteFooter class="landing"/>
 </template>
