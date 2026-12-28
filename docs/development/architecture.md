@@ -159,6 +159,13 @@ including the owner check and any retry. The [loop guard](adr/010-agent-loop-pro
 runs before owner verification. Owner failures do not count as main read failures.
 HTTP reconnects by the same owner retain the history until expiry or process restart.
 
+In the development build, [ReadDeadline](../../src/main/java/ru/letenkov/threadsmcp/client/ReadDeadline.java)
+starts before the quota check. The owner check and the main read run sequentially
+on separate virtual threads. The main read and its optional retry share a worker,
+a token snapshot and the time left after owner verification. The calling thread
+stops waiting at expiry. A transport that ignores interruption remains visible
+in `threads.read.active` until it exits.
+
 1. The SDK validates the argument object. The handler forwards typed arguments to
    [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
 2. The client checks argument combinations, constructs a fixed [API request](threads-api.md)

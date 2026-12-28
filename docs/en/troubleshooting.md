@@ -60,7 +60,7 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `NOT_FOUND` | Confirm the ID is current and visible to the account. Use the ID, not a permalink. |
 | `AGENT_LOOP_DETECTED` | Stop retrying. Check the original error and arguments before starting another read. |
 | `RATE_LIMITED` | Pause. Use `retryAfterSeconds` if present. Reassess the quota before another read. |
-| `UPSTREAM_TIMEOUT` | Check connectivity and configured per-request timeouts. Review the account first if a write was attempted. |
+| `UPSTREAM_TIMEOUT` | Check connectivity and [read timeouts](configuration.md). In the development build, owner verification and both GET attempts share one time budget. Review the account first if a write was attempted. |
 | `UPSTREAM_ERROR` | Check availability. Unexpected IDs or duplicate requested metrics can also cause this error. |
 | `WRITE_DISABLED` | The service blocked a write. In read-only mode the tools normally do not appear at all. |
 | `CONTAINER_NOT_READY` | Readiness was checked once. Publication was not submitted. |

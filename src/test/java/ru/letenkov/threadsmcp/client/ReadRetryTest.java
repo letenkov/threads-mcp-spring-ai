@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -26,15 +27,29 @@ class ReadRetryTest {
 
     @Test
     void expiredBudgetPreventsRetry() {
-        assertThrows(Failure.class, () -> ReadRetry.execute(System.nanoTime(), phase -> unavailable()));
+        var now = new AtomicLong();
+        var deadline = new ReadDeadline(Duration.ofSeconds(1), now::get);
+        var failure = assertThrows(
+                Failure.class,
+                () -> ReadRetry.execute(deadline, phase -> {
+                    now.set(Duration.ofSeconds(1).toNanos());
+                    return unavailable();
+                }));
+        assertEquals(UPSTREAM_TIMEOUT, failure.problem.code());
         assertEquals(1, calls.get());
     }
 
     @Test
     void interruptedCallerDoesNotRetry() {
-        Thread.currentThread().interrupt();
+        var deadline = new ReadDeadline(Duration.ofSeconds(10), System::nanoTime);
         try {
-            assertThrows(Failure.class, () -> ReadRetry.execute(Long.MAX_VALUE, phase -> unavailable()));
+            var failure = assertThrows(
+                    Failure.class,
+                    () -> ReadRetry.execute(deadline, phase -> {
+                        Thread.currentThread().interrupt();
+                        return unavailable();
+                    }));
+            assertEquals(UPSTREAM_TIMEOUT, failure.problem.code());
             assertTrue(Thread.currentThread().isInterrupted());
             assertEquals(1, calls.get());
         } finally {
@@ -46,10 +61,10 @@ class ReadRetryTest {
     @Timeout(5)
     void slowRetryIsCancelledAtOriginalDeadline() throws InterruptedException {
         var stopped = new CountDownLatch(1);
-        long deadline = System.nanoTime() + Duration.ofMillis(500).toNanos();
+        var deadline = new ReadDeadline(Duration.ofMillis(500), System::nanoTime);
         var error = assertThrows(
                 Failure.class,
-                () -> ReadRetry.execute(deadline, phase -> {
+                () -> deadline.await(() -> ReadRetry.execute(deadline, phase -> {
                     if (calls.get() == 0) {
                         return unavailable();
                     }
@@ -61,7 +76,7 @@ class ReadRetryTest {
                         Thread.currentThread().interrupt();
                     }
                     return "late";
-                }));
+                })));
         assertEquals(UPSTREAM_TIMEOUT, error.problem.code());
         assertTrue(stopped.await(2, TimeUnit.SECONDS));
         assertEquals(2, calls.get());

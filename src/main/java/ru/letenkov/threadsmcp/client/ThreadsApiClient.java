@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -78,6 +79,7 @@ public final class ThreadsApiClient {
     private final boolean desktopWrite;
     private final ReadGuard guard;
     private final ReadMetrics metrics;
+    private final LongSupplier nanoTime;
 
     @FunctionalInterface
     public interface ReadGuard {
@@ -102,7 +104,16 @@ public final class ThreadsApiClient {
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
-        this(config, http, clock, tokens, new MetaQuotas(clock), false, UNGUARDED, ReadMetrics.DISABLED);
+        this(config, http, clock, tokens, System::nanoTime);
+    }
+
+    ThreadsApiClient(
+            ThreadsProperties config,
+            RestClient http,
+            Clock clock,
+            ThreadsTokenProvider tokens,
+            LongSupplier nanoTime) {
+        this(config, http, clock, tokens, new MetaQuotas(clock), false, UNGUARDED, ReadMetrics.DISABLED, nanoTime);
     }
 
     private ThreadsApiClient(
@@ -113,7 +124,9 @@ public final class ThreadsApiClient {
             MetaQuotas quotas,
             boolean desktopWrite,
             ReadGuard guard,
-            ReadMetrics metrics) {
+            ReadMetrics metrics,
+            LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
         this.metrics = metrics;
         this.guard = guard;
         this.desktopWrite = desktopWrite;
@@ -130,7 +143,7 @@ public final class ThreadsApiClient {
     }
 
     public ThreadsApiClient forRead(ReadMetrics metrics, ReadGuard guard) {
-        return new ThreadsApiClient(config, http, clock, tokens, quotas, desktopWrite, guard, metrics);
+        return new ThreadsApiClient(config, http, clock, tokens, quotas, desktopWrite, guard, metrics, nanoTime);
     }
 
     /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
@@ -157,7 +170,8 @@ public final class ThreadsApiClient {
                 tokens.authorizationRejected(snapshot);
             }
         };
-        return new ThreadsApiClient(config, http, clock, pinned, quotas, true, UNGUARDED, ReadMetrics.DISABLED);
+        return new ThreadsApiClient(
+                config, http, clock, pinned, quotas, true, UNGUARDED, ReadMetrics.DISABLED, nanoTime);
     }
 
     /** Recheck the approved account, token generation and local permissions before each request. */
@@ -375,17 +389,23 @@ public final class ThreadsApiClient {
     }
 
     public Profile profile() {
-        return profile(!desktopWrite);
+        return desktopWrite ? ownerProfile(ReadDeadline.UNBOUNDED) : parseProfile(guardedRead(profileUri(), false));
     }
 
-    private Profile profile(boolean allowRetry) {
-        var uri = path("me")
+    private URI profileUri() {
+        return path("me")
                 .queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build()
                 .toUri();
-        var node = allowRetry
-                ? guardedRead(uri, false)
-                : withToken(token -> exchange(http.get().uri(uri), false, token, ReadMetrics.Phase.OWNER));
+    }
+
+    private Profile ownerProfile(ReadDeadline deadline) {
+        URI uri = profileUri();
+        return parseProfile(
+                withToken(token -> exchange(http.get().uri(uri), false, token, ReadMetrics.Phase.OWNER, deadline)));
+    }
+
+    private Profile parseProfile(JsonNode node) {
         String id = required(node, "id");
         if (!config.expectedUserId().isEmpty() && !config.expectedUserId().equals(id)) {
             throw new Failure(PERMISSION_DENIED);
@@ -694,13 +714,9 @@ public final class ThreadsApiClient {
                 .pathSegment(segments);
     }
 
-    private long readDeadline() {
-        return System.nanoTime() + config.readTimeout().toNanos();
-    }
-
-    private JsonNode read(URI uri, long deadline) {
+    private JsonNode read(URI uri, ReadDeadline deadline) {
         return withToken(token ->
-                ReadRetry.execute(deadline, phase -> exchange(http.get().uri(uri), false, token, phase)));
+                ReadRetry.execute(deadline, phase -> exchange(http.get().uri(uri), false, token, phase, deadline)));
     }
 
     private JsonNode checked(URI uri) {
@@ -708,15 +724,15 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode guardedRead(URI uri, boolean verifyOwner) {
-        long deadline = readDeadline();
+        var deadline = desktopWrite ? ReadDeadline.UNBOUNDED : new ReadDeadline(config.readTimeout(), nanoTime);
         quotas.threads().check();
         return guard.execute(
                 () -> {
                     if (verifyOwner && !config.expectedUserId().isEmpty()) {
-                        profile(false);
+                        deadline.await(() -> ownerProfile(deadline));
                     }
                 },
-                () -> desktopWrite ? get(uri) : read(uri, deadline));
+                () -> desktopWrite ? get(uri) : deadline.await(() -> read(uri, deadline)));
     }
 
     public String createTextContainer(String text, String replyTo) {
@@ -728,7 +744,7 @@ public final class ThreadsApiClient {
         }
         if (!config.expectedUserId().isEmpty()) {
             try {
-                profile(false);
+                ownerProfile(ReadDeadline.UNBOUNDED);
             } catch (Failure failure) {
                 throw failure.at(Stage.FETCH_PROFILE);
             }
@@ -795,11 +811,15 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing, String token) {
-        return exchange(spec, writing, token, ReadMetrics.Phase.UNTRACKED);
+        return exchange(spec, writing, token, ReadMetrics.Phase.UNTRACKED, ReadDeadline.UNBOUNDED);
     }
 
     private JsonNode exchange(
-            RestClient.RequestHeadersSpec<?> spec, boolean writing, String token, ReadMetrics.Phase phase) {
+            RestClient.RequestHeadersSpec<?> spec,
+            boolean writing,
+            String token,
+            ReadMetrics.Phase phase,
+            ReadDeadline deadline) {
         if (token == null || token.isEmpty()) {
             throw Failure.token(TokenIssue.TOKEN_MISSING);
         }
@@ -808,8 +828,10 @@ public final class ThreadsApiClient {
         }
         try {
             return quotas.threads()
-                    .dispatch(() -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
-                            .exchange((request, response) -> readThreadsResponse(response, writing, token))));
+                    .dispatch(
+                            deadline,
+                            () -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
+                                    .exchange((request, response) -> readThreadsResponse(response, writing, token))));
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {
