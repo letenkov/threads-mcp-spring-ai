@@ -10,6 +10,7 @@
 
 ### Tests
 
+- Exercise loop protection over HTTP for all eight read tools. Check that blocked calls skip owner verification, changed arguments reach the fixture, and temporary failures retain the existing retry budget.
 - Check read-call keys for all eight read tools, including default arguments, HTTP session isolation, JWT changes and reconnection.
 - Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
 

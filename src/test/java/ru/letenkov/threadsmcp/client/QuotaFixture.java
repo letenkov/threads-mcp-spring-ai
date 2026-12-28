@@ -55,6 +55,11 @@ public class QuotaFixture {
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
     }
 
+    public void expectMissing(String path) {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/" + path + "?")))
+                .andRespond(withRawStatus(404).body("private-upstream-marker"));
+    }
+
     public void expectOwnerBadRequest() {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
                 .andRespond(withRawStatus(400));

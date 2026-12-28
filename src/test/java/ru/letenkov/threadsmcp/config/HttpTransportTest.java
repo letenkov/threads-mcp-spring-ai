@@ -32,8 +32,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -335,6 +338,130 @@ class HttpTransportTest {
             upstream.expectPost(400);
             var mainFailure = readTool(owner, 4, tool, args, true);
             assertEquals(local, mainFailure);
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    @ExtendWith(OutputCaptureExtension.class)
+    void allReadToolsBlockEquivalentCallsWithoutLeakingInputs(CapturedOutput output) throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            var rejected = app.getBean(SimpleMeterRegistry.class)
+                    .get("threads.loop.rejected")
+                    .functionCounter();
+            record Read(String tool, String path, Map<String, ?> args, Map<String, ?> equivalent) {
+                Read(String tool, String path, Map<String, ?> args) {
+                    this(tool, path, args, args);
+                }
+            }
+            var post = Map.of("threadId", "123");
+            var page = Map.of("limit", 25);
+            var replies = Map.of("threadId", "123", "limit", 25);
+            var insights = Map.of("target", "ACCOUNT", "metrics", List.of("followers_count"));
+            var reads = List.of(
+                    new Read("threads_get_profile", "me", Map.of()),
+                    new Read("threads_get_threads", "me/threads", Map.of(), page),
+                    new Read("threads_get_thread", "123", post),
+                    new Read("threads_get_replies", "123/replies", post, replies),
+                    new Read("threads_get_conversation", "123/conversation", post, replies),
+                    new Read("threads_get_mentions", "me/mentions", Map.of(), page),
+                    new Read("threads_get_insights", "me/threads_insights", insights),
+                    new Read(
+                            "threads_search_posts",
+                            "keyword_search",
+                            Map.of("query", " private-search-marker "),
+                            Map.of(
+                                    "query",
+                                    "private-search-marker",
+                                    "searchMode",
+                                    "KEYWORD",
+                                    "searchType",
+                                    "RECENT",
+                                    "limit",
+                                    25)));
+            int id = 2;
+            for (var read : reads) {
+                for (var args : List.of(read.args(), read.equivalent())) {
+                    if (!read.tool().equals("threads_get_profile")) {
+                        upstream.expectOwner();
+                    }
+                    upstream.expectMissing(read.path());
+                    var error = readTool(owner, id++, read.tool(), args, true);
+                    assertEquals("NOT_FOUND", error.path("code").asString(), read.tool());
+                    assertRedacted(error.toString(), owner);
+                    upstream.verifyAndReset();
+                }
+                var denied = readTool(owner, id++, read.tool(), read.args(), true);
+                assertEquals("AGENT_LOOP_DETECTED", denied.path("code").asString(), read.tool());
+                assertFalse(denied.path("retryable").asBoolean(true));
+                assertRedacted(denied.toString(), owner);
+                upstream.verifyAndReset();
+            }
+            assertEquals(8.0, rejected.count());
+
+            // Change one argument of a blocked call. Each new key must reach the main read.
+            for (var read : List.of(
+                    new Read("threads_get_thread", "456", Map.of("threadId", "456")),
+                    new Read("threads_get_threads", "me/threads", Map.of("after", "private-cursor-marker")),
+                    new Read("threads_search_posts", "keyword_search", Map.of("query", "different")))) {
+                upstream.expectOwner();
+                upstream.expectMissing(read.path());
+                var error = readTool(owner, id++, read.tool(), read.args(), true);
+                assertEquals("NOT_FOUND", error.path("code").asString(), read.tool());
+                assertRedacted(error.toString(), owner);
+                upstream.verifyAndReset();
+            }
+            assertEquals(8.0, rejected.count());
+            assertRedacted(output.getAll(), owner);
+        }
+    }
+
+    private void assertRedacted(String text, String owner) {
+        for (String marker : List.of(
+                "private-search-marker",
+                "private-cursor-marker",
+                "private-upstream-marker",
+                "fixture-secret",
+                session,
+                owner,
+                "ReadKey[")) {
+            assertFalse(text.contains(marker), "Sensitive fixture value in output");
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void successesChangedErrorsAndExhaustedRetriesDoNotCauseFalseBlocks() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            int id = 2;
+            for (int status : new int[] {404, 200, 200, 404, 400, 502, 503, 504, 404, 404}) {
+                upstream.expectOwner();
+                upstream.expectPost(status);
+                if (status >= 500) {
+                    upstream.expectPost(status);
+                }
+                var result = readTool(owner, id++, tool, args, status != 200);
+                if (status == 200) {
+                    assertEquals("123", result.path("id").asString());
+                } else {
+                    assertEquals(
+                            QuotaFixture.failure(status).problem.code().name(),
+                            result.path("code").asString());
+                }
+                upstream.verifyAndReset();
+            }
+            assertEquals(
+                    "AGENT_LOOP_DETECTED",
+                    readTool(owner, id, tool, args, true).path("code").asString());
             upstream.verifyAndReset();
         }
     }
