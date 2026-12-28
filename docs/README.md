@@ -42,6 +42,8 @@
 
 ## Development · Разработка
 
+- [Engineering case studies · Инженерные разборы](cases/README.md)
+
 - [План v0.11.0 · Защита от циклических вызовов](development/agent-loop-protection-plan.md) · [Локальные проверки](development/v0.11.0-review.md)
 - [План v0.10.0 · Защита квоты Meta API](development/v0.10.0-plan.md) · [Проверки](development/v0.10.0-review.md)
 

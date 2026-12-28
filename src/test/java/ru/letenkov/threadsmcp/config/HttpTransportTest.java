@@ -148,6 +148,7 @@ class HttpTransportTest {
                 "params",
                 Map.of("name", name, "arguments", arguments));
         var result = rpc(json.writeValueAsString(request), owner).get("result");
+        assertNotNull(result, "Missing MCP tool result for " + name);
         assertEquals(error, result.path("isError").asBoolean());
         var body = result.get("structuredContent");
         assertNotNull(body);
@@ -300,7 +301,7 @@ class HttpTransportTest {
                 assertTrue(seen.isEmpty());
                 upstream.verifyAndReset();
             }
-            assertNotEquals(results.get(0), results.get(1));
+            assertEquals(results.get(0), results.get(1));
             assertEquals(results.get(0), results.get(2));
 
             assertEquals(2, send(null, renewed, null).statusCode() / 100);
@@ -309,7 +310,7 @@ class HttpTransportTest {
             readTool(renewed, 6, "threads_get_profile", Map.of(), false);
             var reconnected = seen.remove();
             assertTrue(session.equals(reconnected.sessionId()));
-            assertFalse(results.contains(reconnected.key()));
+            assertEquals(results.get(0), reconnected.key());
             assertTrue(seen.isEmpty());
             upstream.verifyAndReset();
         }
@@ -468,6 +469,44 @@ class HttpTransportTest {
 
     @Test
     @Timeout(35)
+    void repeatedPostLookupSurvivesFreshSessionsAndTokenRenewal() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            var keys = app.getBean(KeyPair.class);
+            String owner = token(keys, "owner", "threads.read", RESOURCE, 300);
+            String renewed = token(keys, "owner", "threads.read", RESOURCE, 600);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "0");
+            for (int i = 0; i < 2; i++) {
+                session = openSession(owner);
+                upstream.expectOwner();
+                upstream.expectUnavailablePost();
+                assertEquals(
+                        "NOT_FOUND",
+                        readTool(owner, 2, tool, args, true).path("code").asString());
+                upstream.verifyAndReset();
+                assertEquals(200, send(null, owner, null).statusCode());
+                upstream.advance(Duration.ofSeconds(5));
+            }
+            session = openSession(renewed);
+            // A fresh session must not spend any quota, including the owner check.
+            var denied = readTool(renewed, 2, tool, args, true);
+            assertEquals("AGENT_LOOP_DETECTED", denied.path("code").asString());
+            assertFalse(denied.path("retryable").asBoolean(true));
+            upstream.verifyAndReset();
+
+            upstream.advance(Duration.ofSeconds(55));
+            upstream.expectOwner();
+            upstream.expectUnavailablePost();
+            assertEquals(
+                    "NOT_FOUND",
+                    readTool(renewed, 3, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
     void repeatedReadsStopBeforeOwnerVerificationAndResumeAtExpiry() throws Exception {
         try (var app = start("5m", null, QuotaFixture.class)) {
             var upstream = app.getBean(QuotaFixture.class);
@@ -512,7 +551,7 @@ class HttpTransportTest {
 
     @Test
     @Timeout(35)
-    void sessionBlockCountsFinalReadOnceAndYieldsToSharedCooldown() throws Exception {
+    void ownerBlockCountsFinalReadOnceAndYieldsToSharedCooldown() throws Exception {
         try (var app = start("5m", null, QuotaFixture.class)) {
             var upstream = app.getBean(QuotaFixture.class);
             String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
@@ -535,11 +574,16 @@ class HttpTransportTest {
             upstream.verifyAndReset();
 
             session = second;
-            upstream.expectOwner();
-            upstream.expectPost(429);
+            assertEquals(
+                    "AGENT_LOOP_DETECTED",
+                    readTool(owner, 2, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+            upstream.expectProfileRateLimit();
             assertEquals(
                     "RATE_LIMITED",
-                    readTool(owner, 5, tool, args, true).path("code").asString());
+                    readTool(owner, 3, "threads_get_profile", Map.of(), true)
+                            .path("code")
+                            .asString());
             upstream.verifyAndReset();
             upstream.advance(Duration.ofSeconds(15));
             session = first;

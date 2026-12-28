@@ -50,9 +50,9 @@ exercise the packaged STDIO server in all three modes.
 | Layer | What it checks |
 |---|---|
 | [ManagedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/client/ManagedTokenProviderTest.java) | Bootstrap, owner checks, error 190, fresh store, restart and manual rollback |
-| [ReadKeysTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadKeysTest.java) | Read tool allowlist, effective defaults, recursive key ordering, array order and session boundaries |
+| [ReadKeysTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadKeysTest.java) | Read tool allowlist, effective defaults, recursive key ordering, array order and owner context boundaries |
 | [ReadLoopGuardTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadLoopGuardTest.java) | Sliding window, exact expiry, settings, resets, eviction at capacity, restart, concurrent rejections and late responses |
-| [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime, stable profile keys across JWT changes, new keys after reconnection, token renewal, loop protection on all eight tools, error and log redaction, retry counts, zero requests during a block and shared cooldown priority |
+| [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime, stable keys across JWT changes and reconnects, three fresh sessions for one owner, token renewal, loop protection on all eight tools, error and log redaction, retry counts, zero requests during a block and shared cooldown priority |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [InsightsMapperTest](../../src/test/java/ru/letenkov/threadsmcp/client/InsightsMapperTest.java) | Missing and zero counts in series, audience groups and repeated links, invalid numeric types and overflow |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |

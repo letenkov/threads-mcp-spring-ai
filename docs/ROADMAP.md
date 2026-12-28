@@ -167,13 +167,13 @@ Review test results at each milestone before moving on.
 ### v0.11.0 · Agent Loop Protection · Защита от циклических вызовов
 
 Protect all eight read tools. If a call with the same arguments returns the same
-eligible Meta error twice in a row within 30 seconds, block repeats in that
-session for 60 seconds. These defaults are configurable in the development build. The server protects
+eligible Meta error twice in a row within 30 seconds, block repeats for 60 seconds across
+HTTP sessions of the same owner in one process. These defaults are configurable in the development build. The server protects
 API quota. Only the client can stop model calls and token use.
 
 Защитить все восемь инструментов чтения. Если за 30 секунд один вызов с теми же
 аргументами дважды подряд вернёт одну и ту же учитываемую ошибку Meta, блокировать
-повторы в этой сессии на 60 секунд. В разрабатываемой версии порог и интервалы настраиваются. Сервер защищает
+повторы на 60 секунд во всех HTTP-сессиях одного владельца в пределах процесса. В разрабатываемой версии порог и интервалы настраиваются. Сервер защищает
 квоту API. Остановить вызовы модели и расход токенов может только клиент.
 
 **Acceptance.** Preserve the first two errors. During the block, ten further
@@ -248,6 +248,20 @@ and share short summaries on Threads and Telegram.
 из GHCR, подключение ChatGPT через Auth0. После тестов в Minikube добавить
 руководство по Kubernetes. В каждой статье привести команды проверки и ожидаемые
 результаты. Подготовить версии для Хабра и короткие обзоры для Threads и Telegram.
+
+### Why 779 tests missed an MCP retry loop · Почему 779 тестов не поймали зацикливание агента
+
+Plan a standalone article for the project site and Habr. Compare the original
+single-session test with the [staging evidence](cases/2026-12-28-chatgpt-session-loop.md).
+Include a verified follow-up before publishing conclusions about the fix.
+
+Рабочий заголовок — «779 тестов прошли. Почему ChatGPT всё равно трижды сходил за одним постом».
+
+1. Открыть статью тремя одинаковыми ответами `NOT_FOUND` за 10,245 с.
+2. Показать запуск Docker на Ubuntu в Proxmox, подключение ChatGPT через OAuth и безопасный откат.
+3. Сравнить [локальную проверку](development/v0.11.0-review.md) с [диагностикой на стенде](cases/2026-12-28-chatgpt-session-loop.md). Объяснить, как смена сессии меняла ключ и почему тесты закрепляли эту логику.
+4. Разобрать выбор между изоляцией сессий и общей историей владельца. Сопоставить вызовы MCP, проверки владельца и основные GET. Не выводить расход токенов из логов прокси.
+5. Добавить команды, тестовый промпт и [сравнение двух сборок](cases/2026-12-28-chatgpt-session-loop.md). Показать, что после паузы на стенде чтение снова разрешено. Точную границу в 60 секунд проверили на фикстуре.
 
 ## Deferred work · Отложенные задачи
 

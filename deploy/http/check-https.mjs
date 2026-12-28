@@ -31,6 +31,9 @@ const host = 'mcp.example.org'
 const resource = 'https://' + host + '/mcp'
 const metadata = '/.well-known/oauth-protected-resource/mcp'
 const version = '2025-11-25'
+const sessionIdleTimeoutMs = 4000
+// WebMVC sweeps once per idle timeout. Allow two intervals plus scheduling slack.
+const idleExpiryWaitMs = 2 * sessionIdleTimeoutMs + 1000
 // Docker assigns an ephemeral loopback port for this test.
 const env = {
   PATH: process.env.PATH,
@@ -146,7 +149,7 @@ function fixtures() {
       'threads.http.origin=https://allowed.example.org\n' +
       (mode === '--rollback'
         ? ''
-        : 'spring.ai.mcp.server.streamable-http.session-idle-timeout=4s\n') +
+        : `spring.ai.mcp.server.streamable-http.session-idle-timeout=${sessionIdleTimeoutMs}ms\n`) +
       'spring.ai.mcp.server.streamable-http.max-sessions=2\n' +
       'spring.ai.mcp.server.streamable-http.keep-alive-interval=1s\n',
   )
@@ -345,7 +348,7 @@ async function verify(ca) {
   console.log('PASS first SSE chunk on open stream in', Date.now() - start, 'ms')
   stream.destroy()
   await initialize()
-  await sleep(6500)
+  await sleep(idleExpiryWaitMs)
   await expect(404, 'POST', '/mcp', session, list)
   await initialize()
   await catalog()

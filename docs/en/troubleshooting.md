@@ -100,7 +100,7 @@ For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
 ## Repeated reads in the development build
 
-The eight read tools track identical calls within one HTTP session or STDIO process.
+The eight read tools track identical calls within one server process.
 By default, two consecutive `NOT_FOUND` or two consecutive `INVALID_ARGUMENT`
 responses from the main Meta read within 30 seconds block that call for 60 seconds.
 Local validation errors do not count. The first two errors are unchanged.
@@ -109,9 +109,10 @@ owner check. A shared `RATE_LIMITED` pause takes precedence. Repeating the call
 does not extend the block and can still consume model tokens.
 
 For example, omitting `limit` and passing `limit=25` identify the same page.
-A successful read breaks the error streak. Each HTTP session has its own
-history, even when two sessions use the same account. Separate server
-processes do not share this history.
+A successful read breaks the error streak. All HTTP clients of the configured owner share this
+history. A block in one client affects identical reads in another, even after
+reconnecting or renewing the JWT. Separate server processes, including
+separate STDIO launches, have independent histories.
 
 On the third identical call with the default settings, check `isError=true`
 and read the following `structuredContent`.
