@@ -141,19 +141,30 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-Later version numbers are provisional.
+The next priority is to protect the Meta API quota. Versions and scope are provisional.
+Review test results at each milestone before moving on.
 
-Номера последующих версий предварительные.
+Ближайшая задача — защитить квоту Meta API. Номера версий и состав релизов предварительные.
+После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
+
+### Release targets · Цели релизов
+
+| Version | Goal | Цель |
+|---|---|---|
+| v0.10.0 | Limit outbound requests and retries | Ограничить частоту запросов и число повторов |
+| v0.11.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
+| v0.12.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
+| v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Meta API rate limits · Защита квоты Meta API
 
-**Planned, version pending.** Limit outbound Meta API requests per quota across
+**Target for v0.10.0.** Limit outbound Meta API requests per quota across
 sessions in the same server process. After HTTP 429 or an equivalent Graph API
 quota error, respect `Retry-After` or use a bounded fallback delay. During the
 pause, return `RATE_LIMITED` with the remaining `retryAfterSeconds` locally.
 Never retry writes automatically.
 
-**В плане, версия пока не назначена.** Ограничить частоту исходящих запросов к
+**План на v0.10.0.** Ограничить частоту исходящих запросов к
 Meta API по каждой квоте для всех сессий одного процесса. После HTTP 429 или
 аналогичной ошибки квоты Graph API выдерживать паузу по `Retry-After`. Если
 заголовок отсутствует или некорректен, использовать резервную паузу с верхней
@@ -169,11 +180,76 @@ including owner checks. After expiry, the next read can proceed within the limit
 запросов к Meta по этой квоте, включая проверки владельца. После паузы следующий
 запрос чтения проходит в пределах лимита.
 
-### Release targets · Цели релизов
+**Read retries.** Identify transient errors that justify retrying a safe read.
+Test the attempt cap and count every attempt against the quota. Invalid arguments,
+authorization failures and active cooldowns must trigger no automatic retries.
 
-| Version | Goal and acceptance | Цель и критерий готовности |
-|---|---|---|
-| v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
+**Повторы при чтении.** Определить, при каких временных ошибках можно повторить
+безопасный запрос чтения. Проверить ограничение числа попыток и учёт каждой
+попытки в квоте. При неверных аргументах, ошибках авторизации и во время паузы
+автоматических повторов быть не должно.
+
+### v0.11.0 · Kubernetes and monitoring · Kubernetes и мониторинг
+
+Deploy the HTTP image from GHCR to Minikube with a Helm chart. Start with one
+replica because processes do not share quota state. Configure startup, readiness
+and liveness probes. Expose request counts, errors and rate-limit events to Prometheus.
+
+Развернуть HTTP-образ из GHCR в Minikube с помощью Helm-чарта. Начать с одной
+реплики, поскольку процессы не разделяют состояние квот. Настроить проверки
+запуска, готовности и работоспособности. Передавать в Prometheus число запросов,
+ошибок и срабатываний ограничителя.
+
+**Acceptance.** Install, restart, upgrade and roll back in Minikube. After each
+step, verify authenticated reads against fixtures and check the metrics.
+
+**Критерий готовности.** Проверить установку, перезапуск, обновление и откат
+в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
+данных и сверить метрики.
+
+### v0.12.0 · Security and production readiness · Безопасность и эксплуатация
+
+Review dependencies, container images, token expiry and renewal, and session
+isolation. Run load tests and simulate Meta and Auth0 outages.
+
+Проверить зависимости, контейнерные образы, истечение срока действия и обновление
+токенов, изоляцию сессий. Провести нагрузочные тесты и смоделировать сбои Meta и Auth0.
+
+**Acceptance.** Record the workload, latency, failures and recovery. Verify that
+sessions cannot access each other's data, secrets stay out of logs and metrics,
+and recovery never replays a write.
+
+**Критерий готовности.** Зафиксировать нагрузку, задержки, ошибки и результаты
+восстановления. Подтвердить изоляцию данных сессий, отсутствие секретов в логах
+и метриках и отсутствие повторной записи после сбоя.
+
+### v1.0.0 · Stable API · Стабильный API
+
+Document supported tools, input and output schemas, error codes and compatibility
+rules. Update the tool reference and examples in both languages.
+
+Зафиксировать список поддерживаемых инструментов, схемы входных и выходных данных,
+коды ошибок и правила совместимости. Обновить справочник и примеры на обоих языках.
+
+**Acceptance.** Compare the published schemas with `tools/list` for each transport
+and access mode. Test upgrades and rollback over STDIO and Streamable HTTP.
+
+**Критерий готовности.** Сверить опубликованные схемы с `tools/list` для каждого
+транспорта и режима доступа. Проверить обновление и откат для STDIO и Streamable HTTP.
+
+## Documentation in parallel · Документация параллельно с разработкой
+
+Prepare a series of deployment guides for the project site, starting with the
+network layout. Cover Ubuntu on Proxmox, DNS and MikroTik, TLS with Let's Encrypt,
+installation from GHCR, Auth0 and ChatGPT, then Kubernetes after the Minikube tests.
+Include verification commands and expected results. Adapt the guides for Habr
+and share short summaries on Threads and Telegram.
+
+Подготовить для сайта серию инструкций по развёртыванию. Начать со схемы сети,
+затем разобрать Ubuntu на Proxmox, DNS и MikroTik, TLS с Let's Encrypt, установку
+из GHCR, подключение ChatGPT через Auth0. После тестов в Minikube добавить
+руководство по Kubernetes. В каждой статье привести команды проверки и ожидаемые
+результаты. Подготовить версии для Хабра и короткие обзоры для Threads и Telegram.
 
 ## Deferred work · Отложенные задачи
 
@@ -185,9 +261,11 @@ including owner checks. After expiry, the next read can proceed within the limit
 
 **Изображения.** В [v0.6.0](development/v0.6.0-review.md) проверили публикацию через плагин и доступность изображения сразу после удаления временной копии. Осталось проверить доступность через 24–48 часов.
 
-Native Windows storage, OS credential stores and OAuth account linking in Desktop have no assigned release.
+Native Windows storage, OS credential stores, OAuth account linking in Desktop
+and localization of tool descriptions and prompts have no assigned release.
 
-Нативное хранилище Windows, системные хранилища секретов и подключение аккаунта через OAuth в Desktop пока без привязки к версии.
+Нативное хранилище Windows, системные хранилища секретов, подключение аккаунта
+через OAuth в Desktop и локализация описаний инструментов и промптов пока без привязки к версии.
 
 ## Project scope · Границы проекта
 
