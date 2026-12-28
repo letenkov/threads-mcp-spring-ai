@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.10.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.11.0
 
 Images · [Configure images.properties and select a mode](images.md)
 
@@ -28,10 +28,9 @@ For direct startup, use your client's secure environment mechanism. Never includ
 
 Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
 
-### Repeated reads in the development build
+### Repeated reads
 
-These options require the development JAR and, if used, the matching launcher.
-They are unavailable in v0.10.0. Set them in the process environment or the
+Use the v0.11.0 JAR and matching launcher. Set these options in the process environment or the
 launcher's private `.env` and restart the server.
 
 | Variable | Default | Allowed values |
@@ -43,11 +42,11 @@ launcher's private `.env` and restart the server.
 Use a positive integer followed by `ms`, `s`, `m` or `h` for durations.
 For example, with a threshold of `3` the third eligible failure still returns
 the original error. The fourth identical call during the block returns
-[`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads-in-the-development-build).
+[`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads).
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.10.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.10.0.zip).
+This optional macOS/Linux setup needs the [v0.11.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.11.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -73,7 +72,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.10.0 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.11.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 

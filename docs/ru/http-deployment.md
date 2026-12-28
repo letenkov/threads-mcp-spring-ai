@@ -1,31 +1,32 @@
 # Развёртывание Streamable HTTP для одного владельца
 
-[Документация](../README.md) · [English](../en/http-deployment.md) · v0.10.0
+[Документация](../README.md) · [English](../en/http-deployment.md) · v0.11.0
 
 [Настройки и команды](streamable-http.md)
 
-Для локального STDIO прокси не нужен. Разделы 1–5 описывают отдельный JAR v0.10.0.
+Для локального STDIO прокси не нужен. Разделы 1–5 описывают отдельный JAR v0.11.0.
 
 ## GHCR
 
-В образ 0.10.0 для Linux AMD64 и ARM64 входят защита квоты и Java.
+В образ 0.11.0 для Linux AMD64 и ARM64 входят Java, защита квоты и защита от циклических вызовов.
 На хосте нужны Bash, Docker и Compose с поддержкой `!reset`.
-Тег `0.10.0` закрепляет версию, а `0.10` следует за последним опубликованным
+Тег `0.11.0` закрепляет версию, а `0.11` следует за последним опубликованным
 патчем серии.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.10.0
+docker pull ghcr.io/letenkov/threads-mcp:0.11.0
 ```
 
 ### Проверка без токена Meta
 
-Распакуйте [исходники v0.10.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.10.0.zip)
+Распакуйте [исходники v0.11.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.11.0.zip)
 и откройте корень проекта в Bash. В ZIP плагина Desktop файлов Compose нет.
-Для воспроизводимой установки команда ниже использует проверенный digest образа 0.10.0.
+После успешного [релизного запуска CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
+скопируйте из его сводки полное значение **Pinned reference** для v0.11.0.
 
 ```bash
-export HTTP_IMAGE_DIGEST=sha256:f863b1cf590c2da7a82f78b3cbba9272640a4b22d9d268760ef20b35d0674f87
-bash deploy/http/check.sh "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST"
+read -r -p 'Pinned reference: ' image
+bash deploy/http/check.sh "$image" && export HTTP_IMAGE_DIGEST="${image#*@}"
 ```
 
 Скрипт скачает образ и запустит его без открытых портов. До и после перезапуска
@@ -71,7 +72,7 @@ done
 `threads.api.expected-user-id` в приватный файл настроек. Пересоздайте оба
 контейнера командой `"${dc[@]}" up -d --force-recreate --no-build --wait`.
 После повторного подключения вызовите `threads_get_profile`. Для остановки выполните `"${dc[@]}" down`.
-[Результаты проверки образа](../development/v0.10.0-review.md#ghcr).
+[Что проверено для образа](../development/v0.11.0-review.md#ghcr).
 
 ## Проверка сборки из исходников
 

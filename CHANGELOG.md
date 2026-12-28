@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-28
 
 ### Added
 
@@ -24,7 +24,7 @@
 ### Changed
 
 - Publish the multi-platform HTTP image to GHCR after stable release assets pass verification. Keep manual publication available on main.
-- Update the English and Russian deployment guides with the verified 0.10.0 image digest and matching Compose files.
+- Explain how to pin the HTTP image using the release workflow digest in both deployment guides.
 
 ## 0.10.0 — 2026-12-28
 

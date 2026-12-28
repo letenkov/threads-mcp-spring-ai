@@ -2,13 +2,21 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.10.0](releases/v0.10.0.md)**
+**Current release · Текущая версия — [v0.11.0](releases/v0.11.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.11.0](releases/v0.11.0.md) · Agent Loop Protection
+
+All eight read tools block identical calls for 60 seconds after two matching eligible errors within 30 seconds. HTTP sessions of the same owner share this protection in one process.
+
+Все восемь инструментов чтения блокируют одинаковый вызов на 60 секунд после двух одинаковых учитываемых ошибок за 30 секунд. Блокировка сохраняется при смене HTTP-сессии одного владельца в пределах процесса.
+
+[ADR 010](development/adr/010-agent-loop-protection.md) · [Implementation plan · План](development/v0.11.0-plan.md) · [Verification report · Проверки](development/v0.11.0-review.md) · [Staging case · Разбор](cases/2026-12-28-chatgpt-session-loop.md)
 
 ### [v0.10.0](releases/v0.10.0.md) · Meta API quota protection
 
@@ -149,43 +157,19 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-The next priority is to stop repeated failed reads from consuming the Meta API quota.
+The next priority is to test deployment and monitoring on Minikube.
 Review test results at each milestone before moving on.
 
-Ближайшая задача — защитить квоту Meta API от повторяющихся ошибочных вызовов чтения.
+Ближайшая задача — проверить развёртывание и мониторинг в Minikube.
 После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| v0.11.0 | Agent Loop Protection | Защита от циклических вызовов |
 | v0.12.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 | v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
-
-### v0.11.0 · Agent Loop Protection · Защита от циклических вызовов
-
-Protect all eight read tools. If a call with the same arguments returns the same
-eligible Meta error twice in a row within 30 seconds, block repeats for 60 seconds across
-HTTP sessions of the same owner in one process. These defaults are configurable in the development build. The server protects
-API quota. Only the client can stop model calls and token use.
-
-Защитить все восемь инструментов чтения. Если за 30 секунд один вызов с теми же
-аргументами дважды подряд вернёт одну и ту же учитываемую ошибку Meta, блокировать
-повторы на 60 секунд во всех HTTP-сессиях одного владельца в пределах процесса. В разрабатываемой версии порог и интервалы настраиваются. Сервер защищает
-квоту API. Остановить вызовы модели и расход токенов может только клиент.
-
-**Acceptance.** Preserve the first two errors. During the block, ten further
-attempts must return `AGENT_LOOP_DETECTED` with `retryable=false` and make zero
-HTTP requests, including owner checks. A shared `RATE_LIMITED` cooldown takes precedence.
-
-**Критерий готовности.** Сохранить первые две ошибки. Во время блокировки десять
-повторных вызовов должны вернуть `AGENT_LOOP_DETECTED` с `retryable=false` без
-HTTP-запросов, включая проверку владельца. При общей паузе приоритет сохраняет
-`RATE_LIMITED`.
-
-[Implementation plan (RU) · План и критерии приёмки](development/agent-loop-protection-plan.md) · [Local verification (RU) · Локальные проверки](development/v0.11.0-review.md)
 
 ### v0.12.0 · Kubernetes and monitoring · Kubernetes и мониторинг
 
@@ -248,6 +232,18 @@ and share short summaries on Threads and Telegram.
 из GHCR, подключение ChatGPT через Auth0. После тестов в Minikube добавить
 руководство по Kubernetes. В каждой статье привести команды проверки и ожидаемые
 результаты. Подготовить версии для Хабра и короткие обзоры для Threads и Telegram.
+
+### Architecture decision review · Актуализация ADR
+
+Schedule a separate documentation change outside v0.11.0. Preserve the history
+of each decision and link its current status to implementation evidence.
+
+Отдельная задача без привязки к выпуску v0.11.0.
+
+1. Создать реестр ADR и сверить статусы 001–008 с кодом и отчётами. Сохранить исходные решения и указать, какие из них заменены.
+2. Описать защиту квоты и повторы запросов в ADR 009, выпуск образов в GHCR в ADR 011. Связать их с существующими решениями.
+3. Обновить схемы в [архитектуре](development/architecture.md) и добавить проверку актуальности ADR в чек-лист релиза.
+4. Проверить ссылки, сборку документации и соответствие реестра файлам ADR.
 
 ### Why 779 tests missed an MCP retry loop · Почему 779 тестов не поймали зацикливание агента
 
