@@ -10,7 +10,7 @@
 
 ### Changed
 
-- Added server-side Meta API rate limiting and cooldown acceptance criteria to the [roadmap](docs/ROADMAP.md). Runtime behavior is unchanged.
+- Expanded the [roadmap](docs/ROADMAP.md) through v1.0.0 with provisional milestones for Meta API quota protection, Kubernetes, security and API compatibility. Runtime behavior is unchanged.
 - Documented installation from GHCR in English and Russian, including HTTPS checks and the results of the Ubuntu deployment.
 - Distinguish manual HTTP image publication from build and test runs in GitHub Actions titles.
 
