@@ -61,12 +61,18 @@ final class LiveImageExchange implements ImageExchange {
     private final String threads;
     private final Runnable guard;
     private final ImageBudget budget;
+    private final MetaQuotas quotas;
 
     LiveImageExchange(String page, String threads, Runnable guard) {
         this(page, threads, guard, new ImageBudget(System::nanoTime));
     }
 
     LiveImageExchange(String page, String threads, Runnable guard, ImageBudget budget) {
+        this(page, threads, guard, budget, new MetaQuotas(java.time.Clock.systemUTC()));
+    }
+
+    LiveImageExchange(String page, String threads, Runnable guard, ImageBudget budget, MetaQuotas quotas) {
+        this.quotas = quotas;
         this.budget = budget;
         this.page = Objects.requireNonNull(page);
         this.threads = Objects.requireNonNull(threads);
@@ -174,6 +180,15 @@ final class LiveImageExchange implements ImageExchange {
     @Override
     public Response exchange(Request request) {
         var message = prepare(request);
+        MetaQuota quota =
+                switch (request.key()) {
+                    case THREADS -> quotas.threads();
+                    case PAGE -> quotas.page();
+                    case NONE -> null;
+                };
+        if (quota != null) {
+            quota.check();
+        }
         String host = request.uri().getHost();
         String pin = request.address() == null ? resolve(host).getFirst() : request.address();
         var timedOut = new java.util.concurrent.atomic.AtomicBoolean();
@@ -210,7 +225,7 @@ final class LiveImageExchange implements ImageExchange {
                     connection.bind(tls);
                     tlsFailure = TLS_EXCHANGE_FAILED;
                     timeoutPhase = EXCHANGE_TIMEOUT;
-                    var result = send(message, connection, peer, request.key() == Key.NONE);
+                    var result = send(message, connection, peer, quota);
                     tlsFailure = TLS_CLOSE_FAILED;
                     return result;
                 }
@@ -238,13 +253,32 @@ final class LiveImageExchange implements ImageExchange {
         }
     }
 
-    Response send(BasicClassicHttpRequest message, DefaultBHttpClientConnection connection, String peer, boolean cdn)
+    Response send(
+            BasicClassicHttpRequest message, DefaultBHttpClientConnection connection, String peer, MetaQuota quota)
             throws IOException, HttpException {
         guard.run();
         budget.remaining();
-        try (var response = new HttpRequestExecutor().execute(message, connection, HttpCoreContext.create())) {
-            return read(response, peer, cdn);
+        if (quota != null) {
+            quota.acquire();
         }
+        try (var response = new HttpRequestExecutor().execute(message, connection, HttpCoreContext.create())) {
+            return readWithQuota(response, peer, quota);
+        }
+    }
+
+    static Response readWithQuota(ClassicHttpResponse response, String peer, MetaQuota quota) throws IOException {
+        if (quota == null) {
+            return read(response, peer, true);
+        }
+        var header = response.getFirstHeader("Retry-After");
+        int delay = quota.retryDelay(header == null ? null : header.getValue());
+        if (response.getCode() == 429) {
+            // Even a malformed or absent Graph body must start the cooldown.
+            quota.pause(delay);
+            return read(response, peer, false);
+        }
+        var result = read(response, peer, false);
+        return new Response(result.status(), result.type(), result.body(), peer, () -> quota.pause(delay));
     }
 
     static Response read(ClassicHttpResponse response, String peer, boolean cdn) throws IOException {

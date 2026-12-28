@@ -73,6 +73,11 @@ public final class ThreadsApiClient {
     private final RestClient http;
     private final Clock clock;
     private final ThreadsTokenProvider tokens;
+    private final MetaQuotas quotas;
+
+    MetaQuotas quotas() {
+        return quotas;
+    }
 
     public ThreadsApiClient(ThreadsProperties config, RestClient http) {
         this(config, http, Clock.systemUTC());
@@ -83,6 +88,12 @@ public final class ThreadsApiClient {
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
+        this(config, http, clock, tokens, new MetaQuotas(clock));
+    }
+
+    private ThreadsApiClient(
+            ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens, MetaQuotas quotas) {
+        this.quotas = quotas;
         this.tokens = tokens;
         this.clock = clock;
         this.config = config;
@@ -98,7 +109,7 @@ public final class ThreadsApiClient {
         if (original.scopes() == null || !original.scopes().containsAll(POST_SCOPES)) {
             throw new Failure(PERMISSION_DENIED);
         }
-        return new ThreadsApiClient(config, http, clock, new ThreadsTokenProvider() {
+        var pinned = new ThreadsTokenProvider() {
             @Override
             public TokenState current() {
                 if (tokens.current() != original) {
@@ -112,7 +123,8 @@ public final class ThreadsApiClient {
             public void authorizationRejected(TokenState snapshot) {
                 tokens.authorizationRejected(snapshot);
             }
-        });
+        };
+        return new ThreadsApiClient(config, http, clock, pinned, quotas);
     }
 
     /** Recheck the approved account, token generation and local permissions before each request. */
@@ -218,7 +230,8 @@ public final class ThreadsApiClient {
             throw Failure.token(TokenIssue.TOKEN_EXPIRED);
         }
         try {
-            JsonNode body = http.get().uri(uri).exchange((request, response) -> readResponse(response));
+            JsonNode body = quotas.tokens()
+                    .dispatch(() -> http.get().uri(uri).exchange((request, response) -> readResponse(response)));
             String value = required(body, "access_token");
             JsonNode ttl = body.path("expires_in");
             if (value.equals(appSecret)
@@ -280,19 +293,13 @@ public final class ThreadsApiClient {
                     .encode()
                     .buildAndExpand(token.accessToken())
                     .toUri();
-            scopes = http.get()
+            scopes = quotas.tokens().dispatch(() -> http.get()
                     .uri(uri)
                     .headers(h -> h.setBearerAuth(token.accessToken()))
                     .exchange((request, response) -> {
-                        if (response.getStatusCode().value() != 200) {
-                            return null;
-                        }
-                        var body = DIAGNOSTIC_JSON.readTree(response.getBody());
-                        if (body == null || body.has("error")) {
-                            return null;
-                        }
-                        return desktopScopes(body.path("data"), owner);
-                    });
+                        var body = readResponse(response, DIAGNOSTIC_JSON);
+                        return response.getStatusCode().value() == 200 ? desktopScopes(body.path("data"), owner) : null;
+                    }));
         } catch (RuntimeException unavailable) {
             // Never propagate URI, response, or transport diagnostics containing the credential.
             scopes = null;
@@ -648,6 +655,7 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode checked(URI uri) {
+        quotas.threads().check();
         if (!config.expectedUserId().isEmpty()) {
             profile();
         }
@@ -710,6 +718,7 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode exchange(RestClient.RequestHeadersSpec<?> spec, boolean writing) {
+        quotas.threads().check();
         TokenState snapshot = tokens.current();
         if (snapshot.status(clock) == TokenState.Status.EXPIRED) {
             throw Failure.token(TokenIssue.TOKEN_EXPIRED);
@@ -732,38 +741,42 @@ public final class ThreadsApiClient {
             throw Failure.token(TokenIssue.TOKEN_INVALID);
         }
         try {
-            return spec.headers(h -> h.setBearerAuth(token)).exchange((request, response) -> {
-                int status = response.getStatusCode().value();
-                JsonNode body;
-                try {
-                    body = readResponse(response);
-                } catch (Failure failure) {
-                    // A Graph error inside an ambiguous POST response cannot establish non-delivery.
-                    if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
-                        throw failure.unknownWrite();
-                    }
-                    throw failure;
-                }
-                // Paging URLs may echo the access token. Keep only the continuation signal.
-                if (body.path("paging") instanceof ObjectNode paging) {
-                    paging.remove("previous");
-                    if (paging.path("next").isString()
-                            && !paging.path("next").asString().isBlank()) {
-                        paging.put("next", "present");
-                    } else {
-                        paging.remove("next");
-                    }
-                }
-                if (body.toString().contains(token)) {
-                    throw new Failure(UPSTREAM_ERROR).response(status, null);
-                }
-                return body;
-            });
+            return quotas.threads().dispatch(() -> spec.headers(h -> h.setBearerAuth(token))
+                    .exchange((request, response) -> readThreadsResponse(response, writing, token)));
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {
             throw transportFailure(e);
         }
+    }
+
+    private JsonNode readThreadsResponse(ClientHttpResponse response, boolean writing, String token)
+            throws java.io.IOException {
+        int status = response.getStatusCode().value();
+        JsonNode body;
+        try {
+            body = readResponse(response);
+        } catch (Failure failure) {
+            // A Graph error inside an ambiguous POST response cannot establish non-delivery.
+            if (writing && (status >= 500 || status == 408 || (status >= 300 && status < 400))) {
+                throw failure.unknownWrite();
+            }
+            throw failure;
+        }
+        // Paging URLs may echo the access token. Keep only the continuation signal.
+        if (body.path("paging") instanceof ObjectNode paging) {
+            paging.remove("previous");
+            if (paging.path("next").isString()
+                    && !paging.path("next").asString().isBlank()) {
+                paging.put("next", "present");
+            } else {
+                paging.remove("next");
+            }
+        }
+        if (body.toString().contains(token)) {
+            throw new Failure(UPSTREAM_ERROR).response(status, null);
+        }
+        return body;
     }
 
     private static Failure transportFailure(RuntimeException error) {
@@ -776,10 +789,14 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode readResponse(ClientHttpResponse response) throws java.io.IOException {
+        return readResponse(response, JSON);
+    }
+
+    private JsonNode readResponse(ClientHttpResponse response, JsonMapper mapper) throws java.io.IOException {
         int status = response.getStatusCode().value();
         JsonNode body;
         try {
-            body = JSON.readTree(response.getBody());
+            body = mapper.readTree(response.getBody());
         } catch (tools.jackson.core.JacksonException ex) {
             if (status >= 200 && status < 300) {
                 throw new Failure(UPSTREAM_ERROR).response(status, null);

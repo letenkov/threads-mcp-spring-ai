@@ -18,8 +18,11 @@ public final class ImagePublisher {
             throw new Failure(PERMISSION_DENIED);
         }
         var guard = client.desktopWriteGuard(settings.account(), settings.threadsToken(), permission);
+        var quotas = client.quotas();
+        quotas.threads().check();
+        quotas.page().check();
         var budget = new ImageBudget(System::nanoTime);
-        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard, budget);
+        var wire = new LiveImageExchange(settings.pageToken(), settings.threadsToken(), guard, budget, quotas);
         return new ImagePublication(wire, settings.page(), settings.account(), guard, budget).execute(journal, input);
     }
 

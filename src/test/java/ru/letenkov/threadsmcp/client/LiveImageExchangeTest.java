@@ -1,6 +1,9 @@
 package ru.letenkov.threadsmcp.client;
 
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.apache.hc.core5.http.ContentType;
@@ -72,15 +75,17 @@ class LiveImageExchangeTest {
                 var connection = new org.apache.hc.core5.http.impl.io.DefaultBHttpClientConnection(
                         org.apache.hc.core5.http.config.Http1Config.DEFAULT)) {
             connection.bind(socket);
+            var quota = new MetaQuota(Clock.systemUTC(), 1);
             var revoked = new LiveImageExchange("page-only", "threads-only", () -> {
                 throw new IllegalStateException();
             });
             assertThrows(
                     IllegalStateException.class,
-                    () -> revoked.send(revoked.prepare(request), connection, "peer", false));
+                    () -> revoked.send(revoked.prepare(request), connection, "peer", quota));
             assertEquals(0, bytes.size());
-            var response = wire.send(wire.prepare(request), connection, "peer", false);
+            var response = wire.send(wire.prepare(request), connection, "peer", quota);
             assertArrayEquals("{}".getBytes(), response.body());
+            assertThrows(ApiErrorMapper.Failure.class, quota::check);
             String sent = bytes.toString(java.nio.charset.StandardCharsets.US_ASCII);
             assertTrue(sent.startsWith("POST /v1.0/me/threads_publish HTTP/1.1"));
             assertTrue(sent.contains("Content-Length: 14"));
@@ -88,6 +93,47 @@ class LiveImageExchangeTest {
             assertFalse(sent.contains("page-only"));
             assertEquals(sent.indexOf("POST "), sent.lastIndexOf("POST "));
         }
+    }
+
+    @Test
+    void emptyImage429StartsCooldownEvenWhenBodyIsRejected() {
+        var quota = new MetaQuota(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 0);
+        var response = new BasicClassicHttpResponse(429);
+        response.setHeader("Retry-After", "90");
+        assertThrows(ImageDiagnostic.Stop.class, () -> LiveImageExchange.readWithQuota(response, "peer", quota));
+        assertEquals(
+                90,
+                assertThrows(ApiErrorMapper.Failure.class, quota::check).problem.retryAfterSeconds());
+    }
+
+    @Test
+    void graphFeedbackAppliesOnlyToTheAffectedPage() throws Exception {
+        var quotas = new MetaQuotas(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+        var error = new BasicClassicHttpResponse(400);
+        error.setHeader("Content-Type", "application/json");
+        error.setHeader("Retry-After", "75");
+        error.setEntity(new ByteArrayEntity("{\"error\":{\"code\":613}}".getBytes(), ContentType.APPLICATION_JSON));
+        var reply = LiveImageExchange.readWithQuota(error, "peer", quotas.page());
+        var fixture = new ImageExchange() {
+            @Override
+            public List<String> resolve(String host) {
+                throw new AssertionError();
+            }
+
+            @Override
+            public Response exchange(Request request) {
+                assertEquals(Key.PAGE, request.key());
+                return reply;
+            }
+        };
+        var api = new ImageApi(fixture, "42", "123", () -> {});
+        assertThrows(ImageDiagnostic.Stop.class, api::page);
+        assertEquals(
+                75,
+                assertThrows(ApiErrorMapper.Failure.class, quotas.page()::check)
+                        .problem
+                        .retryAfterSeconds());
+        quotas.threads().check();
     }
 
     @Test

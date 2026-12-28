@@ -32,7 +32,11 @@ interface ImageExchange {
         }
     }
 
-    record Response(int status, String type, byte[] body, String peer) {
+    record Response(int status, String type, byte[] body, String peer, Runnable onGraphLimit) {
+        Response(int status, String type, byte[] body, String peer) {
+            this(status, type, body, peer, () -> {});
+        }
+
         @Override
         public String toString() {
             return "ImageResponse[" + status + "]";

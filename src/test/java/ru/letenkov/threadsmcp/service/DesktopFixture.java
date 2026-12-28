@@ -17,6 +17,6 @@ public class DesktopFixture {
                 permissions,
                 journal,
                 DesktopPublishing.Mode.SIMULATION,
-                new DesktopContainerWait(Duration.ofMillis(10), Duration.ofSeconds(1)));
+                new DesktopContainerWait(Duration.ofMillis(50), Duration.ofSeconds(1)));
     }
 }

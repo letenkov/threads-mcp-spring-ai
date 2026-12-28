@@ -4,6 +4,7 @@
 
 ### Added
 
+- Shared Threads API cooldowns across MCP sessions in one process. A local sliding window allows up to 60 outbound Threads requests per minute, including owner checks. Token operations and Facebook Page requests have separate cooldowns.
 - Recorded the [outbound request baseline](docs/development/meta-request-baseline.md) and tested request counts for all eight read tools with a local HTTP server.
 - Added an author profile to both homepages and a shared footer with project links and contact details across the documentation site.
 - Optional exact version and major.minor tags for verified GHCR images matching a published stable release. Reuse existing commit images and reject conflicting exact tags. The series tag follows the newest published patch.

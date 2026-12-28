@@ -40,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
+import ru.letenkov.threadsmcp.client.QuotaFixture;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -194,7 +195,10 @@ class HttpTransportTest {
     }
 
     private ConfigurableApplicationContext start(String idleTimeout, Path file) {
-        var fixture = file == null ? FixtureServer.class : ManagedFixture.class;
+        return start(idleTimeout, file, file == null ? FixtureServer.class : ManagedFixture.class);
+    }
+
+    private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture) {
         var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class)
                 .run(
                         "--spring.config.location=classpath:/application.yml",
@@ -234,6 +238,46 @@ class HttpTransportTest {
                                 List.of("2025-11-25"))
                         .statusCode());
         return id;
+    }
+
+    @Test
+    @Timeout(35)
+    void cooldownIsSharedBeforeOwnerChecksAndExpiresAcrossSessions() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            var first = openSession(owner);
+            var second = openSession(owner);
+            assertNotEquals(first, second);
+            var args = Map.of("threadId", "123");
+            session = first;
+            upstream.expectRead(true);
+            var refused = readTool(owner, 1, "threads_get_thread", args, true);
+            assertEquals(60, refused.path("retryAfterSeconds").asInt());
+            upstream.verifyAndReset();
+
+            // No upstream expectations during the pause, including GET /me.
+            upstream.advance(Duration.ofSeconds(15));
+            for (int i = 0; i < 10; i++) {
+                session = i % 2 == 0 ? second : first;
+                if (i == 9) {
+                    upstream.advance(Duration.ofMillis(44500));
+                }
+                var error = readTool(owner, i + 2, "threads_get_thread", args, true);
+                assertEquals("RATE_LIMITED", error.path("code").asString());
+                assertEquals(i == 9 ? 1 : 45, error.path("retryAfterSeconds").asInt());
+            }
+            upstream.verifyAndReset();
+            upstream.advance(Duration.ofMillis(500));
+            upstream.expectRead(false);
+            session = second;
+            assertEquals(
+                    "123",
+                    readTool(owner, 12, "threads_get_thread", args, false)
+                            .path("id")
+                            .asString());
+            upstream.verifyAndReset();
+        }
     }
 
     @Test

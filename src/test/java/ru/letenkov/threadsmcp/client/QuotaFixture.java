@@ -1,0 +1,51 @@
+package ru.letenkov.threadsmcp.client;
+
+import java.time.Duration;
+import java.time.Instant;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+import ru.letenkov.threadsmcp.TestClock;
+import ru.letenkov.threadsmcp.config.ThreadsProperties;
+
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+public class QuotaFixture {
+    private volatile Instant now = Instant.parse("2026-01-01T00:00:00Z");
+    private final RestClient.Builder builder = RestClient.builder();
+    private final MockRestServiceServer upstream =
+            MockRestServiceServer.bindTo(builder).build();
+
+    @Bean
+    @Primary
+    ThreadsApiClient client() {
+        var timeout = Duration.ofSeconds(5);
+        var config = new ThreadsProperties("fixture-secret", "42", "v1.0", timeout, timeout);
+        return new ThreadsApiClient(config, builder.build(), new TestClock(() -> now));
+    }
+
+    public void advance(Duration elapsed) {
+        now = now.plus(elapsed);
+    }
+
+    public void expectRead(boolean limited) {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
+                .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/123?")))
+                .andRespond(
+                        limited
+                                ? withRawStatus(429).header("Retry-After", "60")
+                                : withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON));
+    }
+
+    public void verifyAndReset() {
+        upstream.verify();
+        upstream.reset();
+    }
+}
