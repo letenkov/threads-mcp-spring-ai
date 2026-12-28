@@ -8,7 +8,9 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
 import ru.letenkov.threadsmcp.TestClock;
@@ -48,6 +50,13 @@ public class QuotaFixture {
 
     public void advance(Duration elapsed) {
         now = now.plus(elapsed);
+    }
+
+    public void expectReads(ResponseCreator response) {
+        upstream.expect(
+                        ExpectedCount.manyTimes(),
+                        requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/")))
+                .andRespond(response);
     }
 
     public void expectOwner() {

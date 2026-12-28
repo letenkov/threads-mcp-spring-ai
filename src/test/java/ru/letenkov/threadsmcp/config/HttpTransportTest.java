@@ -51,6 +51,7 @@ import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.QuotaFixture;
 import ru.letenkov.threadsmcp.mcp.ReadKeys;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -230,6 +231,21 @@ class HttpTransportTest {
                         "--threads.http.origin=https://allowed.example.org");
         base = "http://127.0.0.1:" + app.getEnvironment().getRequiredProperty("local.server.port");
         return app;
+    }
+
+    void measureReads(HttpReadBaseline baseline) throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            var sessions = new ArrayList<String>();
+            for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
+                sessions.add(openSession(owner));
+            }
+            baseline.run(app.getBean(QuotaFixture.class), (index, request) -> {
+                var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
+                return new HttpReadBaseline.Reply(
+                        message(response), response.body().getBytes(UTF_8).length);
+            });
+        }
     }
 
     private String openSession(String owner) throws Exception {
