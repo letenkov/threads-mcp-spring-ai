@@ -3,7 +3,7 @@ run-name: >-
   ${{ github.event_name == 'workflow_dispatch' &&
       (inputs.publish_http_image && github.ref == 'refs/heads/main' &&
        github.repository == 'letenkov/threads-mcp-spring-ai' &&
-       'Publish HTTP image to GHCR · main' ||
+       format('Publish HTTP image to GHCR · {0}', inputs.release_tag || 'main') ||
        format('Build and test Threads MCP · {0}', github.ref_name)) || '' }}
 on:
   push:
@@ -12,9 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       publish_http_image:
-        description: Publish the verified HTTP image to GHCR (main only, commit tag)
+        description: Publish the verified HTTP image to GHCR (main only)
         type: boolean
         default: false
+      release_tag:
+        description: Optional published stable Git tag (vX.Y.Z) for X.Y.Z and X.Y image tags
+        type: string
+        required: false
   pull_request:
   release:
     types: [published]
@@ -167,6 +171,7 @@ jobs:
       github.event_name == 'workflow_dispatch' && inputs.publish_http_image &&
       github.repository == 'letenkov/threads-mcp-spring-ai' &&
       github.ref == 'refs/heads/main' && needs.verify.outputs.bundle != ''
+    concurrency: threads-mcp-ghcr
     permissions:
       contents: read
       packages: write
@@ -177,6 +182,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.verify.outputs.bundle }}
@@ -190,22 +196,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Check release inputs and existing image tags
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: python3 -B scripts/http_image.py >> "$GITHUB_OUTPUT"
       - name: Publish and inspect the multi-platform image
         shell: bash
+        env:
+          digest: ${{ steps.image.outputs.digest }}
+          version: ${{ steps.image.outputs.version }}
+          series: ${{ steps.image.outputs.series }}
+          create_version: ${{ steps.image.outputs.create_version }}
         run: |
           image="ghcr.io/letenkov/threads-mcp:sha-$GITHUB_SHA"
-          docker buildx create --driver docker-container --use
-          docker buildx build --platform linux/amd64,linux/arm64 \
-            --file deploy/http/Dockerfile --tag "$image" \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --metadata-file "$RUNNER_TEMP/image.json" --push .
-          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          if [[ -z "$digest" ]]; then
+            docker buildx create --driver docker-container --use
+            docker buildx build --platform linux/amd64,linux/arm64 \
+              --file deploy/http/Dockerfile --tag "$image" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --metadata-file "$RUNNER_TEMP/image.json" --push .
+            digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          fi
           pinned="${image%:*}@$digest"
           docker buildx imagetools inspect "$pinned" --raw |
             jq -e 'any(.manifests[].platform; .os == "linux" and .architecture == "amd64") and
                    any(.manifests[].platform; .os == "linux" and .architecture == "arm64")'
           bash deploy/http/check.sh "$pinned"
+          for tag in "$version" "$series"; do
+            [[ -n "$tag" ]] || continue
+            release_image="${image%:*}:$tag"
+            if [[ "$tag" == "$series" || "$create_version" == true ]]; then
+              docker buildx imagetools create --tag "$release_image" "$pinned"
+            fi
+            docker buildx imagetools inspect "$release_image" --raw > "$RUNNER_TEMP/release-index.json"
+            echo "${digest#sha256:}  $RUNNER_TEMP/release-index.json" | sha256sum -c -
+            printf 'Release image %s\n\n' "$release_image" >> "$GITHUB_STEP_SUMMARY"
+          done
           printf 'Image %s\n\nPinned reference %s\n' "$image" "$pinned" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
