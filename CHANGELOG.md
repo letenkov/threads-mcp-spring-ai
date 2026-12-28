@@ -4,6 +4,7 @@
 
 ### Added
 
+- Recorded the [outbound request baseline](docs/development/meta-request-baseline.md) and tested request counts for all eight read tools with a local HTTP server.
 - Added an author profile to both homepages and a shared footer with project links and contact details across the documentation site.
 - Optional exact version and major.minor tags for verified GHCR images matching a published stable release. Reuse existing commit images and reject conflicting exact tags. The series tag follows the newest published patch.
 - Optional manual [GHCR publication](deploy/http/README.md#ghcr) of the verified HTTP container for Linux AMD64 and ARM64, tagged by commit.
