@@ -7,7 +7,7 @@ import unittest
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from http_image import existing_digest, plan, series_target, verify_release
+from http_image import existing_digest, plan, release_tag, series_target, verify_release
 from package_plugins import JAR
 from release_version import matches_release
 
@@ -18,6 +18,22 @@ VERSION = "1.2.3"
 
 
 class HttpImageTests(unittest.TestCase):
+    def test_release_requires_matching_stable_ref(self):
+        env = {"GITHUB_EVENT_NAME": "release", "GITHUB_REF": "refs/tags/v1.2.3"}
+        self.assertEqual(release_tag(dict(env, RELEASE_TAG="v1.2.3")), "v1.2.3")
+        for tag in ("", "v1.2.4", "v1.2.3-rc1"):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                release_tag(dict(env, RELEASE_TAG=tag))
+        with self.assertRaises(ValueError):
+            release_tag(dict(env, GITHUB_REF="refs/heads/main", RELEASE_TAG="v1.2.3"))
+        with self.assertRaises(ValueError):
+            release_tag(dict(env, GITHUB_REF="refs/tags/v1.2.3-rc1", RELEASE_TAG="v1.2.3-rc1"))
+
+    def test_manual_run_can_still_publish_by_commit_or_version(self):
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main"}
+        self.assertEqual(release_tag(env), "")
+        self.assertEqual(release_tag(dict(env, RELEASE_TAG="v1.2.3")), "v1.2.3")
+
     @patch("http_image.existing_digest")
     def test_commit_only(self, lookup):
         lookup.return_value = DIGEST

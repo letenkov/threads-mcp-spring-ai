@@ -1,6 +1,9 @@
 name: CI
 run-name: >-
-  ${{ github.event_name == 'workflow_dispatch' &&
+  ${{ github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease &&
+      github.repository == 'letenkov/threads-mcp-spring-ai' &&
+      format('Publish release assets and HTTP image · {0}', github.event.release.tag_name) ||
+      github.event_name == 'workflow_dispatch' &&
       (inputs.publish_http_image && github.ref == 'refs/heads/main' &&
        github.repository == 'letenkov/threads-mcp-spring-ai' &&
        format('Publish HTTP image to GHCR · {0}', inputs.release_tag || 'main') ||
@@ -166,11 +169,17 @@ jobs:
           retention-days: 7
 
   http-image:
-    needs: [verify, stdio]
+    needs: [verify, stdio, publish]
+    # Manual runs skip publish. Check the build results explicitly on both paths.
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.publish_http_image &&
-      github.repository == 'letenkov/threads-mcp-spring-ai' &&
-      github.ref == 'refs/heads/main' && needs.verify.outputs.bundle != ''
+      ${{ !cancelled() && github.repository == 'letenkov/threads-mcp-spring-ai' &&
+      needs.verify.result == 'success' && needs.stdio.result == 'success' &&
+      needs.verify.outputs.bundle != '' &&
+      ((github.event_name == 'release' && github.event.action == 'published' &&
+        !github.event.release.draft && !github.event.release.prerelease &&
+        needs.publish.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.publish_http_image && needs.publish.result == 'skipped')) }}
     concurrency: threads-mcp-ghcr
     permissions:
       contents: read
@@ -200,7 +209,7 @@ jobs:
         id: image
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: python3 -B scripts/http_image.py >> "$GITHUB_OUTPUT"
       - name: Publish and inspect the multi-platform image
         shell: bash

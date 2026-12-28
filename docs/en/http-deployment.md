@@ -8,21 +8,22 @@ Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.10.0 JAR.
 
 ## GHCR
 
-The pinned image below predates the quota controls in 0.10.0. Use the 0.10.0 JAR or build from the matching source to enable them.
+The 0.10.0 image includes quota protection and Java for Linux AMD64 and ARM64.
+Use Bash, Docker and Compose with `!reset` support. The exact tag `0.10.0`
+keeps this version. The `0.10` tag follows the newest published patch in the series.
 
-The GitHub Container Registry (GHCR) image for Linux AMD64 and ARM64 includes Java. The host needs Bash, Docker
-and Compose with `!reset` support. You can skip Maven. Use `0.9.0` for the
-exact version or `0.9` to follow the newest published patch in the series.
-The commands below pin the digest of 0.9.0 for a reproducible installation.
+```bash
+docker pull ghcr.io/letenkov/threads-mcp:0.10.0
+```
 
 ### Test without a Meta token
 
-Extract the [tested repository snapshot](https://github.com/letenkov/threads-mcp-spring-ai/archive/21a87913f04102f46a670fa8cf86c910ea0474e7.zip) and open its root in Bash.
-The `deploy/http/compose.image.yaml` file was added after the `v0.9.0` source
-release. The plugin ZIP does not include Compose files.
+Extract the [v0.10.0 source archive](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.10.0.zip)
+and open its root in Bash. The Desktop plugin ZIP does not include Compose files.
+The command below pins the verified 0.10.0 digest for a reproducible installation.
 
 ```bash
-export HTTP_IMAGE_DIGEST=sha256:7256ab7ace8b2ef57429db9539d2ac6ac311b26199d7707e0b53880ca14a066d
+export HTTP_IMAGE_DIGEST=sha256:f863b1cf590c2da7a82f78b3cbba9272640a4b22d9d268760ef20b35d0674f87
 bash deploy/http/check.sh "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST"
 ```
 
@@ -70,7 +71,7 @@ After checking OAuth, add `threads.api.access-token` and `threads.api.expected-u
 to the private settings file. Recreate both containers with
 `"${dc[@]}" up -d --force-recreate --no-build --wait`. Reconnect and call
 `threads_get_profile`. Stop the project with `"${dc[@]}" down`.
-[Image verification results](../development/v0.9.0-review.md#ghcr).
+[Image verification results](../development/v0.10.0-review.md#ghcr).
 
 ## Test a source build
 

@@ -91,10 +91,8 @@ STDIO is the default. [Streamable HTTP](docs/en/streamable-http.md) supports rea
 For ChatGPT Web, use the [prebuilt GHCR image](docs/en/http-deployment.md#ghcr)
 for Linux AMD64 or ARM64. Java is included. STDIO works without Docker.
 
-For the quota controls in 0.10.0, use the [JAR](docs/en/streamable-http.md) or build from source. The image below is the previously tested 0.9.0 build.
-
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.9.0
+docker pull ghcr.io/letenkov/threads-mcp:0.10.0
 ```
 
 ```mermaid
