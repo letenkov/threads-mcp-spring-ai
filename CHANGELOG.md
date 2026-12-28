@@ -8,6 +8,8 @@
 
 ### Documentation
 
+- Propose [ADR 012](docs/development/adr/012-api-resilience.md) and a [verification plan](docs/development/api-resilience-plan.md) for read concurrency, retries, circuit breaking and shared reads on Java 21 without new dependencies.
+
 - Record the [Trending Topics API review](docs/research/trending-topics.md) and open questions about app credentials and data handling for issue #64.
 
 - Add an [ADR register](docs/development/adr/README.md), document Meta request limits and GHCR publishing, and include decision review in the release checklist.

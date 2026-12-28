@@ -43,7 +43,7 @@
 ## Development · Разработка
 
 - [Реестр архитектурных решений](development/adr/README.md) · [Квоты и повторы · ADR 009](development/adr/009-meta-quota.md) · [Публикация HTTP-образа · ADR 011](development/adr/011-ghcr-image.md)
-- [R0 · Замеры чтения через MCP](development/api-resilience-baseline.md) · [Предложение ADR 012](research/api-resilience.md)
+- [R0 · Замеры чтения через MCP](development/api-resilience-baseline.md) · [Проект ADR 012](development/adr/012-api-resilience.md) · [План защиты чтений](development/api-resilience-plan.md) · [Исследование](research/api-resilience.md)
 - [Engineering case studies · Инженерные разборы](cases/README.md)
 
 - [План v0.11.0 · Защита от циклических вызовов](development/v0.11.0-plan.md) · [ADR 010](development/adr/010-agent-loop-protection.md) · [Проверки](development/v0.11.0-review.md)
