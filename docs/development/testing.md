@@ -380,6 +380,13 @@ the content check still rejects the archive.
 
 ### Release documentation gate
 
+Before tagging, compare the [ADR register](adr/README.md) with the numbered
+decisions in that directory. Count each decision once, excluding companion
+plans. For changed behavior, verify the status, implementation links and test
+evidence against the release commit. Update the affected decisions and
+[architecture diagrams](architecture.md), preserving historical context.
+Record any superseded scope and unresolved checks in the release review.
+
 The documentation check requires nonempty English and Russian privacy
 policies, SECURITY.md and LICENSE even without a tag. Both root READMEs
 must link to the corresponding policy, security instructions and license.

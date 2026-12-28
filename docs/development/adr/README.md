@@ -1,0 +1,26 @@
+# Реестр архитектурных решений
+
+[Архитектура](../architecture.md) · [Проверка перед релизом](../testing.md#release-documentation-gate) · [Дорожная карта](../../ROADMAP.md)
+
+Сверено 29 декабря 2026 года для v0.11.0. В таблице приведены действующие
+границы решений. В исходных документах сохранены предложения и ограничения
+на момент обсуждения. Полностью отменённых решений нет.
+
+| ADR | Статус | Что действует сейчас | Код и проверки |
+|---|---|---|---|
+| [001 · Минимальный сервер](001-minimal-stdio-server.md) | Действует | Один аккаунт на процесс. STDIO остаётся транспортом по умолчанию. ADR 002 расширяет выбор источника токена, ADR 008 добавляет HTTP. | [ToolConfiguration](../../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolConfiguration.java) · [Отчёт v0.2.0](../v0.2.0-review.md) |
+| [002 · Токен Threads](002-threads-token-lifecycle.md) | Действует для v1 | В режиме v1 один процесс управляет файлом. Для общего хранилища v2 эту часть заменяет ADR 003. | [TokenLifecycleService](../../../src/main/java/ru/letenkov/threadsmcp/token/TokenLifecycleService.java) · [Отчёт v0.3.0](../v0.3.0-review.md) |
+| [003 · Передача роли Writer](003-token-writer-handoff.md) | Реализовано | В общем хранилище STDIO v2 только владелец блокировки продлевает токен. После его выхода роль может перейти другому процессу. | [RenewalCoordinator](../../../src/main/java/ru/letenkov/threadsmcp/token/RenewalCoordinator.java) · [Отчёт v0.4.0](../v0.4.0-review.md) |
+| [004 · Подтверждение записи](004-desktop-publishing.md) | Реализовано | Desktop отдельно разрешает посты и ответы. Перед отправкой пользователь подтверждает содержимое. HTTP остаётся доступным только для чтения. | [DesktopPublishing](../../../src/main/java/ru/letenkov/threadsmcp/service/DesktopPublishing.java) · [Отчёт v0.5.0](../v0.5.0-review.md) |
+| [005 · Доступ к файлу](005-desktop-media-access.md) | Реализовано частично | Сохранены ограничения папки и согласие на чтение. Вместо отдельного эксперимента с размерами файла используется предпросмотр из ADR 006. | [LocalImage](../../../src/main/java/ru/letenkov/threadsmcp/service/LocalImage.java) · [Отчёт v0.6.0](../v0.6.0-review.md) |
+| [006 · Публикация изображения](006-desktop-image-publishing.md) | Эксперимент | Доступны имитация и отправка через Facebook Page с отдельным подтверждением. Проверка доступности через 24–48 часов остаётся открытой. | [ImagePublication](../../../src/main/java/ru/letenkov/threadsmcp/client/ImagePublication.java) · [Отчёт v0.6.0](../v0.6.0-review.md) |
+| [007 · Качество Java](007-code-quality.md) | Действует | В сборке применяются Spotless и Checkstyle. Архитектурные ограничения проверяются с помощью ArchUnit. | [pom.xml](../../../pom.xml) · [ArchitectureTest](../../../src/test/java/ru/letenkov/threadsmcp/ArchitectureTest.java) · [Отчёт v0.8.2](../v0.8.2-review.md) |
+| [008 · Streamable HTTP](008-http-deployment.md) | Проверено на стенде | Проверены публичный HTTPS, Auth0 и чтение в ChatGPT для одного владельца. Готовность к промышленной эксплуатации оценивается отдельно. | [HttpSecurityConfiguration](../../../src/main/java/ru/letenkov/threadsmcp/config/HttpSecurityConfiguration.java) · [Отчёт v0.9.0](../v0.9.0-review.md) |
+| [009 · Квоты и повторы](009-meta-quota.md) | Реализовано | Ограничение отправок и пауза действуют в пределах процесса. | [MetaQuota](../../../src/main/java/ru/letenkov/threadsmcp/client/MetaQuota.java) · [Отчёт v0.10.0](../v0.10.0-review.md) |
+| [010 · Защита от циклов](010-agent-loop-protection.md) | Реализовано | У одного владельца история повторных ошибок сохраняется при смене HTTP-сессии в одном процессе. | [ReadLoopGuard](../../../src/main/java/ru/letenkov/threadsmcp/mcp/ReadLoopGuard.java) · [Отчёт v0.11.0](../v0.11.0-review.md) |
+| [011 · HTTP-образ в GHCR](011-ghcr-image.md) | Реализовано | Для воспроизводимого развёртывания фиксируем digest индекса двух платформ. | [http_image.py](../../../scripts/http_image.py) · [CI](../../../.github/workflows/ci.yml) · [Отчёт v0.11.0](../v0.11.0-review.md) |
+
+[План передачи роли Writer](003-token-writer-handoff-plan.md) относится к ADR 003.
+При изменении решения укажите, какие режимы затронуты, дайте ссылки на
+реализацию и проверку. Если решение заменено, свяжите обе записи и сохраните
+исходное обоснование.

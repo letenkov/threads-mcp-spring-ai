@@ -235,15 +235,14 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-Schedule a separate documentation change outside v0.11.0. Preserve the history
-of each decision and link its current status to implementation evidence.
+The [ADR register](development/adr/README.md) records the review against v0.11.0.
+Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
-Отдельная задача без привязки к выпуску v0.11.0.
-
-1. Создать реестр ADR и сверить статусы 001–008 с кодом и отчётами. Сохранить исходные решения и указать, какие из них заменены.
-2. Описать защиту квоты и повторы запросов в ADR 009, выпуск образов в GHCR в ADR 011. Связать их с существующими решениями.
-3. Обновить схемы в [архитектуре](development/architecture.md) и добавить проверку актуальности ADR в чек-лист релиза.
-4. Проверить ссылки, сборку документации и соответствие реестра файлам ADR.
+29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
+Добавили [квоты и повторы](development/adr/009-meta-quota.md) и
+[выпуск образов в GHCR](development/adr/011-ghcr-image.md). Обновили
+[схемы](development/architecture.md). При подготовке следующих релизов
+проверяем решения, затронутые изменениями.
 
 ### Why 779 tests missed an MCP retry loop · Почему 779 тестов не поймали зацикливание агента
 
