@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Tests
+
+- Add an opt-in [HTTP read baseline](docs/development/api-resilience-baseline.md) for all eight read tools, concurrent sessions and upstream failures.
+
 ### Documentation
 
 - Add an [ADR register](docs/development/adr/README.md), document Meta request limits and GHCR publishing, and include decision review in the release checklist.

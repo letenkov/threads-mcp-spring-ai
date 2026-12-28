@@ -1,0 +1,222 @@
+package ru.letenkov.threadsmcp.config;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ResponseCreator;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import ru.letenkov.threadsmcp.client.QuotaFixture;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+// Opt-in snapshot of v0.11.0. Request counts will intentionally change as protections are introduced.
+class HttpReadBaseline {
+    static final int CLIENTS = 5;
+    private static final int SAMPLES = 10;
+    private static final JsonMapper JSON = JsonMapper.shared();
+    private final AtomicInteger ids = new AtomicInteger(1);
+
+    record Reply(JsonNode message, int bytes) {}
+
+    interface Caller {
+        Reply call(int session, String request) throws Exception;
+    }
+
+    private record Read(String tool, String path, String fixture, Map<String, ?> args) {}
+
+    private record Sample(long nanos, int bytes) {}
+
+    @Test
+    @Timeout(60)
+    void measure() throws Exception {
+        new HttpTransportTest().measureReads(this);
+    }
+
+    void run(QuotaFixture upstream, Caller caller) throws Exception {
+        var post = Map.of("threadId", "123");
+        var metrics = Map.of(
+                "target", "ACCOUNT", "metrics", List.of("views", "likes"), "since", 1726358400L, "until", 1726617600L);
+        var reads = List.of(
+                new Read("threads_get_profile", "me", "profile", Map.of()),
+                new Read("threads_get_threads", "me/threads", "posts", Map.of()),
+                new Read("threads_get_thread", "123", "post", post),
+                new Read("threads_get_replies", "123/replies", "replies", post),
+                new Read("threads_get_conversation", "123/conversation", "conversation", post),
+                new Read("threads_get_mentions", "me/mentions", "mentions", Map.of()),
+                new Read("threads_get_insights", "me/threads_insights", "account", metrics),
+                new Read("threads_search_posts", "keyword_search", "search", Map.of("query", "Java")));
+        for (Read read : reads) {
+            sequential(upstream, caller, read);
+            gatewayFailure(upstream, caller, read);
+        }
+        parallel(upstream, caller, true);
+        parallel(upstream, caller, false);
+        failures(upstream, caller);
+    }
+
+    private static void countReads(
+            QuotaFixture upstream, Read read, AtomicInteger owners, AtomicInteger main, ResponseCreator response)
+            throws IOException {
+        String profile = fixture("profile");
+        upstream.expectReads(request -> {
+            assertEquals(HttpMethod.GET, request.getMethod());
+            String path = request.getURI().getPath();
+            if (!read.path().equals("me") && path.equals("/v1.0/me")) {
+                owners.incrementAndGet();
+                return withSuccess(profile, MediaType.APPLICATION_JSON).createResponse(request);
+            }
+            assertEquals("/v1.0/" + read.path(), path);
+            main.incrementAndGet();
+            return response.createResponse(request);
+        });
+    }
+
+    private void sequential(QuotaFixture upstream, Caller caller, Read read) throws Exception {
+        upstream.advance(Duration.ofMinutes(2));
+        var owners = new AtomicInteger();
+        var main = new AtomicInteger();
+        var success = withSuccess(fixture(read.fixture()), MediaType.APPLICATION_JSON);
+        countReads(upstream, read, owners, main, success);
+        call(caller, 0, read.tool(), read.args(), null);
+        owners.set(0);
+        main.set(0);
+        var samples = new ArrayList<Sample>();
+        for (int i = 0; i < SAMPLES; i++) {
+            samples.add(call(caller, 0, read.tool(), read.args(), null));
+        }
+        upstream.verifyAndReset();
+        assertEquals(read.path().equals("me") ? 0 : SAMPLES, owners.get());
+        assertEquals(SAMPLES, main.get());
+        var times = samples.stream().mapToLong(Sample::nanos).sorted().toArray();
+        double medianMs = (times[SAMPLES / 2 - 1] + times[SAMPLES / 2]) / 2_000_000.0;
+        double bytes = samples.stream().mapToInt(Sample::bytes).average().orElseThrow();
+        System.err.printf(
+                Locale.ROOT,
+                "R0 %s calls=%d owners=%d main=%d median_ms=%.2f mean_bytes=%.1f%n",
+                read.tool(),
+                SAMPLES,
+                owners.get(),
+                main.get(),
+                medianMs,
+                bytes);
+    }
+
+    private void gatewayFailure(QuotaFixture upstream, Caller caller, Read read) throws Exception {
+        var owners = new AtomicInteger();
+        var attempts = new AtomicInteger();
+        countReads(upstream, read, owners, attempts, withRawStatus(503));
+        call(caller, 0, read.tool(), read.args(), "UPSTREAM_ERROR");
+        upstream.verifyAndReset();
+        assertEquals(read.path().equals("me") ? 0 : 1, owners.get());
+        assertEquals(2, attempts.get());
+        System.err.printf("R0 %s 503 owners=%d attempts=%d%n", read.tool(), owners.get(), attempts.get());
+    }
+
+    private void parallel(QuotaFixture upstream, Caller caller, boolean same) throws Exception {
+        upstream.advance(Duration.ofMinutes(2));
+        var owners = new AtomicInteger();
+        var main = new AtomicInteger();
+        var arrived = new CountDownLatch(CLIENTS);
+        String profile = fixture("profile");
+        upstream.expectReads(request -> {
+            assertEquals(HttpMethod.GET, request.getMethod());
+            String path = request.getURI().getPath();
+            if (path.equals("/v1.0/me")) {
+                owners.incrementAndGet();
+                return withSuccess(profile, MediaType.APPLICATION_JSON).createResponse(request);
+            }
+            String id = path.substring("/v1.0/".length());
+            main.incrementAndGet();
+            arrived.countDown();
+            try {
+                if (!arrived.await(3, TimeUnit.SECONDS)) {
+                    throw new IOException("Main reads did not overlap");
+                }
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+                throw new IOException(stopped);
+            }
+            return withSuccess(JSON.writeValueAsString(Map.of("id", id)), MediaType.APPLICATION_JSON)
+                    .createResponse(request);
+        });
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new ArrayList<Future<Sample>>();
+            for (int i = 0; i < CLIENTS; i++) {
+                int session = i;
+                String id = Integer.toString(same ? 123 : 123 + i);
+                results.add(
+                        pool.submit(() -> call(caller, session, "threads_get_thread", Map.of("threadId", id), null)));
+            }
+            for (var result : results) {
+                result.get();
+            }
+        }
+        upstream.verifyAndReset();
+        assertEquals(CLIENTS, owners.get());
+        assertEquals(CLIENTS, main.get());
+        System.err.printf("R0 parallel same=%s calls=%d owners=%d main=%d%n", same, CLIENTS, owners.get(), main.get());
+    }
+
+    private void failures(QuotaFixture upstream, Caller caller) throws Exception {
+        upstream.advance(Duration.ofMinutes(2));
+        var post = Map.of("threadId", "123");
+        for (int i = 0; i < SAMPLES; i++) {
+            upstream.expectOwner();
+            upstream.expectPost(503);
+            upstream.expectPost(503);
+            call(caller, i % CLIENTS, "threads_get_thread", post, "UPSTREAM_ERROR");
+            upstream.verifyAndReset();
+        }
+        upstream.expectOwner();
+        upstream.expectPost(429);
+        call(caller, 0, "threads_get_thread", post, "RATE_LIMITED");
+        upstream.verifyAndReset();
+        call(caller, 1, "threads_get_profile", Map.of(), "RATE_LIMITED");
+        upstream.verifyAndReset();
+        System.err.printf(
+                "R0 503 calls=%1$d owners=%1$d main=%1$d retries=%1$d; 429 follow-up dispatches=0%n", SAMPLES);
+    }
+
+    private Sample call(Caller caller, int session, String tool, Map<String, ?> args, String error) throws Exception {
+        int id = ids.incrementAndGet();
+        var params = Map.of("name", tool, "arguments", args);
+        String request =
+                JSON.writeValueAsString(Map.of("jsonrpc", "2.0", "id", id, "method", "tools/call", "params", params));
+        long start = System.nanoTime();
+        Reply reply = caller.call(session, request);
+        long elapsed = System.nanoTime() - start;
+        assertEquals(id, reply.message().path("id").asInt());
+        var result = reply.message().required("result");
+        assertEquals(error != null, result.path("isError").asBoolean());
+        var content = result.required("structuredContent");
+        if (error != null) {
+            assertEquals(error, content.path("code").asString());
+        } else if (tool.equals("threads_get_thread")) {
+            assertEquals(args.get("threadId"), content.path("id").asString());
+        }
+        return new Sample(elapsed, reply.bytes());
+    }
+
+    private static String fixture(String name) throws IOException {
+        return new ClassPathResource("fixtures/" + name + ".json").getContentAsString(UTF_8);
+    }
+}

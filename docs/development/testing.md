@@ -35,6 +35,10 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
+Run the optional [HTTP read baseline](api-resilience-baseline.md) with
+`./mvnw -B --no-transfer-progress test -Dtest=HttpReadBaseline` to measure
+request counts across five sessions, response sizes and local latency.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).
