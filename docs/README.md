@@ -24,6 +24,7 @@
 | [Configure the server](en/configuration.md) | [Настроить сервер](ru/configuration.md) |
 | [JAR and the Threads MCP plugin on Windows, macOS and Linux](en/plugin-installation.md) | [JAR и плагин Threads MCP на Windows, macOS и Linux](ru/plugin-installation.md) |
 | [Share a token across local STDIO sessions](en/shared-stdio.md) | [Использовать общий токен в локальных сеансах STDIO](ru/shared-stdio.md) |
+| [Run the GHCR image with Docker Compose](en/http-deployment.md#ghcr) | [Запустить образ из GHCR через Docker Compose](ru/http-deployment.md#ghcr) |
 | [Test Streamable HTTP](en/streamable-http.md) | [Проверить Streamable HTTP](ru/streamable-http.md) |
 | [Test ChatGPT through OpenAI Tunnel](en/openai-tunnel.md) | [Проверить ChatGPT через OpenAI Tunnel](ru/openai-tunnel.md) |
 | [Use Inspector with your account](en/mcp-inspector.md) | [Проверить аккаунт через Inspector](ru/mcp-inspector.md) |

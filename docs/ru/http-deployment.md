@@ -5,11 +5,71 @@
 [Настройки и команды](streamable-http.md)
 
 Для локального STDIO прокси не нужен. Разделы 1–5 описывают отдельный JAR v0.9.0.
-Для проверки в Docker используйте [исходники v0.9.0](https://github.com/letenkov/threads-mcp-spring-ai/tree/v0.9.0). Файлы Compose
-и NGINX в ZIP плагина не входят. [Результаты проверок](../development/v0.9.0-review.md)
-включают локальные тесты и стенд Ubuntu для одного владельца.
 
-### Локальная проверка через Docker Compose
+## GHCR
+
+В GitHub Container Registry (GHCR) доступен образ для Linux AMD64 и ARM64. На хосте нужны Bash, Docker и
+Compose с поддержкой `!reset`. Java входит в образ, Maven не требуется.
+Тег `0.9.0` закрепляет версию, а `0.9` следует за последним опубликованным
+патчем серии. Для воспроизводимой установки ниже указан digest версии 0.9.0.
+
+### Проверка без токена Meta
+
+Распакуйте [проверенный снимок репозитория](https://github.com/letenkov/threads-mcp-spring-ai/archive/21a87913f04102f46a670fa8cf86c910ea0474e7.zip) и откройте его корень в Bash.
+Файл `deploy/http/compose.image.yaml` добавили после выпуска исходников
+`v0.9.0`. В ZIP плагина файлов Compose нет.
+
+```bash
+export HTTP_IMAGE_DIGEST=sha256:7256ab7ace8b2ef57429db9539d2ac6ac311b26199d7707e0b53880ca14a066d
+bash deploy/http/check.sh "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST"
+```
+
+Скрипт скачает образ и запустит его без открытых портов. До и после перезапуска
+ожидайте `metadata 200, challenge 401`. Две строки `PASS rejected` означают,
+что сервер отклонил некорректные настройки. Скрипт удалит временные контейнеры.
+
+### Запуск с HTTPS
+
+В том же сеансе Bash выполните `mkdir -p "$HOME/threads/tls"`. Храните эти файлы вне репозитория.
+
+1. Скопируйте [пример настроек](../../deploy/http/http.example.properties) в
+   `$HOME/threads/http.properties`. Заполните свойства по разделу 2. Дайте
+   UID 10001 доступ на чтение. При первом запуске не указывайте токен Meta.
+2. Скопируйте [nginx.conf](../../deploy/http/nginx.conf) в `$HOME/threads/nginx.conf`.
+   Замените `mcp.example.org` своим доменом. Поместите `fullchain.pem` и `privkey.pem`
+   в `$HOME/threads/tls`. Обеспечьте UID 101 доступ к конфигурации и сертификатам.
+   Ограничьте доступ к ключу и настройкам сервера.
+
+```bash
+export HTTP_SETTINGS_FILE="$HOME/threads/http.properties"
+export TLS_DIR="$HOME/threads/tls" HTTPS_PORT=18443
+export NGINX_CONFIG="$HOME/threads/nginx.conf"
+dc=(docker compose --env-file /dev/null -p threads-ghcr
+    -f deploy/http/compose.yaml -f deploy/http/compose.image.yaml
+    -f deploy/http/compose.https.yaml)
+"${dc[@]}" up -d --no-build --pull always --wait --wait-timeout 90
+"${dc[@]}" ps
+```
+
+Порт HTTPS доступен только на хосте. Подставьте имя из доверенного сертификата.
+Ожидайте 200 для метаданных и 401 для запроса без авторизации.
+
+```bash
+domain=mcp.example.org
+for path in /.well-known/oauth-protected-resource/mcp /mcp; do
+  curl -q --noproxy '*' --connect-to "$domain:443:127.0.0.1:$HTTPS_PORT" \
+    -sS -o /dev/null -w "%{http_code} $path\n" "https://$domain$path"
+done
+```
+
+Для ChatGPT Web потребуется внешний HTTPS на порту 443 с маршрутом к локальному
+слушателю. После проверки OAuth добавьте `threads.api.access-token` и
+`threads.api.expected-user-id` в приватный файл настроек. Пересоздайте оба
+контейнера командой `"${dc[@]}" up -d --force-recreate --no-build --wait`.
+После повторного подключения вызовите `threads_get_profile`. Для остановки выполните `"${dc[@]}" down`.
+[Результаты проверки образа](../development/v0.9.0-review.md#ghcr).
+
+## Проверка сборки из исходников
 
 В корне проекта с JDK 21, Docker Compose, Node.js 22+, Python 3, OpenSSL и awk выполните
 

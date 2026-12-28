@@ -7,7 +7,7 @@
 Экспериментальная функция · [Изображения в Desktop](docs/ru/images.md)
 
 Читайте Threads в нескольких локальных сеансах Codex с одним аккаунтом
-и автоматическим продлением токена. Установите Java 21 отдельно.
+и автоматическим продлением токена. Для локального плагина установите Java 21 отдельно.
 При запуске отдельного JAR по умолчанию действует ручной режим.
 
 В [плагине Desktop](docs/ru/publishing.md) можно включить публикацию текстовых постов
@@ -84,7 +84,12 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 По умолчанию используется STDIO. Через [Streamable HTTP](docs/ru/streamable-http.md) доступно только чтение.
 
-В ветке развёртывания можно [проверить HTTPS локально](docs/ru/http-deployment.md) через Docker Compose и NGINX без токена Meta. Для STDIO Docker не нужен.
+Для ChatGPT Web доступен [готовый образ из GHCR](docs/ru/http-deployment.md#ghcr)
+для Linux AMD64 и ARM64. Java входит в образ. Для STDIO Docker не нужен.
+
+```bash
+docker pull ghcr.io/letenkov/threads-mcp:0.9.0
+```
 
 ```mermaid
 flowchart LR

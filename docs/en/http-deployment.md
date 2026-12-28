@@ -5,11 +5,72 @@
 [Settings and commands](streamable-http.md)
 
 Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.9.0 JAR.
-Use the [v0.9.0 sources](https://github.com/letenkov/threads-mcp-spring-ai/tree/v0.9.0) for Docker checks. Compose and NGINX files are
-separate from the plugin ZIP. The [verification report](../development/v0.9.0-review.md)
-covers local tests and a single-owner Ubuntu deployment.
 
-### Local Docker Compose check
+## GHCR
+
+The GitHub Container Registry (GHCR) image for Linux AMD64 and ARM64 includes Java. The host needs Bash, Docker
+and Compose with `!reset` support. You can skip Maven. Use `0.9.0` for the
+exact version or `0.9` to follow the newest published patch in the series.
+The commands below pin the digest of 0.9.0 for a reproducible installation.
+
+### Test without a Meta token
+
+Extract the [tested repository snapshot](https://github.com/letenkov/threads-mcp-spring-ai/archive/21a87913f04102f46a670fa8cf86c910ea0474e7.zip) and open its root in Bash.
+The `deploy/http/compose.image.yaml` file was added after the `v0.9.0` source
+release. The plugin ZIP does not include Compose files.
+
+```bash
+export HTTP_IMAGE_DIGEST=sha256:7256ab7ace8b2ef57429db9539d2ac6ac311b26199d7707e0b53880ca14a066d
+bash deploy/http/check.sh "ghcr.io/letenkov/threads-mcp@$HTTP_IMAGE_DIGEST"
+```
+
+The script pulls the image and starts it without publishing ports. Expect
+`metadata 200, challenge 401` before and after restart. Two `PASS rejected`
+lines confirm that the server rejected invalid settings. The script removes
+the temporary containers.
+
+### Start with HTTPS
+
+In the same Bash session, run `mkdir -p "$HOME/threads/tls"`. Keep these files outside the repository.
+
+1. Copy the [settings example](../../deploy/http/http.example.properties) to
+   `$HOME/threads/http.properties`. Set the properties using section 2. Grant
+   UID 10001 read access. Omit the Meta token on the first run.
+2. Copy [nginx.conf](../../deploy/http/nginx.conf) to `$HOME/threads/nginx.conf`.
+   Replace `mcp.example.org` with your domain. Place `fullchain.pem` and `privkey.pem`
+   in `$HOME/threads/tls`. Grant UID 101 read access to the configuration and TLS files.
+   Restrict access to the private key and server settings.
+
+```bash
+export HTTP_SETTINGS_FILE="$HOME/threads/http.properties"
+export TLS_DIR="$HOME/threads/tls" HTTPS_PORT=18443
+export NGINX_CONFIG="$HOME/threads/nginx.conf"
+dc=(docker compose --env-file /dev/null -p threads-ghcr
+    -f deploy/http/compose.yaml -f deploy/http/compose.image.yaml
+    -f deploy/http/compose.https.yaml)
+"${dc[@]}" up -d --no-build --pull always --wait --wait-timeout 90
+"${dc[@]}" ps
+```
+
+The HTTPS listener is local to the host. Substitute the domain on your trusted
+certificate. Expect 200 for metadata and 401 for an unauthenticated request.
+
+```bash
+domain=mcp.example.org
+for path in /.well-known/oauth-protected-resource/mcp /mcp; do
+  curl -q --noproxy '*' --connect-to "$domain:443:127.0.0.1:$HTTPS_PORT" \
+    -sS -o /dev/null -w "%{http_code} $path\n" "https://$domain$path"
+done
+```
+
+For ChatGPT Web, route public HTTPS on port 443 to this local listener.
+After checking OAuth, add `threads.api.access-token` and `threads.api.expected-user-id`
+to the private settings file. Recreate both containers with
+`"${dc[@]}" up -d --force-recreate --no-build --wait`. Reconnect and call
+`threads_get_profile`. Stop the project with `"${dc[@]}" down`.
+[Image verification results](../development/v0.9.0-review.md#ghcr).
+
+## Test a source build
 
 From the repository root with JDK 21, Docker Compose, Node.js 22+, Python 3, OpenSSL and awk, run
 
