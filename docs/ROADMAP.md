@@ -145,6 +145,32 @@ Later version numbers are provisional.
 
 Номера последующих версий предварительные.
 
+### Meta API rate limits · Защита квоты Meta API
+
+**Planned, version pending.** Limit outbound Meta API requests per quota across
+sessions in the same server process. After HTTP 429 or an equivalent Graph API
+quota error, respect `Retry-After` or use a bounded fallback delay. During the
+pause, return `RATE_LIMITED` with the remaining `retryAfterSeconds` locally.
+Never retry writes automatically.
+
+**В плане, версия пока не назначена.** Ограничить частоту исходящих запросов к
+Meta API по каждой квоте для всех сессий одного процесса. После HTTP 429 или
+аналогичной ошибки квоты Graph API выдерживать паузу по `Retry-After`. Если
+заголовок отсутствует или некорректен, использовать резервную паузу с верхней
+границей. Во время паузы возвращать `RATE_LIMITED` и оставшееся время в
+`retryAfterSeconds` локально. Операции записи автоматически не повторять.
+
+**Acceptance.** Simulate a 60-second pause with a fake clock. Ten repeated calls
+across two sessions must cause zero additional requests against that quota,
+including owner checks. After expiry, the next read can proceed within the limit.
+
+**Критерий готовности.** В тесте с управляемыми часами задать паузу 60 секунд.
+Десять повторных вызовов из двух сессий за это время должны дать ноль новых
+запросов к Meta по этой квоте, включая проверки владельца. После паузы следующий
+запрос чтения проходит в пределах лимита.
+
+### Release targets · Цели релизов
+
 | Version | Goal and acceptance | Цель и критерий готовности |
 |---|---|---|
 | v1.0.0 | **Stable API.** Document supported tool schemas and compatibility rules. Verify upgrades, rollback and both transports. | **Стабильный API.** Зафиксировать схемы инструментов и правила совместимости. Проверить обновление, откат и оба транспорта. |
