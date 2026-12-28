@@ -4,18 +4,20 @@
 
 ### Added
 
-- Stop repeated failed reads in one MCP session before contacting Meta. By default, two identical eligible failures in 30 seconds block the same call for 60 seconds. Further calls return `AGENT_LOOP_DETECTED` with `retryable=false`. A shared quota pause takes precedence.
+- Stop repeated failed reads before contacting Meta. HTTP sessions of the configured owner share history within one server process, including after reconnects. By default, two identical eligible failures in 30 seconds block the same call for 60 seconds. Further calls return `AGENT_LOOP_DETECTED` with `retryable=false`. A shared quota pause takes precedence.
 - Protect active blocks when the 1,024-key history fills up. Reclaim expired entries on reads and expose the local rejection count as `threads.loop.rejected` when a Micrometer registry is available.
 - Configure the threshold, observation window and block duration with `THREADS_LOOP_THRESHOLD`, `THREADS_LOOP_WINDOW` and `THREADS_LOOP_BLOCK`.
 
 ### Documentation
+
+- Record the [ChatGPT session change observed on staging](docs/cases/2026-12-28-chatgpt-session-loop.md) and add a reusable case study template.
 
 - Document the blocked read response, client stop conditions and per-process limits in English and Russian. See the [local verification report](docs/development/v0.11.0-review.md).
 
 ### Tests
 
 - Exercise loop protection over HTTP for all eight read tools. Check that blocked calls skip owner verification, changed arguments reach the fixture, and temporary failures retain the existing retry budget.
-- Check read-call keys for all eight read tools, including default arguments, HTTP session isolation, JWT changes and reconnection.
+- Check read-call keys for all eight read tools, including default arguments, rejection of other subjects, JWT changes and reconnection. A three-session regression test verifies zero outbound calls during the block.
 - Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
 
 ### Changed

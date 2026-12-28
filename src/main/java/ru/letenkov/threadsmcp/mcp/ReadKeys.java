@@ -30,7 +30,7 @@ public final class ReadKeys {
         this.stdio = stdio;
     }
 
-    /** Only the server exchange supplies session identity. Ignore JSON-RPC IDs and request metadata. */
+    /** Require a valid HTTP session, but share failure history across sessions of the configured owner. */
     public Key key(McpSyncServerExchange exchange, CallToolRequest request) {
         return forSession(stdio ? null : exchange.sessionId(), request);
     }
@@ -60,12 +60,12 @@ public final class ReadKeys {
             }
             default -> throw new IllegalArgumentException("Expected a read tool");
         }
-        return new Key(ownerScope, digest(stdio ? "stdio" : sessionId, name, arguments));
+        return new Key(ownerScope, digest(name, arguments));
     }
 
-    private static byte[] digest(String session, String tool, Map<String, Object> arguments) {
+    private static byte[] digest(String tool, Map<String, Object> arguments) {
         try {
-            var bytes = JSON.writeValueAsBytes(List.of(session, tool, arguments));
+            var bytes = JSON.writeValueAsBytes(List.of(tool, arguments));
             return MessageDigest.getInstance("SHA-256").digest(bytes);
         } catch (NoSuchAlgorithmException unavailable) {
             throw new IllegalStateException("SHA-256 unavailable", unavailable);

@@ -55,9 +55,21 @@ public class QuotaFixture {
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
     }
 
+    public void expectUnavailablePost() {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/0?")))
+                .andRespond(withRawStatus(400)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":{\"code\":100,\"error_subcode\":33}}"));
+    }
+
     public void expectMissing(String path) {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/" + path + "?")))
                 .andRespond(withRawStatus(404).body("private-upstream-marker"));
+    }
+
+    public void expectProfileRateLimit() {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
+                .andRespond(withRawStatus(429).header("Retry-After", "60"));
     }
 
     public void expectOwnerBadRequest() {

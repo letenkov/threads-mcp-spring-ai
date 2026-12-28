@@ -78,11 +78,11 @@ class ReadKeysTest {
     }
 
     @Test
-    void scopesByServerAndSessionWithoutUsingMetadata() {
+    void sharesKeysAcrossSessionsOnlyWithinOneOwnerContext() {
         var request = new CallToolRequest("threads_get_profile", Map.of());
         var first = keys.forSession("a", request);
         assertEquals(first, keys.forSession("a", new CallToolRequest(request.name(), Map.of(), Map.of("id", "other"))));
-        assertNotEquals(first, keys.forSession("b", request));
+        assertEquals(first, keys.forSession("b", request));
         assertNotEquals(first, new ReadKeys(false).forSession("a", request));
         assertThrows(IllegalStateException.class, () -> keys.forSession(null, request));
         assertThrows(IllegalStateException.class, () -> keys.forSession(" ", request));
@@ -96,7 +96,7 @@ class ReadKeysTest {
         var request = new CallToolRequest(SEARCH, Map.of("query", "Java"), Map.of("sessionId", "b"));
         var first = keys.forSession("a", request);
         assertEquals(first, keys.forSession("a", new CallToolRequest(SEARCH, Map.of("query", "Java"))));
-        assertNotEquals(first, keys.forSession("b", request));
+        assertEquals(first, keys.forSession("b", request));
         var search = key(SEARCH, Map.of("query", "Java"));
         assertNotEquals(search, key(SEARCH, Map.of("query", "Java", "searchMode", "TAG")));
         assertNotEquals(search, key(SEARCH, Map.of("query", "Java", "searchType", "TOP")));
