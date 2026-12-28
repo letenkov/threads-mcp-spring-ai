@@ -2,7 +2,7 @@
 
 English · [Русский](README.ru.md)
 
-**v0.10.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+**v0.11.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
 
 Experimental · [Desktop images](docs/en/images.md)
 
@@ -21,15 +21,20 @@ If Threads asks you to wait, other sessions on the same server see the
 [remaining delay](docs/en/troubleshooting.md) without another API request.
 The server can retry a temporary gateway failure once during a read.
 
+If an agent keeps asking for the same unavailable post, the server returns
+[`AGENT_LOOP_DETECTED`](docs/en/troubleshooting.md#repeated-reads) on the third call
+after two matching failures within 30 seconds. The 60-second block also applies
+when the same owner opens a new HTTP session on this server.
+
 **Choose a connection**
 
-- [v0.10.0 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.10.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
+- [v0.11.0 JAR](docs/en/installation.md) for standalone MCP clients.
+- [Local plugin for v0.11.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Eight read tools in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
 - [Self-hosted ChatGPT Web](docs/en/http-deployment.md) with Docker Compose, HTTPS and OAuth for one owner. Eight read tools.
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.10.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.10.0)
+[![Release](https://img.shields.io/badge/release-v0.11.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.11.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
@@ -38,9 +43,9 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.10.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.10.0)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.10.0.md) ·
-[Verification report](docs/development/v0.10.0-review.md)
+**[Download v0.11.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.11.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.11.0.md) ·
+[Verification report](docs/development/v0.11.0-review.md)
 
 ## Quick start without a Threads account
 
@@ -92,7 +97,7 @@ For ChatGPT Web, use the [prebuilt GHCR image](docs/en/http-deployment.md#ghcr)
 for Linux AMD64 or ARM64. Java is included. STDIO works without Docker.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.10.0
+docker pull ghcr.io/letenkov/threads-mcp:0.11.0
 ```
 
 ```mermaid
@@ -101,12 +106,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | Support and [verification scope](docs/development/v0.10.0-review.md#client-checks) |
+| Client | Support and [verification scope](docs/development/v0.11.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.10.0-review.md#client-checks) checked with offline fixtures. Linux installation unverified. No native Windows ZIP support |
+| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.11.0-review.md#client-checks) checked with offline fixtures. Linux installation unverified. No native Windows ZIP support |
 | ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). [Self-hosted HTTPS](docs/en/streamable-http.md) verified in Chrome with Auth0 and all eight read tools |
 
 ## Connect your account
