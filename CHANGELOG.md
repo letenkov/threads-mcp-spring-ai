@@ -10,7 +10,7 @@
 
 ### Documentation
 
-- Record the [ChatGPT session change observed on staging](docs/cases/2026-12-28-chatgpt-session-loop.md) and add a reusable case study template.
+- Document the [ChatGPT staging results before and after the fix](docs/cases/2026-12-28-chatgpt-session-loop.md). The third identical read now returns `AGENT_LOOP_DETECTED`. Include a reusable case study template.
 
 - Document the blocked read response, client stop conditions and per-process limits in English and Russian. See the [local verification report](docs/development/v0.11.0-review.md).
 
