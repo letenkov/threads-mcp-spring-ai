@@ -42,6 +42,7 @@
 
 ## Development · Разработка
 
+- [Реестр архитектурных решений](development/adr/README.md) · [Квоты и повторы · ADR 009](development/adr/009-meta-quota.md) · [Публикация HTTP-образа · ADR 011](development/adr/011-ghcr-image.md)
 - [Engineering case studies · Инженерные разборы](cases/README.md)
 
 - [План v0.11.0 · Защита от циклических вызовов](development/v0.11.0-plan.md) · [ADR 010](development/adr/010-agent-loop-protection.md) · [Проверки](development/v0.11.0-review.md)
@@ -59,14 +60,14 @@
 - [Build](development/building.md) · [Tests and CI](development/testing.md) · [Architecture](development/architecture.md) · [Threads API](development/threads-api.md)
 - [Требования](development/requirements.md) · [Решение о локальном STDIO](development/adr/001-minimal-stdio-server.md)
 - [Управление токеном · ADR 002](development/adr/002-threads-token-lifecycle.md) · [План и журнал v0.3.0](development/v0.3.0-plan.md)
-- [Передача роли Writer между процессами STDIO · проект ADR 003](development/adr/003-token-writer-handoff.md) · [Исследование M7.0.3](research/chatgpt-desktop-multiprocess.md)
+- [Передача роли Writer между процессами STDIO · ADR 003](development/adr/003-token-writer-handoff.md) · [Исследование M7.0.3](research/chatgpt-desktop-multiprocess.md)
 - [План реализации ADR 003 и критерии приёмки](development/adr/003-token-writer-handoff-plan.md) · [Проверка пакета Shared STDIO · T9](research/codex-desktop-shared-stdio.md)
 - [Ввод секретов в ChatGPT Desktop · проверка настроек локального плагина](research/chatgpt-desktop-plugin-credentials.md)
 - [План и журнал v0.4.0](development/v0.4.0-plan.md)
 - [Подтверждение публикаций · ADR 004](development/adr/004-desktop-publishing.md) · [План v0.5.0 и приёмка P5](development/v0.5.0-plan.md) · [Проверки v0.5.0](development/v0.5.0-review.md) · [Исследование Elicitation](research/chatgpt-desktop-publishing.md)
 - [Изображения v0.6.0 и эксперименты с видео · исследования Desktop](research/chatgpt-desktop-media-publishing.md) · [Вложения из чата](research/chatgpt-desktop-file-inputs.md)
-- [Выбор изображения вне фиксированной папки](research/chatgpt-desktop-file-selection.md) · [Доступ к локальному изображению · проект ADR 005](development/adr/005-desktop-media-access.md)
-- [Публикация изображений · проект ADR 006](development/adr/006-desktop-image-publishing.md) · [План v0.6.0 и критерии приёмки](development/v0.6.0-plan.md) · [Проверки v0.6.0](development/v0.6.0-review.md)
+- [Выбор изображения вне фиксированной папки](research/chatgpt-desktop-file-selection.md) · [Доступ к локальному изображению · ADR 005](development/adr/005-desktop-media-access.md)
+- [Публикация изображений · ADR 006](development/adr/006-desktop-image-publishing.md) · [План v0.6.0 и критерии приёмки](development/v0.6.0-plan.md) · [Проверки v0.6.0](development/v0.6.0-review.md)
 - [Local image preview](en/images.md) · [Локальный предпросмотр](ru/images.md) · [Отчёт и ручная проверка](development/image-simulation-review.md)
 - [Проверка предпросмотра на встроенных изображениях](../examples/experiments/image-preview/README.md)
 - [Roadmap · План развития](ROADMAP.md) · [План документации](DOCUMENTATION_REFACTORING_PLAN.md)

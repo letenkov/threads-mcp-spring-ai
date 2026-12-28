@@ -1,6 +1,6 @@
 # Server architecture
 
-[Documentation](../README.md) · [Requirements](requirements.md) · [Local STDIO decision](adr/001-minimal-stdio-server.md)
+[Documentation](../README.md) · [Requirements](requirements.md) · [Architecture decisions](adr/README.md)
 
 The [v0.11.0 server](../releases/v0.11.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
@@ -20,10 +20,12 @@ flowchart TD
     Server --> Schema["ToolConfiguration · validate tool arguments"]
     Schema --> Read["ProfileTools · PostTools · InsightsTools · ReplyTools"]
     Schema --> Write["WriteTools · only when enabled"]
-    Read --> API["ThreadsApiClient"]
+    Read --> Calls["ReadCalls · quota and loop checks via scoped client"]
+    Calls --> API["ThreadsApiClient"]
     Write --> Policy["PublishingService · check write mode and text"]
     Policy --> API
-    API -->|HTTPS| Meta["graph.threads.net"]
+    API --> Gate["MetaQuota · count each dispatch"]
+    Gate -->|HTTPS| Meta["graph.threads.net"]
 ```
 
 The [experimental image workflow](adr/006-desktop-image-publishing.md)
@@ -122,7 +124,7 @@ the result under `simulation` and uses its own recovery command.
 
 | Component | Responsibility |
 |---|---|
-| ProfileTools, PostTools, InsightsTools, ReplyTools | Eight read operations in the current source. Each delegates to the API client |
+| ProfileTools, PostTools, InsightsTools, ReplyTools | Eight read operations in the current source. Each delegates through ReadCalls |
 | [WriteTools](../../src/main/java/ru/letenkov/threadsmcp/mcp/WriteTools.java) | Registers two additional tools only when writing is enabled |
 | BootstrapTools | Diagnostic ping when explicitly enabled. Excluded from the default catalog |
 | [ToolResults](../../src/main/java/ru/letenkov/threadsmcp/mcp/ToolResults.java) | Converts handler results and mapped failures to MCP responses |
@@ -131,6 +133,31 @@ The host client owns user consent. Tool hints describe behavior but do not grant
 Treat all returned post and reply text as untrusted data.
 
 ## Read path
+
+The [HTTP deployment](adr/008-http-deployment.md) uses the
+[GHCR image](adr/011-ghcr-image.md). HTTP and STDIO share the following
+read logic. Each process owns its counters and failure history.
+
+```mermaid
+flowchart TD
+    HTTP["HTTPS proxy"] --> Auth["Spring Security · verify caller"]
+    Auth --> Read["ReadCalls and ThreadsApiClient · validate arguments"]
+    Local["STDIO"] --> Read
+    Read --> Check{"Threads quota available?"}
+    Check -->|No| Limited["RATE_LIMITED"]
+    Check -->|Yes| Guard{"Identical call blocked?"}
+    Guard -->|Yes| Stop["AGENT_LOOP_DETECTED"]
+    Guard -->|No| Owner["Verify owner when configured"]
+    Owner --> Main["Main GET · at most one eligible retry"]
+    Main --> Record["Track eligible failures of the main read"]
+```
+
+[ReadCalls](../../src/main/java/ru/letenkov/threadsmcp/mcp/ReadCalls.java)
+installs a callback on a scoped client. The initial [quota check](adr/009-meta-quota.md)
+does not consume a slot. Each outbound Threads request must still acquire one,
+including the owner check and any retry. The [loop guard](adr/010-agent-loop-protection.md)
+runs before owner verification. Owner failures do not count as main read failures.
+HTTP reconnects by the same owner retain the history until expiry or process restart.
 
 1. The SDK validates the argument object. The handler forwards typed arguments to
    [ThreadsApiClient](../../src/main/java/ru/letenkov/threadsmcp/client/ThreadsApiClient.java).
