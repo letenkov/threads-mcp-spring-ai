@@ -22,6 +22,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 public class FixtureServer {
@@ -34,17 +35,19 @@ public class FixtureServer {
     ThreadsApiClient fixtureClient(ThreadsProperties properties) {
         var builder = RestClient.builder();
         var mock = MockRestServiceServer.bindTo(builder).build();
+        // A single profile tool call over either transport must recover from this gateway failure.
+        String profile = "https://graph.threads.net/v1.0/me"
+                + "?fields=id,username,name,threads_biography,threads_profile_picture_url";
+        mock.expect(requestTo(profile))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer fixture-secret"))
+                .andRespond(withRawStatus(503));
+        mock.expect(requestTo(profile))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer fixture-secret"))
+                .andRespond(withSuccess(new ClassPathResource("fixtures/profile.json"), MediaType.APPLICATION_JSON));
         for (String file : new String[] {
-            "profile",
-            "search",
-            "mentions",
-            "posts",
-            "post",
-            "account",
-            "demographics",
-            "insights",
-            "replies",
-            "conversation"
+            "search", "mentions", "posts", "post", "account", "demographics", "insights", "replies", "conversation"
         }) {
             mock.expect(anything())
                     .andExpect(header("Authorization", "Bearer fixture-secret"))

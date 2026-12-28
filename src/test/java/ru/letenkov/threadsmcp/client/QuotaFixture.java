@@ -34,14 +34,19 @@ public class QuotaFixture {
         now = now.plus(elapsed);
     }
 
-    public void expectRead(boolean limited) {
+    public void expectOwner() {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
+    }
+
+    public void expectPost(int status) {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/123?")))
                 .andRespond(
-                        limited
-                                ? withRawStatus(429).header("Retry-After", "60")
-                                : withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON));
+                        switch (status) {
+                            case 200 -> withSuccess("{\"id\":\"123\"}", MediaType.APPLICATION_JSON);
+                            case 429 -> withRawStatus(429).header("Retry-After", "60");
+                            default -> withRawStatus(status);
+                        });
     }
 
     public void verifyAndReset() {

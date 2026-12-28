@@ -35,6 +35,10 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
+See the [quota and retry checks](v0.10.0-review.md) for request counts across
+STDIO and Streamable HTTP. Compare both transports with the same
+[read schemas](../../src/test/resources/read-schemas.json).
+
 Check the [release report](v0.9.0-review.md) for historical test counts. Expect three smoke passes.
 Run `node --test scripts/test_tunnel_settings.mjs` for five additional tests and
 `node examples/openai-tunnel.mjs --check` for the [local HTTP check](../en/openai-tunnel.md).

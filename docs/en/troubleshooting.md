@@ -85,6 +85,11 @@ The retry counts toward the quota and uses only the remaining read time.
 HTTP 429 returns a cooldown immediately. If the read fails, show the error
 to the user and stop.
 
+For example, when the tool returns `RATE_LIMITED` with `retryAfterSeconds: 45`,
+the agent can say “I stopped. You can try again in 45 seconds.”
+The flag `retryable: true` alone does not instruct the agent to call again.
+See the [example prompt](examples.md#3-recent-posts).
+
 > [!WARNING]
 > Never retry a write automatically. For a lost connection or uncertain publication use the [recovery steps](publishing.md). Even if a read is marked retryable, check the cause and any delay first.
 
