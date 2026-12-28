@@ -149,21 +149,45 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-The next priority is to test deployment and monitoring in Minikube. Versions and scope are provisional.
+The next priority is to stop repeated failed reads from consuming the Meta API quota.
 Review test results at each milestone before moving on.
 
-Ближайшая задача — проверить развёртывание и мониторинг в Minikube. Номера версий и состав релизов предварительные.
+Ближайшая задача — защитить квоту Meta API от повторяющихся ошибочных вызовов чтения.
 После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| v0.11.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
-| v0.12.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
+| v0.11.0 | Agent Loop Protection | Защита от циклических вызовов |
+| v0.12.0 | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
+| v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
-### v0.11.0 · Kubernetes and monitoring · Kubernetes и мониторинг
+### v0.11.0 · Agent Loop Protection · Защита от циклических вызовов
+
+Protect all eight read tools. If a call with the same arguments returns the same
+eligible Meta error twice in a row within 30 seconds, block repeats in that
+session for 60 seconds. These intervals are provisional. The server protects
+API quota. Only the client can stop model calls and token use.
+
+Защитить все восемь инструментов чтения. Если за 30 секунд один вызов с теми же
+аргументами дважды подряд вернёт одну и ту же учитываемую ошибку Meta, блокировать
+повторы в этой сессии на 60 секунд. Интервалы предварительные. Сервер защищает
+квоту API. Остановить вызовы модели и расход токенов может только клиент.
+
+**Acceptance.** Preserve the first two errors. During the block, ten further
+attempts must return `AGENT_LOOP_DETECTED` with `retryable=false` and make zero
+HTTP requests, including owner checks. A shared `RATE_LIMITED` cooldown takes precedence.
+
+**Критерий готовности.** Сохранить первые две ошибки. Во время блокировки десять
+повторных вызовов должны вернуть `AGENT_LOOP_DETECTED` с `retryable=false` без
+HTTP-запросов, включая проверку владельца. При общей паузе приоритет сохраняет
+`RATE_LIMITED`.
+
+[Implementation plan (RU) · План и критерии приёмки](development/agent-loop-protection-plan.md)
+
+### v0.12.0 · Kubernetes and monitoring · Kubernetes и мониторинг
 
 Deploy the HTTP image from GHCR to Minikube with a Helm chart. Start with one
 replica because processes do not share quota state. Configure startup, readiness
@@ -181,7 +205,7 @@ step, verify authenticated reads against fixtures and check the metrics.
 в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
 данных и сверить метрики.
 
-### v0.12.0 · Security and production readiness · Безопасность и эксплуатация
+### v0.13.0 · Security and production readiness · Безопасность и эксплуатация
 
 Review dependencies, container images, token expiry and renewal, and session
 isolation. Run load tests and simulate Meta and Auth0 outages.
