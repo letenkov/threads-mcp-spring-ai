@@ -27,6 +27,50 @@ bash deploy/http/check.sh
 некорректный ID Threads. В конце удаляет собственные контейнер, сеть и образ.
 Ожидаемые отказы запуска в конце сопровождаются строками `PASS rejected`.
 
+## GHCR
+
+После слияния изменений в `main` владелец может открыть **Actions → CI → Run workflow**,
+выбрать `main` и включить `publish_http_image`. По умолчанию публикация отключена.
+Push, pull request и выпуск GitHub Release не отправляют образ в реестр.
+
+CI берёт JAR из проверенной сборки того же запуска, сверяет SHA-256 и запускает
+`check.sh` на Linux AMD64 с тестовыми настройками. Затем Buildx отправляет образ
+для `linux/amd64` и `linux/arm64` в `ghcr.io/letenkov/threads-mcp:sha-<полный SHA коммита>`.
+CI проверяет наличие обеих платформ в опубликованном индексе, скачивает
+образ по digest и повторяет проверку на AMD64 без сборки. Если этот шаг завершится
+ошибкой, образ уже будет в реестре. Перед установкой дождитесь успешного CI.
+Сводка запуска
+содержит ссылку с digest для установки и отката. Теги версий и `latest` не меняются.
+
+Право `packages: write` получает только задание публикации. Для существующего
+пакета проверьте доступ репозитория в настройках GitHub Packages. Перед передачей
+ссылки другим пользователям проверьте видимость пакета и возможность скачивания.
+Для проверки на Ubuntu нужны Docker и Compose с поддержкой `!reset`.
+Из корня репозитория в Bash вставьте **Pinned reference** из сводки по запросу.
+Скрипт использует тестовые настройки и удаляет свой стенд, оставляя скачанный образ.
+
+```bash
+read -r -p 'Pinned reference: ' image
+bash deploy/http/check.sh "$image"
+```
+
+Для запуска без JDK и JAR используйте [дополнение Compose](compose.image.yaml).
+Оно убирает локальную сборку. Пример запускает отдельный проект без открытых портов.
+Для отката повторите запуск с digest предыдущего проверенного образа.
+
+```bash
+export HTTP_SETTINGS_FILE="$PWD/deploy/http/http.example.properties"
+export HTTP_IMAGE_DIGEST="${image#*@}"
+dc=(docker compose --env-file /dev/null -p threads-ghcr -f deploy/http/compose.yaml -f deploy/http/compose.image.yaml)
+"${dc[@]}" up -d --no-build --pull always --wait --wait-timeout 90
+"${dc[@]}" ps
+"${dc[@]}" down
+```
+
+Образ содержит Java-сервер с профилем Streamable HTTP. Файл `/run/threads/http.properties` подключается
+при запуске только для чтения. NGINX и сертификаты остаются вне образа.
+Примеры Compose ниже по-прежнему собирают образ локально.
+
 ## Запуск вручную
 
 В Bash из корня проекта после сборки JAR выполните
