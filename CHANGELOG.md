@@ -4,6 +4,7 @@
 
 ### Tests
 
+- Check read-call keys for all eight read tools, including default arguments, HTTP session isolation, JWT changes and reconnection. Loop blocking remains disabled.
 - Verify MCP session identity across JWT changes and distinguish local validation, owner checks and main reads that return the same public error.
 
 ### Changed

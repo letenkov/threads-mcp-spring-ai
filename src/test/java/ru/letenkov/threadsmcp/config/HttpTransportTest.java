@@ -12,6 +12,7 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.QuotaFixture;
+import ru.letenkov.threadsmcp.mcp.ReadKeys;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -259,11 +261,13 @@ class HttpTransportTest {
                     .filter(spec -> spec.tool().name().equals("threads_get_profile"))
                     .findFirst()
                     .orElseThrow();
-            var seen = new ConcurrentLinkedQueue<String>();
+            var calls = app.getBean(ReadKeys.class);
+            record ObservedRead(String sessionId, ReadKeys.Key key) {}
+            var seen = new ConcurrentLinkedQueue<ObservedRead>();
             var server = app.getBean(McpSyncServer.class);
             server.removeTool(profile.tool().name());
             server.addTool(new SyncToolSpecification(profile.tool(), (exchange, request) -> {
-                seen.add(exchange.sessionId());
+                seen.add(new ObservedRead(exchange.sessionId(), calls.key(exchange, request)));
                 return profile.callHandler().apply(exchange, request);
             }));
 
@@ -279,17 +283,31 @@ class HttpTransportTest {
             assertEquals(403, send(call, other, null).statusCode());
             assertTrue(seen.isEmpty());
             var sessions = List.of(first, second, first);
+            var results = new ArrayList<ReadKeys.Key>();
             for (int i = 0; i < sessions.size(); i++) {
-                String expected = sessions.get(i);
-                session = expected;
+                session = sessions.get(i);
                 upstream.expectOwner();
                 String bearer = i == 0 ? owner : renewed;
                 var result = readTool(bearer, i + 3, "threads_get_profile", Map.of(), false);
                 assertEquals("fixture", result.path("username").asString());
-                assertTrue(expected.equals(seen.poll()));
+                var observed = seen.remove();
+                assertTrue(session.equals(observed.sessionId()));
+                results.add(observed.key());
                 assertTrue(seen.isEmpty());
                 upstream.verifyAndReset();
             }
+            assertNotEquals(results.get(0), results.get(1));
+            assertEquals(results.get(0), results.get(2));
+
+            assertEquals(2, send(null, renewed, null).statusCode() / 100);
+            session = openSession(renewed);
+            upstream.expectOwner();
+            readTool(renewed, 6, "threads_get_profile", Map.of(), false);
+            var reconnected = seen.remove();
+            assertTrue(session.equals(reconnected.sessionId()));
+            assertFalse(results.contains(reconnected.key()));
+            assertTrue(seen.isEmpty());
+            upstream.verifyAndReset();
         }
     }
 

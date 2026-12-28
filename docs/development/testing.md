@@ -50,7 +50,8 @@ exercise the packaged STDIO server in all three modes.
 | Layer | What it checks |
 |---|---|
 | [ManagedTokenProviderTest](../../src/test/java/ru/letenkov/threadsmcp/client/ManagedTokenProviderTest.java) | Bootstrap, owner checks, error 190, fresh store, restart and manual rollback |
-| [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime and renewal during an active read-only session |
+| [ReadKeysTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/ReadKeysTest.java) | Read tool allowlist, effective defaults, recursive key ordering, array order and session boundaries |
+| [HttpTransportTest](../../src/test/java/ru/letenkov/threadsmcp/config/HttpTransportTest.java) | JWT isolation, session lifetime, stable profile keys across JWT changes, new keys after reconnection and token renewal during an active read-only session |
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [InsightsMapperTest](../../src/test/java/ru/letenkov/threadsmcp/client/InsightsMapperTest.java) | Missing and zero counts in series, audience groups and repeated links, invalid numeric types and overflow |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |

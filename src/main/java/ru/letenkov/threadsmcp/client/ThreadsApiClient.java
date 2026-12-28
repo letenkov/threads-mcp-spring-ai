@@ -452,8 +452,8 @@ public final class ThreadsApiClient {
 
     public Page<PostDetails> searchPosts(
             String query, String searchMode, String searchType, Integer limit, String after) {
-        String mode = searchMode == null ? "KEYWORD" : searchMode;
-        String type = searchType == null ? "RECENT" : searchType;
+        String mode = searchMode == null ? ReadDefaults.SEARCH_MODE : searchMode;
+        String type = searchType == null ? ReadDefaults.SEARCH_TYPE : searchType;
         if (query == null
                 || query.isBlank()
                 || query.codePoints().anyMatch(Character::isISOControl)
@@ -466,7 +466,7 @@ public final class ThreadsApiClient {
                 .queryParam("q", "{query}")
                 .queryParam("search_mode", mode)
                 .queryParam("search_type", type)
-                .uriVariables(Map.of("query", query.strip()));
+                .uriVariables(Map.of("query", ReadDefaults.searchQuery(query)));
         return page(uri, DETAIL_FIELDS, limit, after, ThreadsApiClient::details);
     }
 
@@ -603,7 +603,7 @@ public final class ThreadsApiClient {
 
     private <T> Page<T> page(
             UriComponentsBuilder uri, String fields, Integer limit, String after, Function<JsonNode, T> convert) {
-        int size = limit == null ? 25 : limit;
+        int size = limit == null ? ReadDefaults.LIMIT : limit;
         if (size < 1 || size > 50 || (after != null && !cursor(after))) {
             throw new Failure(INVALID_ARGUMENT);
         }
