@@ -168,12 +168,12 @@ Review test results at each milestone before moving on.
 
 Protect all eight read tools. If a call with the same arguments returns the same
 eligible Meta error twice in a row within 30 seconds, block repeats in that
-session for 60 seconds. These intervals are provisional. The server protects
+session for 60 seconds. These defaults are configurable in the development build. The server protects
 API quota. Only the client can stop model calls and token use.
 
 Защитить все восемь инструментов чтения. Если за 30 секунд один вызов с теми же
 аргументами дважды подряд вернёт одну и ту же учитываемую ошибку Meta, блокировать
-повторы в этой сессии на 60 секунд. Интервалы предварительные. Сервер защищает
+повторы в этой сессии на 60 секунд. В разрабатываемой версии порог и интервалы настраиваются. Сервер защищает
 квоту API. Остановить вызовы модели и расход токенов может только клиент.
 
 **Acceptance.** Preserve the first two errors. During the block, ten further
@@ -185,7 +185,7 @@ HTTP requests, including owner checks. A shared `RATE_LIMITED` cooldown takes pr
 HTTP-запросов, включая проверку владельца. При общей паузе приоритет сохраняет
 `RATE_LIMITED`.
 
-[Implementation plan (RU) · План и критерии приёмки](development/agent-loop-protection-plan.md)
+[Implementation plan (RU) · План и критерии приёмки](development/agent-loop-protection-plan.md) · [Local verification (RU) · Локальные проверки](development/v0.11.0-review.md)
 
 ### v0.12.0 · Kubernetes and monitoring · Kubernetes и мониторинг
 

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.http.MediaType;
@@ -75,6 +76,17 @@ public final class ThreadsApiClient {
     private final ThreadsTokenProvider tokens;
     private final MetaQuotas quotas;
     private final boolean desktopWrite;
+    private final ReadGuard guard;
+
+    @FunctionalInterface
+    public interface ReadGuard {
+        JsonNode execute(Runnable verifyOwner, Supplier<JsonNode> mainRead);
+    }
+
+    private static final ReadGuard UNGUARDED = (verifyOwner, mainRead) -> {
+        verifyOwner.run();
+        return mainRead.get();
+    };
 
     MetaQuotas quotas() {
         return quotas;
@@ -89,7 +101,7 @@ public final class ThreadsApiClient {
     }
 
     ThreadsApiClient(ThreadsProperties config, RestClient http, Clock clock, ThreadsTokenProvider tokens) {
-        this(config, http, clock, tokens, new MetaQuotas(clock), false);
+        this(config, http, clock, tokens, new MetaQuotas(clock), false, UNGUARDED);
     }
 
     private ThreadsApiClient(
@@ -98,13 +110,20 @@ public final class ThreadsApiClient {
             Clock clock,
             ThreadsTokenProvider tokens,
             MetaQuotas quotas,
-            boolean desktopWrite) {
+            boolean desktopWrite,
+            ReadGuard guard) {
+        this.guard = guard;
         this.desktopWrite = desktopWrite;
         this.quotas = quotas;
         this.tokens = tokens;
         this.clock = clock;
         this.config = config;
         this.http = http;
+    }
+
+    /** A single MCP call shares the transport, token provider and quotas of the server. */
+    public ThreadsApiClient forRead(ReadGuard guard) {
+        return new ThreadsApiClient(config, http, clock, tokens, quotas, desktopWrite, guard);
     }
 
     /** Shared keeps one immutable object per verified generation. Never substitute a refreshed token mid-call. */
@@ -131,7 +150,7 @@ public final class ThreadsApiClient {
                 tokens.authorizationRejected(snapshot);
             }
         };
-        return new ThreadsApiClient(config, http, clock, pinned, quotas, true);
+        return new ThreadsApiClient(config, http, clock, pinned, quotas, true, UNGUARDED);
     }
 
     /** Recheck the approved account, token generation and local permissions before each request. */
@@ -357,7 +376,7 @@ public final class ThreadsApiClient {
                 .queryParam("fields", "id,username,name,threads_biography,threads_profile_picture_url")
                 .build()
                 .toUri();
-        var node = allowRetry ? read(uri, readDeadline()) : get(uri);
+        var node = allowRetry ? guardedRead(uri, false) : get(uri);
         String id = required(node, "id");
         if (!config.expectedUserId().isEmpty() && !config.expectedUserId().equals(id)) {
             throw new Failure(PERMISSION_DENIED);
@@ -452,8 +471,8 @@ public final class ThreadsApiClient {
 
     public Page<PostDetails> searchPosts(
             String query, String searchMode, String searchType, Integer limit, String after) {
-        String mode = searchMode == null ? "KEYWORD" : searchMode;
-        String type = searchType == null ? "RECENT" : searchType;
+        String mode = searchMode == null ? ReadDefaults.SEARCH_MODE : searchMode;
+        String type = searchType == null ? ReadDefaults.SEARCH_TYPE : searchType;
         if (query == null
                 || query.isBlank()
                 || query.codePoints().anyMatch(Character::isISOControl)
@@ -466,7 +485,7 @@ public final class ThreadsApiClient {
                 .queryParam("q", "{query}")
                 .queryParam("search_mode", mode)
                 .queryParam("search_type", type)
-                .uriVariables(Map.of("query", query.strip()));
+                .uriVariables(Map.of("query", ReadDefaults.searchQuery(query)));
         return page(uri, DETAIL_FIELDS, limit, after, ThreadsApiClient::details);
     }
 
@@ -603,7 +622,7 @@ public final class ThreadsApiClient {
 
     private <T> Page<T> page(
             UriComponentsBuilder uri, String fields, Integer limit, String after, Function<JsonNode, T> convert) {
-        int size = limit == null ? 25 : limit;
+        int size = limit == null ? ReadDefaults.LIMIT : limit;
         if (size < 1 || size > 50 || (after != null && !cursor(after))) {
             throw new Failure(INVALID_ARGUMENT);
         }
@@ -676,12 +695,19 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode checked(URI uri) {
+        return guardedRead(uri, true);
+    }
+
+    private JsonNode guardedRead(URI uri, boolean verifyOwner) {
         long deadline = readDeadline();
         quotas.threads().check();
-        if (!config.expectedUserId().isEmpty()) {
-            profile(false);
-        }
-        return desktopWrite ? get(uri) : read(uri, deadline);
+        return guard.execute(
+                () -> {
+                    if (verifyOwner && !config.expectedUserId().isEmpty()) {
+                        profile(false);
+                    }
+                },
+                () -> desktopWrite ? get(uri) : read(uri, deadline));
     }
 
     public String createTextContainer(String text, String replyTo) {

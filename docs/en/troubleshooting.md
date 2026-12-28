@@ -58,6 +58,7 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `NOT_AUTHORIZED` | Verify the token source, expiry and restart. This is expected in the no-token quick start. |
 | `PERMISSION_DENIED` | Compare the expected ID with the intended profile. Check tester status and actual token grants. |
 | `NOT_FOUND` | Confirm the ID is current and visible to the account. Use the ID, not a permalink. |
+| `AGENT_LOOP_DETECTED` | Stop retrying. Check the original error and arguments before starting another read. |
 | `RATE_LIMITED` | Pause. Use `retryAfterSeconds` if present. Reassess the quota before another read. |
 | `UPSTREAM_TIMEOUT` | Check connectivity and configured per-request timeouts. Review the account first if a write was attempted. |
 | `UPSTREAM_ERROR` | Check availability. Unexpected IDs or duplicate requested metrics can also cause this error. |
@@ -96,6 +97,50 @@ See the [example prompt](examples.md#3-recent-posts).
 For a [bug report](https://github.com/letenkov/threads-mcp-spring-ai/issues) include OS, Java version, client, server version, tool name and a minimal synthetic example. Remove secrets, environment dumps, account identifiers, personal data and raw responses. Never post credentials or sensitive security details in a public issue.
 
 For a potential vulnerability, follow the [security policy](../../SECURITY.md).
+
+## Repeated reads in the development build
+
+The eight read tools track identical calls within one HTTP session or STDIO process.
+By default, two consecutive `NOT_FOUND` or two consecutive `INVALID_ARGUMENT`
+responses from the main Meta read within 30 seconds block that call for 60 seconds.
+Local validation errors do not count. The first two errors are unchanged.
+Further attempts return `AGENT_LOOP_DETECTED` with `retryable=false` before any
+owner check. A shared `RATE_LIMITED` pause takes precedence. Repeating the call
+does not extend the block and can still consume model tokens.
+
+For example, omitting `limit` and passing `limit=25` identify the same page.
+A successful read breaks the error streak. Each HTTP session has its own
+history, even when two sessions use the same account. Separate server
+processes do not share this history.
+
+On the third identical call with the default settings, check `isError=true`
+and read the following `structuredContent`.
+
+```json
+{
+  "code": "AGENT_LOOP_DETECTED",
+  "message": "Repeated read failure. Stop retrying this call and review its arguments.",
+  "retryable": false,
+  "retryAfterSeconds": null,
+  "containerId": null
+}
+```
+
+Stop the current attempt. A null delay gives no instruction to retry. Do not
+poll, change arguments just to bypass the block, or start a new session.
+For a missing post, tell the user “I stopped retrying. Please check the post
+ID and whether the account can see it.”
+
+See [threshold and timing settings](configuration.md#repeated-reads-in-the-development-build).
+
+Each process tracks up to 1,024 keys. Incoming reads clear expired entries.
+At capacity the server evicts the oldest idle failure streak. If every slot
+is blocked or in use, new keys temporarily have no loop history. The shared
+quota still applies. Restarting clears all history, blocks and counts.
+
+With a Micrometer registry, `threads.loop.rejected` counts MCP reads rejected
+with `AGENT_LOOP_DETECTED`. A single read can require several HTTP requests,
+so this count cannot tell you exactly how many requests were avoided.
 
 ## Managed tokens in v0.10.0
 

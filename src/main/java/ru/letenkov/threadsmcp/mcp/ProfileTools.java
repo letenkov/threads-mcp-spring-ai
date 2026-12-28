@@ -2,12 +2,11 @@ package ru.letenkov.threadsmcp.mcp;
 
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.stereotype.Component;
 
-import ru.letenkov.threadsmcp.client.ThreadsApiClient;
-
 @Component
-public record ProfileTools(ThreadsApiClient client) {
+public record ProfileTools(ReadCalls reads) {
 
     @McpTool(
             name = "threads_get_profile",
@@ -19,7 +18,7 @@ public record ProfileTools(ThreadsApiClient client) {
                             destructiveHint = false,
                             idempotentHint = true,
                             openWorldHint = true))
-    public CallToolResult profile() {
-        return ToolResults.call(() -> client.profile());
+    public CallToolResult profile(McpSyncRequestContext context) {
+        return reads.call(context, client -> client.profile());
     }
 }

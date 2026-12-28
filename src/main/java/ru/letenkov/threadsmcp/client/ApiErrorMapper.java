@@ -30,6 +30,7 @@ public final class ApiErrorMapper {
         PERMISSION_DENIED("Check the account and permissions.", false),
         NOT_FOUND("Resource unavailable.", false),
         RATE_LIMITED("Threads quota reached.", true),
+        AGENT_LOOP_DETECTED("Repeated read failure. Stop retrying this call and review its arguments.", false),
         UPSTREAM_TIMEOUT("Threads request timed out.", true),
         UPSTREAM_ERROR("Invalid or unsuccessful Threads response.", true);
 

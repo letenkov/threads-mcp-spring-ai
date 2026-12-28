@@ -1,8 +1,10 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
@@ -23,11 +25,25 @@ public class QuotaFixture {
             MockRestServiceServer.bindTo(builder).build();
 
     @Bean
+    SimpleMeterRegistry fixtureMeters() {
+        return new SimpleMeterRegistry();
+    }
+
+    @Bean
+    Clock fixtureClock() {
+        return new TestClock(() -> now);
+    }
+
+    public static ApiErrorMapper.Failure failure(int status) {
+        return ApiErrorMapper.map(status, null, null, Clock.systemUTC());
+    }
+
+    @Bean
     @Primary
-    ThreadsApiClient client() {
+    ThreadsApiClient client(Clock clock) {
         var timeout = Duration.ofSeconds(5);
         var config = new ThreadsProperties("fixture-secret", "42", "v1.0", timeout, timeout);
-        return new ThreadsApiClient(config, builder.build(), new TestClock(() -> now));
+        return new ThreadsApiClient(config, builder.build(), clock);
     }
 
     public void advance(Duration elapsed) {
@@ -37,6 +53,16 @@ public class QuotaFixture {
     public void expectOwner() {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
+    }
+
+    public void expectMissing(String path) {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/" + path + "?")))
+                .andRespond(withRawStatus(404).body("private-upstream-marker"));
+    }
+
+    public void expectOwnerBadRequest() {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
+                .andRespond(withRawStatus(400));
     }
 
     public void expectPost(int status) {

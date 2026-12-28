@@ -12,9 +12,11 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 
 import com.nimbusds.jose.JWSAlgorithm;
@@ -23,12 +25,18 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import fixture.FixtureServer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
+import io.modelcontextprotocol.server.McpSyncServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -41,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.ThreadsMcpApplication;
 import ru.letenkov.threadsmcp.client.ManagedFixture;
 import ru.letenkov.threadsmcp.client.QuotaFixture;
+import ru.letenkov.threadsmcp.mcp.ReadKeys;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -238,6 +247,307 @@ class HttpTransportTest {
                                 List.of("2025-11-25"))
                         .statusCode());
         return id;
+    }
+
+    @Test
+    @Timeout(35)
+    void readHandlerReceivesOnlyAuthorizedSessionIdsAcrossTokenRenewal() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var keys = app.getBean(KeyPair.class);
+            String owner = token(keys, "owner", "threads.read", RESOURCE, 300);
+            String renewed = token(keys, "owner", "threads.read", RESOURCE, 600);
+            String other = token(keys, "other", "threads.read", RESOURCE, 300);
+            var upstream = app.getBean(QuotaFixture.class);
+            // Observe the SDK exchange without adding any session data to tool inputs or results.
+            List<?> tools = app.getBean("threadsTools", List.class);
+            var profile = tools.stream()
+                    .map(SyncToolSpecification.class::cast)
+                    .filter(spec -> spec.tool().name().equals("threads_get_profile"))
+                    .findFirst()
+                    .orElseThrow();
+            var calls = app.getBean(ReadKeys.class);
+            record ObservedRead(String sessionId, ReadKeys.Key key) {}
+            var seen = new ConcurrentLinkedQueue<ObservedRead>();
+            var server = app.getBean(McpSyncServer.class);
+            server.removeTool(profile.tool().name());
+            server.addTool(new SyncToolSpecification(profile.tool(), (exchange, request) -> {
+                seen.add(new ObservedRead(exchange.sessionId(), calls.key(exchange, request)));
+                return profile.callHandler().apply(exchange, request);
+            }));
+
+            String first = openSession(owner);
+            String second = openSession(owner);
+            assertFalse(first.equals(second));
+            session = first;
+            String call =
+                    """
+                    {"jsonrpc":"2.0","id":2,"method":"tools/call",
+                     "params":{"name":"threads_get_profile","arguments":{}}}
+                    """;
+            assertEquals(403, send(call, other, null).statusCode());
+            assertTrue(seen.isEmpty());
+            var sessions = List.of(first, second, first);
+            var results = new ArrayList<ReadKeys.Key>();
+            for (int i = 0; i < sessions.size(); i++) {
+                session = sessions.get(i);
+                upstream.expectOwner();
+                String bearer = i == 0 ? owner : renewed;
+                var result = readTool(bearer, i + 3, "threads_get_profile", Map.of(), false);
+                assertEquals("fixture", result.path("username").asString());
+                var observed = seen.remove();
+                assertTrue(session.equals(observed.sessionId()));
+                results.add(observed.key());
+                assertTrue(seen.isEmpty());
+                upstream.verifyAndReset();
+            }
+            assertNotEquals(results.get(0), results.get(1));
+            assertEquals(results.get(0), results.get(2));
+
+            assertEquals(2, send(null, renewed, null).statusCode() / 100);
+            session = openSession(renewed);
+            upstream.expectOwner();
+            readTool(renewed, 6, "threads_get_profile", Map.of(), false);
+            var reconnected = seen.remove();
+            assertTrue(session.equals(reconnected.sessionId()));
+            assertFalse(results.contains(reconnected.key()));
+            assertTrue(seen.isEmpty());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void samePublicErrorCanOriginateBeforeOrDuringTheMainRead() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+
+            var local = readTool(owner, 2, tool, Map.of("threadId", "invalid"), true);
+            assertEquals("INVALID_ARGUMENT", local.path("code").asString());
+            upstream.verifyAndReset();
+
+            upstream.expectOwnerBadRequest();
+            var ownerFailure = readTool(owner, 3, tool, args, true);
+            assertEquals(local, ownerFailure);
+            upstream.verifyAndReset();
+
+            upstream.expectOwner();
+            upstream.expectPost(400);
+            var mainFailure = readTool(owner, 4, tool, args, true);
+            assertEquals(local, mainFailure);
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    @ExtendWith(OutputCaptureExtension.class)
+    void allReadToolsBlockEquivalentCallsWithoutLeakingInputs(CapturedOutput output) throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            var rejected = app.getBean(SimpleMeterRegistry.class)
+                    .get("threads.loop.rejected")
+                    .functionCounter();
+            record Read(String tool, String path, Map<String, ?> args, Map<String, ?> equivalent) {
+                Read(String tool, String path, Map<String, ?> args) {
+                    this(tool, path, args, args);
+                }
+            }
+            var post = Map.of("threadId", "123");
+            var page = Map.of("limit", 25);
+            var replies = Map.of("threadId", "123", "limit", 25);
+            var insights = Map.of("target", "ACCOUNT", "metrics", List.of("followers_count"));
+            var reads = List.of(
+                    new Read("threads_get_profile", "me", Map.of()),
+                    new Read("threads_get_threads", "me/threads", Map.of(), page),
+                    new Read("threads_get_thread", "123", post),
+                    new Read("threads_get_replies", "123/replies", post, replies),
+                    new Read("threads_get_conversation", "123/conversation", post, replies),
+                    new Read("threads_get_mentions", "me/mentions", Map.of(), page),
+                    new Read("threads_get_insights", "me/threads_insights", insights),
+                    new Read(
+                            "threads_search_posts",
+                            "keyword_search",
+                            Map.of("query", " private-search-marker "),
+                            Map.of(
+                                    "query",
+                                    "private-search-marker",
+                                    "searchMode",
+                                    "KEYWORD",
+                                    "searchType",
+                                    "RECENT",
+                                    "limit",
+                                    25)));
+            int id = 2;
+            for (var read : reads) {
+                for (var args : List.of(read.args(), read.equivalent())) {
+                    if (!read.tool().equals("threads_get_profile")) {
+                        upstream.expectOwner();
+                    }
+                    upstream.expectMissing(read.path());
+                    var error = readTool(owner, id++, read.tool(), args, true);
+                    assertEquals("NOT_FOUND", error.path("code").asString(), read.tool());
+                    assertRedacted(error.toString(), owner);
+                    upstream.verifyAndReset();
+                }
+                var denied = readTool(owner, id++, read.tool(), read.args(), true);
+                assertEquals("AGENT_LOOP_DETECTED", denied.path("code").asString(), read.tool());
+                assertFalse(denied.path("retryable").asBoolean(true));
+                assertRedacted(denied.toString(), owner);
+                upstream.verifyAndReset();
+            }
+            assertEquals(8.0, rejected.count());
+
+            // Change one argument of a blocked call. Each new key must reach the main read.
+            for (var read : List.of(
+                    new Read("threads_get_thread", "456", Map.of("threadId", "456")),
+                    new Read("threads_get_threads", "me/threads", Map.of("after", "private-cursor-marker")),
+                    new Read("threads_search_posts", "keyword_search", Map.of("query", "different")))) {
+                upstream.expectOwner();
+                upstream.expectMissing(read.path());
+                var error = readTool(owner, id++, read.tool(), read.args(), true);
+                assertEquals("NOT_FOUND", error.path("code").asString(), read.tool());
+                assertRedacted(error.toString(), owner);
+                upstream.verifyAndReset();
+            }
+            assertEquals(8.0, rejected.count());
+            assertRedacted(output.getAll(), owner);
+        }
+    }
+
+    private void assertRedacted(String text, String owner) {
+        for (String marker : List.of(
+                "private-search-marker",
+                "private-cursor-marker",
+                "private-upstream-marker",
+                "fixture-secret",
+                session,
+                owner,
+                "ReadKey[")) {
+            assertFalse(text.contains(marker), "Sensitive fixture value in output");
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void successesChangedErrorsAndExhaustedRetriesDoNotCauseFalseBlocks() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            int id = 2;
+            for (int status : new int[] {404, 200, 200, 404, 400, 502, 503, 504, 404, 404}) {
+                upstream.expectOwner();
+                upstream.expectPost(status);
+                if (status >= 500) {
+                    upstream.expectPost(status);
+                }
+                var result = readTool(owner, id++, tool, args, status != 200);
+                if (status == 200) {
+                    assertEquals("123", result.path("id").asString());
+                } else {
+                    assertEquals(
+                            QuotaFixture.failure(status).problem.code().name(),
+                            result.path("code").asString());
+                }
+                upstream.verifyAndReset();
+            }
+            assertEquals(
+                    "AGENT_LOOP_DETECTED",
+                    readTool(owner, id, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void repeatedReadsStopBeforeOwnerVerificationAndResumeAtExpiry() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            for (int i = 0; i < 2; i++) {
+                upstream.expectOwner();
+                upstream.expectPost(404);
+                var result = readTool(owner, i + 2, tool, args, true);
+                assertEquals("NOT_FOUND", result.path("code").asString());
+                upstream.verifyAndReset();
+            }
+
+            var rejected = app.getBean(SimpleMeterRegistry.class)
+                    .get("threads.loop.rejected")
+                    .functionCounter();
+            assertTrue(rejected.getId().getTags().isEmpty());
+            assertEquals(0.0, rejected.count());
+            // No HTTP requests are expected, even for GET /me.
+            for (int i = 0; i < 10; i++) {
+                if (i == 9) {
+                    upstream.advance(Duration.ofMillis(59999));
+                }
+                var error = readTool(owner, i + 4, tool, args, true);
+                assertEquals("AGENT_LOOP_DETECTED", error.path("code").asString());
+                assertFalse(error.path("retryable").asBoolean(true));
+                assertTrue(error.path("retryAfterSeconds").isNull());
+            }
+            upstream.verifyAndReset();
+            assertEquals(10.0, rejected.count());
+            upstream.advance(Duration.ofMillis(1));
+            upstream.expectOwner();
+            upstream.expectPost(200);
+            assertEquals(
+                    "123", readTool(owner, 14, tool, args, false).path("id").asString());
+            assertEquals(10.0, rejected.count());
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void sessionBlockCountsFinalReadOnceAndYieldsToSharedCooldown() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            String first = openSession(owner);
+            String second = openSession(owner);
+            String tool = "threads_get_thread";
+            var args = Map.of("threadId", "123");
+            session = first;
+            for (int i = 0; i < 2; i++) {
+                upstream.expectOwner();
+                upstream.expectPost(503);
+                upstream.expectPost(400);
+                var error = readTool(owner, i + 2, tool, args, true);
+                assertEquals("INVALID_ARGUMENT", error.path("code").asString());
+                upstream.verifyAndReset();
+            }
+            assertEquals(
+                    "AGENT_LOOP_DETECTED",
+                    readTool(owner, 4, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+
+            session = second;
+            upstream.expectOwner();
+            upstream.expectPost(429);
+            assertEquals(
+                    "RATE_LIMITED",
+                    readTool(owner, 5, tool, args, true).path("code").asString());
+            upstream.verifyAndReset();
+            upstream.advance(Duration.ofSeconds(15));
+            session = first;
+            var limited = readTool(owner, 6, tool, args, true);
+            assertEquals("RATE_LIMITED", limited.path("code").asString());
+            assertEquals(45, limited.path("retryAfterSeconds").asInt());
+            upstream.verifyAndReset();
+        }
     }
 
     @Test

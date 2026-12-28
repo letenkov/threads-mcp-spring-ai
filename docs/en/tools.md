@@ -10,6 +10,7 @@ In Inspector select a tool by name and fill in only the fields inside `arguments
 - Never pass tokens or extra fields. IDs are strings of 1–32 digits.
 - For lists, `limit` is an integer from 1 to 50, default 25. Pass `nextCursor` unchanged as `after` to the same tool. Stop at null. Never pass a URL.
 - The listed permissions apply to the [user token](meta-setup.md). Any call can return `NOT_AUTHORIZED` or `RATE_LIMITED`.
+- In the development build, stop on [`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads-in-the-development-build). This applies to all eight read tools.
 
 [Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
 

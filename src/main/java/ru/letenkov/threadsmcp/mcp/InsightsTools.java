@@ -5,12 +5,11 @@ import java.util.List;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.stereotype.Component;
 
-import ru.letenkov.threadsmcp.client.ThreadsApiClient;
-
 @Component
-public record InsightsTools(ThreadsApiClient client) {
+public record InsightsTools(ReadCalls reads) {
 
     // Enum names are the exact, case-sensitive Threads API values exposed in tools/list.
     public enum Breakdown {
@@ -32,6 +31,7 @@ public record InsightsTools(ThreadsApiClient client) {
                             idempotentHint = true,
                             openWorldHint = true))
     public CallToolResult insights(
+            McpSyncRequestContext context,
             @McpToolParam(required = true, description = "ACCOUNT or POST") String target,
             @McpToolParam(required = false, description = "Required only for POST") String threadId,
             @McpToolParam(
@@ -51,7 +51,9 @@ public record InsightsTools(ThreadsApiClient client) {
                                             + "Request this metric alone without dates. "
                                             + "Preserve raw values without assuming percentages.")
                     Breakdown breakdown) {
-        return ToolResults.call(() ->
-                client.insights(target, threadId, metrics, since, until, breakdown == null ? null : breakdown.name()));
+        return reads.call(
+                context,
+                client -> client.insights(
+                        target, threadId, metrics, since, until, breakdown == null ? null : breakdown.name()));
     }
 }

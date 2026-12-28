@@ -42,6 +42,7 @@
 
 ## Development · Разработка
 
+- [План v0.11.0 · Защита от циклических вызовов](development/agent-loop-protection-plan.md) · [Локальные проверки](development/v0.11.0-review.md)
 - [План v0.10.0 · Защита квоты Meta API](development/v0.10.0-plan.md) · [Проверки](development/v0.10.0-review.md)
 
 - [План v0.9.0 · Развёртывание](development/v0.9.0-plan.md) · [Проверки](development/v0.9.0-review.md) · [ADR 008](development/adr/008-http-deployment.md) · [Docker и Compose](../deploy/http/README.md)
