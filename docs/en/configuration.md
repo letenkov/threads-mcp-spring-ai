@@ -28,6 +28,12 @@ For direct startup, use your client's secure environment mechanism. Never includ
 
 Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
 
+**Development build.** For MCP reads, `THREADS_READ_TIMEOUT` also limits the
+combined wait for owner verification, the main GET and a possible retry.
+With a 10-second budget, a 7-second owner check leaves 3 seconds for both
+attempts together. At expiry the server returns `UPSTREAM_TIMEOUT`.
+The timeout settings for publishing and token operations are unchanged.
+
 ### Repeated reads
 
 Use the v0.11.0 JAR and matching launcher. Set these options in the process environment or the

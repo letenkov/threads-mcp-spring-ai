@@ -44,6 +44,12 @@ It also checks the active gauge while five GETs overlap and after completion.
 [ReadMetricsTest](../../src/test/java/ru/letenkov/threadsmcp/client/ReadMetricsTest.java)
 covers cancellation and cleanup after an exception.
 
+Run `./mvnw -B --no-transfer-progress test -Dtest=ReadDeadlineTest,ReadRetryTest,MetaQuotaTest`
+to check the shared read budget. A controlled monotonic clock advances at
+fixture responses. The tests also interrupt a blocked owner check and exercise
+real timeouts on the first attempt and retry. A rejected dispatch must leave
+the last quota slot available.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).

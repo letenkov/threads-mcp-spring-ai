@@ -23,15 +23,15 @@ final class MetaQuota {
         this.limit = limit;
     }
 
-    synchronized void check() {
-        admit(false);
+    void check() {
+        admit(false, ReadDeadline.UNBOUNDED);
     }
 
-    synchronized void acquire() {
-        admit(true);
+    void acquire() {
+        admit(true, ReadDeadline.UNBOUNDED);
     }
 
-    private void admit(boolean consume) {
+    private synchronized void admit(boolean consume, ReadDeadline budget) {
         Instant now = clock.instant();
         while (!expirations.isEmpty() && !expirations.getFirst().isAfter(now)) {
             expirations.removeFirst();
@@ -43,6 +43,7 @@ final class MetaQuota {
         if (deadline.isAfter(now)) {
             throw Failure.rateLimited(remaining(now, deadline));
         }
+        budget.check();
         if (consume && limit > 0) {
             expirations.addLast(now.plus(WINDOW));
         }
@@ -65,7 +66,11 @@ final class MetaQuota {
     }
 
     <T> T dispatch(Supplier<T> request) {
-        acquire();
+        return dispatch(ReadDeadline.UNBOUNDED, request);
+    }
+
+    <T> T dispatch(ReadDeadline budget, Supplier<T> request) {
+        admit(true, budget);
         try {
             return request.get();
         } catch (Failure failure) {
