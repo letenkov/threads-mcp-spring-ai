@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Drafted the v0.10.0 [Meta API quota protection plan](docs/development/v0.10.0-plan.md) with test cases for shared cooldowns and bounded read retries.
 - Expanded the [roadmap](docs/ROADMAP.md) through v1.0.0 with provisional milestones for Meta API quota protection, Kubernetes, security and API compatibility. Runtime behavior is unchanged.
 - Documented installation from GHCR in English and Russian, including HTTPS checks and the results of the Ubuntu deployment.
 - Distinguish manual HTTP image publication from build and test runs in GitHub Actions titles.
