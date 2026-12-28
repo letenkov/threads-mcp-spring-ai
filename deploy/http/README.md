@@ -31,6 +31,7 @@ bash deploy/http/check.sh
 
 После слияния изменений в `main` владелец может открыть **Actions → CI → Run workflow**,
 выбрать `main` и включить `publish_http_image`. По умолчанию публикация отключена.
+В списке Actions ищите запуск **Publish HTTP image to GHCR · main**.
 Push, pull request и выпуск GitHub Release не отправляют образ в реестр.
 
 CI берёт JAR из проверенной сборки того же запуска, сверяет SHA-256 и запускает
