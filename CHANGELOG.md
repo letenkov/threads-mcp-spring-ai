@@ -13,6 +13,7 @@
 
 ### Changed
 
+- Verified recovery from a gateway failure through STDIO and Streamable HTTP. Added [request counts](docs/development/v0.10.0-review.md) and examples of how agents should stop on quota errors.
 - Threads quota errors now report a wait in seconds from a numeric or HTTP-date `Retry-After` header. Missing or unusable delays default to 60 seconds. Clients still control when to call again.
 - Drafted the v0.10.0 [Meta API quota protection plan](docs/development/v0.10.0-plan.md) with test cases for shared cooldowns and bounded read retries.
 - Expanded the [roadmap](docs/ROADMAP.md) through v1.0.0 with provisional milestones for Meta API quota protection, Kubernetes, security and API compatibility. Runtime behavior is unchanged.

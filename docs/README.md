@@ -42,7 +42,7 @@
 
 ## Development · Разработка
 
-- [Проект плана v0.10.0 · Защита квоты Meta API](development/v0.10.0-plan.md)
+- [План v0.10.0 · Защита квоты Meta API](development/v0.10.0-plan.md) · [Проверки](development/v0.10.0-review.md)
 
 - [План v0.9.0 · Развёртывание](development/v0.9.0-plan.md) · [Проверки](development/v0.9.0-review.md) · [ADR 008](development/adr/008-http-deployment.md) · [Docker и Compose](../deploy/http/README.md)
 - [Стиль Java](development/java-code-style.md) · [Границы ответственности и качество кода · ADR 007](development/adr/007-code-quality.md)

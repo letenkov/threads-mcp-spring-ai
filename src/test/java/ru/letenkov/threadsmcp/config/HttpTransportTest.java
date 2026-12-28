@@ -251,7 +251,8 @@ class HttpTransportTest {
             assertNotEquals(first, second);
             var args = Map.of("threadId", "123");
             session = first;
-            upstream.expectRead(true);
+            upstream.expectOwner();
+            upstream.expectPost(429);
             var refused = readTool(owner, 1, "threads_get_thread", args, true);
             assertEquals(60, refused.path("retryAfterSeconds").asInt());
             upstream.verifyAndReset();
@@ -269,13 +270,30 @@ class HttpTransportTest {
             }
             upstream.verifyAndReset();
             upstream.advance(Duration.ofMillis(500));
-            upstream.expectRead(false);
+            upstream.expectOwner();
+            upstream.expectPost(200);
             session = second;
             assertEquals(
                     "123",
                     readTool(owner, 12, "threads_get_thread", args, false)
                             .path("id")
                             .asString());
+            upstream.verifyAndReset();
+
+            // The retry spends its own slot. A 429 on that attempt also blocks the other session.
+            upstream.expectOwner();
+            upstream.expectPost(503);
+            upstream.expectPost(429);
+            var limited = readTool(owner, 13, "threads_get_thread", args, true);
+            assertEquals("RATE_LIMITED", limited.path("code").asString());
+            assertEquals(60, limited.path("retryAfterSeconds").asInt());
+            upstream.verifyAndReset();
+
+            upstream.advance(Duration.ofSeconds(15));
+            session = first;
+            var blocked = readTool(owner, 14, "threads_get_thread", args, true);
+            assertEquals("RATE_LIMITED", blocked.path("code").asString());
+            assertEquals(45, blocked.path("retryAfterSeconds").asInt());
             upstream.verifyAndReset();
         }
     }

@@ -38,6 +38,8 @@ and bio. Include a profile link and say if you built it from my handle.
 Remind me what I’ve been writing about on Threads. Put my 10 latest posts
 in a table, newest first. Include the date, the first couple of lines
 and a link for each post.
+If the tool reports an error, stop after that call. For RATE_LIMITED,
+show retryAfterSeconds if provided. Don’t wait or call another tool.
 ```
 
 ## 4. How did my week go?
