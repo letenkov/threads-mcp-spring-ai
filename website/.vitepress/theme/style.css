@@ -88,6 +88,7 @@ html:not(.dark) .vp-doc span[style*="--shiki-light:#D73A49"] {--shiki-light:#B32
 .author-links a,.site-footer a {display:inline-flex;align-items:center;gap:7px;min-height:30px}
 .author-links svg,.site-footer svg:not(.link-arrow) {width:1.1em;height:1.1em}
 .author-links a:hover,.site-footer a:hover {color:var(--vp-c-brand-1);text-decoration:underline}
+.VPDocFooter .prev-next {padding-bottom:24px}
 .site-footer {container-type:inline-size;border-top:1px solid var(--vp-c-divider);color:var(--vp-c-text-2);font-size:14px}
 .site-footer nav {display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:36px 0}
 .site-footer nav div {display:flex;flex-direction:column;align-items:flex-start;gap:4px}

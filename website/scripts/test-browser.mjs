@@ -73,6 +73,11 @@ test('local documentation prototype',async t=>{
   await page.waitForURL('**/ru/plugin-installation.html')
   await page.locator('.vp-doc h1').first().waitFor()
   await checkFooter('ru')
+  const pager=page.locator('.VPDocFooter .prev-next')
+  assert.ok(await pager.evaluate(nav=>{
+    const {paddingTop,paddingBottom}=getComputedStyle(nav)
+    return parseFloat(paddingTop)>0 && paddingBottom===paddingTop
+  }), 'Keep equal spacing above and below the navigation buttons')
   await shot('guide')
   await page.locator('.VPNavBarTranslations').hover()
   await page.getByText('English',{exact:true}).first().click()

@@ -189,7 +189,6 @@ Review test results at each milestone before moving on.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | v0.13.0 |
-| [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) | Design app token handling · Спроектировать работу с токеном приложения | In Progress | v0.13.0 |
 | [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | Todo | v0.13.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.14.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.14.0 |
@@ -197,7 +196,6 @@ Review test results at each milestone before moving on.
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
-| [#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) | Plan voluntary donations via Boosty · Добавить добровольную поддержку через Boosty | In Progress | — |
 
 ### v0.13.0 · Trending Topics · Популярные темы
 
@@ -207,18 +205,20 @@ Review test results at each milestone before moving on.
 Confirm which MCP clients can meet Meta’s data handling restrictions and
 design separate app token handling. [ADR 013](development/adr/013-trending-data.md)
 proposes synthetic tests only until a supported client mode is confirmed.
+The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
 [ADR 014](development/adr/014-app-access-token.md) proposes a separate
-server-side credential. The [test plan](development/app-token-plan.md)
+server-side credential. Runtime support is pending. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
 предложили инструмент `threads_get_trending_topics` для одной страны за запрос.
 По итогам [проверки API](research/trending-topics.md) нужно уточнить,
 какие MCP-клиенты могут соблюдать ограничения Meta на передачу и изменение
-данных, и согласовать работу с токеном приложения. В [ADR 013](development/adr/013-trending-data.md)
+данных. В [ADR 013](development/adr/013-trending-data.md)
 предлагаем ограничиться синтетическими тестами до подтверждения допустимого
-режима. [ADR 014](development/adr/014-app-access-token.md) описывает отдельный
-серверный токен. В [плане проверок](development/app-token-plan.md) разбираем
+режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
+[ADR 014](development/adr/014-app-access-token.md) описывает отдельный
+серверный токен. Поддержку токена ещё предстоит реализовать. В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 
 **Acceptance.** For supported modes, test all five countries, missing descriptions
@@ -321,9 +321,9 @@ Include a verified follow-up before publishing conclusions about the fix.
 
 ## Project support · Поддержка проекта
 
-[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) tracks plans for voluntary donations through Boosty. Explain what donations will fund and add a verified link to GitHub, both READMEs and the website’s About the author section after GitHub. No release date is set.
+[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) is complete. GitHub’s Sponsor button, both READMEs and the author section on both homepages link to [Boosty](https://boosty.to/letenkov). Support is optional. Boosty handles payments.
 
-В [задаче #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) планируем добавить добровольную поддержку через Boosty. Расскажем, на что пойдут средства, и добавим проверенную ссылку на GitHub, в обе версии README и в раздел «Об авторе» после GitHub. Срок пока не назначен.
+[Задача #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) закрыта. Поддержать проект на [Boosty](https://boosty.to/letenkov) можно через кнопку Sponsor на GitHub, обе версии README и раздел «Об авторе» на сайте. Поддержка добровольная. Платежи обрабатывает Boosty.
 
 ## GitHub Discussions · Обсуждения на GitHub
 
