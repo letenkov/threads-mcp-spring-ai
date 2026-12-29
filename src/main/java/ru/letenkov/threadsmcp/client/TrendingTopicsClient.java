@@ -15,9 +15,9 @@ import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.TrendingTopicsPayload.Topic;
 import ru.letenkov.threadsmcp.token.AppAccessToken;
 
-/** Fixture-only boundary. No network implementation, Spring bean or MCP registration. */
+/** Isolated adapter. No Spring bean or MCP registration. */
 final class TrendingTopicsClient {
-    private static final String ENDPOINT = "https://graph.threads.com/v1.0/trending_topics?country_code=";
+    static final String ENDPOINT = "https://graph.threads.com/v1.0/trending_topics?country_code=";
 
     private final MetaQuotas quotas;
     private final AppAccessToken token;

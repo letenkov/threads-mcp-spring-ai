@@ -224,7 +224,7 @@ There is no fallback to user credentials. The token reader and list adapter have
 The reporter [retrieved US trends](research/trending-topics.md#внешняя-проверка-v0130)
 with an existing long-lived user token in a dev/tester app without App Review.
 The [integration plan](development/trending-integration-plan.md) keeps this option experimental.
-[Direct API checks](research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer authentication with an App Access Token for all five countries. Java transport and client data handling still need verification. The [test plan](development/app-token-plan.md)
+[Direct API checks](research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer authentication with an App Access Token for all five countries. The [Java transport](development/trending-integration-plan.md#проверка-java-с-api-meta) also passed live checks for all five countries. Server diagnostics and client data handling still need verification. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
@@ -239,7 +239,7 @@ App Access Token без переключения на пользовательс
 В отдельной тестовой сборке STDIO автор issue [получил темы для США](research/trending-topics.md#внешняя-проверка-v0130)
 с долгоживущим пользовательским токеном в режиме dev/tester без App Review.
 В [плане интеграции](development/trending-integration-plan.md) этот вариант остаётся экспериментальным.
-[Прямые запросы к API](research/trending-topics.md#проверка-app-access-token-на-api-meta) подтвердили Bearer с App Access Token для всех пяти стран. Осталось проверить транспорт Java и обработку данных клиентом.
+[Прямые запросы к API](research/trending-topics.md#проверка-app-access-token-на-api-meta) подтвердили Bearer с App Access Token для всех пяти стран. [Транспорт Java](development/trending-integration-plan.md#проверка-java-с-api-meta) прошёл проверку с Meta для всех пяти стран. Осталось проверить диагностику сервера и условия обработки данных клиентом.
 В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 

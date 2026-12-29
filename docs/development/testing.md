@@ -142,7 +142,13 @@ constraints. No server setting enables this reader.
 
 ### Trending Topics adapter (fixtures only)
 
-Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,TrendingTopicsIsolationTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
+Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingHttpExchangeTest,TrendingTopicsClientTest,TrendingTopicsIsolationTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
+The [transport tests](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingHttpExchangeTest.java)
+pass HTTP/1.1 bytes through HttpCore using a simulated TLS socket. They check
+the request target, TLS setup before credential use, timeout and redirect
+handling, the 2 MiB response limit and the distinction between permission
+denial and quota exhaustion. They never connect to Meta. ArchitectureTest
+restricts calls to the app credential header method to TrendingHttpExchange.
 The [adapter suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsClientTest.java)
 checks the fixed list route for five countries, synthetic app credential identity,
 response validation, single-attempt failures, concurrent quota admission and

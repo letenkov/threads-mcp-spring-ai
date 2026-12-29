@@ -43,7 +43,8 @@ public final class AppAccessToken {
         }
     }
 
-    String authorizationHeader() {
+    /** Only for the dedicated HTTPS transport. Never log the returned value. */
+    public String authorizationHeader() {
         return "Bearer " + new String(secret, US_ASCII);
     }
 
