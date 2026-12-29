@@ -210,10 +210,15 @@ class HttpTransportTest {
     }
 
     private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture) {
+        return start(idleTimeout, file, fixture, 50);
+    }
+
+    private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture, int failureRate) {
         var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class)
                 .run(
                         "--spring.config.location=classpath:/application.yml",
                         "--spring.profiles.active=streamable-http",
+                        "--threads.resilience.circuit.failure-rate-percent=" + failureRate,
                         "--server.port=0",
                         "--server.address=127.0.0.1",
                         "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
@@ -233,8 +238,51 @@ class HttpTransportTest {
         return app;
     }
 
-    void measureReads(HttpReadBaseline baseline) throws Exception {
+    @Test
+    @Timeout(35)
+    void searchCircuitStopsBeforeOwnerAcrossSessionsAndLeavesProfileAvailable() throws Exception {
         try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_search_posts";
+            var args = Map.of("query", "fixture");
+            for (int i = 0; i < 10; i++) {
+                upstream.expectOwnerFailure();
+                assertEquals(
+                        "UPSTREAM_ERROR",
+                        readTool(owner, i + 2, tool, args, true).path("code").asString());
+                upstream.verifyAndReset();
+            }
+            session = openSession(owner);
+            var blocked = readTool(owner, 2, tool, args, true);
+            assertEquals("CIRCUIT_OPEN", blocked.path("code").asString());
+            assertEquals(false, blocked.required("retryable").asBoolean());
+            assertTrue(blocked.required("retryAfterSeconds").asInt() > 0);
+            upstream.verifyAndReset();
+            upstream.expectOwner();
+            readTool(owner, 3, "threads_get_profile", Map.of(), false);
+            upstream.verifyAndReset();
+            upstream.expectProfileRateLimit();
+            readTool(owner, 4, "threads_get_profile", Map.of(), true);
+            upstream.verifyAndReset();
+            assertEquals(
+                    "RATE_LIMITED",
+                    readTool(owner, 5, tool, args, true).path("code").asString());
+            assertEquals(
+                    1,
+                    app.getBean(SimpleMeterRegistry.class)
+                            .get("threads.read.rejected")
+                            .tag("reason", "circuit")
+                            .counter()
+                            .count());
+            upstream.verifyAndReset();
+        }
+    }
+
+    void measureReads(HttpReadBaseline baseline) throws Exception {
+        // Keep the mixed R5 retry workload below the threshold so it can still measure all ten calls.
+        try (var app = start("5m", null, QuotaFixture.class, 100)) {
             String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
             var sessions = new ArrayList<String>();
             for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {

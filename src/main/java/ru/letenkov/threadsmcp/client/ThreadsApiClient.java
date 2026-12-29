@@ -84,6 +84,12 @@ public final class ThreadsApiClient {
     @FunctionalInterface
     public interface ReadGuard {
         JsonNode execute(Runnable verifyOwner, Supplier<JsonNode> mainRead);
+
+        default void checkDispatch() {}
+
+        default boolean probe() {
+            return false;
+        }
     }
 
     private static final ReadGuard UNGUARDED = (verifyOwner, mainRead) -> {
@@ -733,6 +739,9 @@ public final class ThreadsApiClient {
     }
 
     private JsonNode read(URI uri, ReadDeadline deadline) {
+        if (guard.probe()) {
+            return withToken(token -> exchange(http.get().uri(uri), false, token, ReadMetrics.Phase.MAIN, deadline));
+        }
         return withToken(token ->
                 ReadRetry.execute(deadline, phase -> exchange(http.get().uri(uri), false, token, phase, deadline)));
     }
@@ -845,6 +854,7 @@ public final class ThreadsApiClient {
             throw Failure.token(TokenIssue.TOKEN_INVALID);
         }
         try {
+            guard.checkDispatch();
             return quotas.dispatchThreads(
                     deadline,
                     phase == ReadMetrics.Phase.RETRY,
@@ -892,7 +902,7 @@ public final class ThreadsApiClient {
     private static Failure transportFailure(RuntimeException error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) {
-                return new Failure(UPSTREAM_TIMEOUT);
+                return Failure.transportTimeout();
             }
         }
         return new Failure(UPSTREAM_ERROR);

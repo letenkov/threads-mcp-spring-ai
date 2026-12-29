@@ -154,6 +154,13 @@ refusal during the pause increments `threads.read.rejected` with reason
 `quota`. The `loop` reason overlaps with `threads.loop.rejected`.
 No metrics endpoint is exposed.
 
+**Development builds.** On `CIRCUIT_OPEN`, stop the current attempt
+(`retryable=false`). The server pauses only this tool across sessions.
+`retryAfterSeconds` gives the remaining pause rounded up. If a probe is
+already running, the delay is unknown. The next eligible call after the
+pause runs once without a retry. A successful probe restores normal reads.
+Local refusals increment `threads.read.rejected` with reason `circuit`.
+
 In development builds, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
 
 In development builds, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.

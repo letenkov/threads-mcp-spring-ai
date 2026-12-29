@@ -81,6 +81,11 @@ public class QuotaFixture {
                 .andRespond(withRawStatus(429).header("Retry-After", "60"));
     }
 
+    public void expectOwnerFailure() {
+        upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
+                .andRespond(withRawStatus(503));
+    }
+
     public void expectOwnerBadRequest() {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
                 .andRespond(withRawStatus(400));

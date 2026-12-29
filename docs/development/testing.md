@@ -58,6 +58,11 @@ limit. Check the exact 60-second boundary, disabled retries, cooldown priority
 and concurrent admission for the last retry. The five-session HTTP scenario
 expects five retries and five skips for ten persistent 503 responses.
 
+Run `./mvnw -B --no-transfer-progress test -Dtest=ReadCircuitTest,CircuitFailureTest,HttpTransportTest`
+to check rolling outcomes, probe contention, stale responses, failure classification
+and cross-session isolation. The optional HttpReadBaseline uses a 100% failure threshold
+to keep its mixed workload comparable to R5. The dedicated HTTP circuit test uses 50%.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).
