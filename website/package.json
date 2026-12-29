@@ -6,7 +6,7 @@
     "prepare-docs": "node scripts/prepare.mjs",
     "dev": "npm run prepare-docs && vitepress dev",
     "build": "npm run prepare-docs && vitepress build",
-    "preview": "vite preview .vitepress --base /threads-mcp-spring-ai/ --host 127.0.0.1 --strictPort",
+    "preview": "node scripts/preview.mjs",
     "test": "node --test scripts/test*.mjs && node scripts/audit.mjs"
   },
   "devDependencies": {

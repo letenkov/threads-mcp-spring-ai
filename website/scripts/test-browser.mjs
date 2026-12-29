@@ -1,9 +1,9 @@
 import {chromium} from 'playwright'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {base as siteBase} from './site.mjs'
 
-
-const base='http://127.0.0.1:'+(process.env.PREVIEW_PORT||4173)+'/threads-mcp-spring-ai/'
+const base='http://127.0.0.1:'+(process.env.PREVIEW_PORT||4173)+siteBase
 test('local documentation prototype',async t=>{
   const browser=await chromium.launch()
   t.after(()=>browser.close())

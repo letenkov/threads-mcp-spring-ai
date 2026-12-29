@@ -1,5 +1,7 @@
-export const base='/threads-mcp-spring-ai/'
-export const site='https://letenkov.github.io'+base
+const target=process.env.WEBSITE_TARGET || 'pages'
+if(!['pages','custom'].includes(target)) throw new Error('WEBSITE_TARGET must be pages or custom')
+export const site=target==='custom' ? 'https://threadsmcp.ru/' : 'https://letenkov.github.io/threads-mcp-spring-ai/'
+export const base=new URL(site).pathname
 export const descriptions = {
   ru:'Подключите Threads к ИИ-ассистенту через локальный MCP-сервер на Java и Spring AI. Установка, примеры запросов и публикация с подтверждением в Desktop.',
   en:'Connect Threads to your AI assistant with a local Java and Spring AI MCP server. Installation, example prompts and confirmed publishing in Desktop.'

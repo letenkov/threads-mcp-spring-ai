@@ -30,8 +30,24 @@ release or inconsistent example numbering stops the build.
 Tests include Chromium keyboard and mobile navigation, rendered links, metadata,
 and an axe-core sample in both themes. Regenerate social.png with
 `CARD=1 node scripts/audit.mjs` after building if the branding changes.
-The sitemap uses the GitHub Pages project URL. The generated robots.txt is a
-project file. Crawlers look for robots.txt at the domain root, outside this project.
+The sitemap, canonical URLs, language links and social cards use the selected site URL.
+Crawlers can read the generated robots.txt at the domain root in the custom build.
+
+## Switching the site address
+
+The workflow tests both builds. The repository Actions variable `WEBSITE_TARGET`
+selects the one artifact sent to Pages. An unset variable or `pages` selects
+`https://letenkov.github.io/threads-mcp-spring-ai/`. Use `custom` for
+`https://threadsmcp.ru/`. To preview that build locally, set
+`export WEBSITE_TARGET=custom` in both terminals before building, previewing and
+testing. Open `http://127.0.0.1:4173/ru/`. Unset the variable and rebuild to switch back.
+
+Verify domain ownership in GitHub account settings. Coordinate the Pages custom
+domain setting with the Actions variable, then run Documentation site on main.
+Check DNS and the TLS certificate before enforcing HTTPS. Confirm old links
+redirect to the corresponding pages. To roll back, remove the custom domain,
+restore `pages` and rerun the workflow. Remove any unused DNS records pointing
+to Pages before detaching an unverified domain.
 
 ## Blog
 
@@ -47,7 +63,7 @@ The `Documentation site` workflow runs on changes to this project
 and the selected documentation sources. Pull requests build and test without deployment
 permissions. A push to main or a manual run on main publishes the tested
 `.vitepress/dist` directory to the `github-pages` environment. The repository must
-use GitHub Actions as its Pages source. No custom domain or server credentials are needed.
+use GitHub Actions as its Pages source. The default target needs no custom domain.
 
 After deployment the workflow checks the project root, both home pages, direct
 installation links, sitemap and social image. Check the release link from each
