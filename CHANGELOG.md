@@ -4,7 +4,7 @@
 
 ### Added
 
-- Add a [source-built Trending Topics preview](docs/development/trending-preview.md) for #64 and #79. The standalone STDIO test JAR requires a dedicated token and requests real topics. Automated tests use simulated responses. The bilingual guide covers local connection checks with MCP Inspector and Codex CLI.
+- Add a [source-built Trending Topics preview](docs/development/trending-preview.md) for #64 and #79. The standalone STDIO test JAR requires a dedicated token and requests real topics. Automated tests use simulated responses.
 - Test Trending Topics isolation against a managed user token and a simulated profile endpoint (#64). Cover app rejection, cooldown, owner mismatch, missing or expired user credentials and shared quota exhaustion.
 - Add a [fixture-only Trending Topics adapter](docs/development/app-token-plan.md) with a shared request budget, separate app cooldown and no automatic retries (#64). No live transport or MCP registration.
 - Add an [isolated app token file reader](docs/development/app-token-plan.md) for #64 with descriptor checks on macOS and Linux and synthetic tests. The server does not load it or expose a Trending Topics tool.
