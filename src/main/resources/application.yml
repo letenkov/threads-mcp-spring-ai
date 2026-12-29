@@ -23,6 +23,9 @@ spring:
           enabled: false
 
 threads:
+  resilience:
+    concurrency:
+      max-concurrent-reads: ${THREADS_MAX_CONCURRENT_READS:4}
   api:
     version: ${THREADS_API_VERSION:v1.0}
     access-token: ${THREADS_ACCESS_TOKEN:}

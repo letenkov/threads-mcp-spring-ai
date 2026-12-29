@@ -4,6 +4,8 @@
 
 ### Added
 
+- Limit concurrent outbound MCP reads to four per server by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer. Saturated reads return `CONCURRENCY_LIMIT_EXCEEDED` without queuing or charging the rejected exchange.
+
 - Count MCP reads, upstream dispatches by phase and local rejections with an optional Micrometer registry. Track read duration and active exchanges without exporting request data or opening a port.
 
 ### Changed

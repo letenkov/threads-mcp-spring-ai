@@ -45,6 +45,7 @@ public final class ReadMetrics {
             Counter retry,
             Counter loop,
             Counter quota,
+            Counter concurrency,
             AtomicInteger active) {}
 
     private ReadMetrics(Meters meters) {
@@ -55,6 +56,7 @@ public final class ReadMetrics {
         var active = registry.gauge("threads.read.active", new AtomicInteger());
         var loop = registry.counter("threads.read.rejected", "reason", "loop");
         var quota = registry.counter("threads.read.rejected", "reason", "quota");
+        var concurrency = registry.counter("threads.read.rejected", "reason", "concurrency");
         var tools = new HashMap<String, ReadMetrics>();
         for (String tool : TOOLS) {
             var meters = new Meters(
@@ -66,6 +68,7 @@ public final class ReadMetrics {
                     registry.counter("threads.read.dispatches", "tool", tool, "phase", "retry"),
                     loop,
                     quota,
+                    concurrency,
                     active);
             tools.put(tool, new ReadMetrics(meters));
         }
@@ -85,6 +88,8 @@ public final class ReadMetrics {
         } catch (Failure failure) {
             if (failure.problem.code() == Code.AGENT_LOOP_DETECTED) {
                 meters.loop.increment();
+            } else if (failure.problem.code() == Code.CONCURRENCY_LIMIT_EXCEEDED) {
+                meters.concurrency.increment();
             } else if (failure.problem.code() == Code.RATE_LIMITED && failure.diagnostic == null) {
                 // A rate limit returned by Meta carries HTTP diagnostics, even for a Graph error.
                 meters.quota.increment();

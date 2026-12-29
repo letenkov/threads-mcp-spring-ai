@@ -193,14 +193,27 @@ public final class ThreadsApiClient {
     }
 
     public static ThreadsApiClient create(ThreadsProperties config, ThreadsTokenProvider tokens) {
+        return create(config, tokens, MetaQuotas.DEFAULT_READS);
+    }
+
+    public static ThreadsApiClient create(ThreadsProperties config, ThreadsTokenProvider tokens, int maxReads) {
         var client = HttpClient.newBuilder()
                 .connectTimeout(config.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
         var factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(config.readTimeout());
+        var clock = Clock.systemUTC();
         return new ThreadsApiClient(
-                config, RestClient.builder().requestFactory(factory).build(), Clock.systemUTC(), tokens);
+                config,
+                RestClient.builder().requestFactory(factory).build(),
+                clock,
+                tokens,
+                new MetaQuotas(clock, maxReads),
+                false,
+                UNGUARDED,
+                ReadMetrics.DISABLED,
+                System::nanoTime);
     }
 
     /** Return a candidate only. Selection and persistence belong to the lifecycle service. */
@@ -827,11 +840,10 @@ public final class ThreadsApiClient {
             throw Failure.token(TokenIssue.TOKEN_INVALID);
         }
         try {
-            return quotas.threads()
-                    .dispatch(
-                            deadline,
-                            () -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
-                                    .exchange((request, response) -> readThreadsResponse(response, writing, token))));
+            return quotas.dispatchThreads(
+                    deadline,
+                    () -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
+                            .exchange((request, response) -> readThreadsResponse(response, writing, token))));
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {
