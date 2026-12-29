@@ -30,6 +30,7 @@ public final class ApiErrorMapper {
         PERMISSION_DENIED("Check the account and permissions.", false),
         NOT_FOUND("Resource unavailable.", false),
         RATE_LIMITED("Threads quota reached.", true),
+        CIRCUIT_OPEN("Threads reads for this tool are temporarily paused.", false),
         CONCURRENCY_LIMIT_EXCEEDED("Too many concurrent Threads reads.", false),
         AGENT_LOOP_DETECTED("Repeated read failure. Stop retrying this call and review its arguments.", false),
         UPSTREAM_TIMEOUT("Threads request timed out.", true),
@@ -75,6 +76,7 @@ public final class ApiErrorMapper {
         public final TokenIssue tokenIssue;
         public final Diagnostic diagnostic;
         final boolean transientGateway;
+        public final boolean circuitFailure;
 
         public Failure(Code code) {
             this(code, null, null);
@@ -85,12 +87,18 @@ public final class ApiErrorMapper {
         }
 
         private Failure(Problem problem, TokenIssue tokenIssue, Diagnostic diagnostic) {
-            this(problem, tokenIssue, diagnostic, false);
+            this(problem, tokenIssue, diagnostic, false, false);
         }
 
-        private Failure(Problem problem, TokenIssue tokenIssue, Diagnostic diagnostic, boolean transientGateway) {
+        private Failure(
+                Problem problem,
+                TokenIssue tokenIssue,
+                Diagnostic diagnostic,
+                boolean transientGateway,
+                boolean circuitFailure) {
             super(problem.message());
             this.transientGateway = transientGateway;
+            this.circuitFailure = circuitFailure;
             this.problem = problem;
             this.tokenIssue = tokenIssue;
             this.diagnostic = diagnostic;
@@ -121,6 +129,15 @@ public final class ApiErrorMapper {
                             stage,
                             diagnostic == null ? null : diagnostic.httpStatus(),
                             diagnostic == null ? null : diagnostic.apiErrorCode()));
+        }
+
+        public static Failure circuitOpen(Integer seconds) {
+            return new Failure(Code.CIRCUIT_OPEN, seconds, null);
+        }
+
+        static Failure transportTimeout() {
+            var failure = new Failure(Code.UPSTREAM_TIMEOUT);
+            return new Failure(failure.problem, null, null, false, true);
         }
 
         static Failure rateLimited(int seconds) {
@@ -181,10 +198,9 @@ public final class ApiErrorMapper {
                     default -> null;
                 };
         var failure = new Failure(code, delay, issue).response(status, body);
-        if ((status == 502 || status == 503 || status == 504)
-                && retryAfter == null
+        if ((status == 500 || status == 502 || status == 503 || status == 504)
                 && (body == null || !body.has("error"))) {
-            return new Failure(failure.problem, issue, failure.diagnostic, true);
+            return new Failure(failure.problem, issue, failure.diagnostic, status != 500 && retryAfter == null, true);
         }
         return failure;
     }

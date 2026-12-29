@@ -17,7 +17,7 @@ import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 /** Bind only fixed labels at startup. A scoped client carries the same meters onto the retry worker. */
 public final class ReadMetrics {
     public static final ReadMetrics DISABLED = new ReadMetrics(null);
-    private static final Set<String> TOOLS = Set.of(
+    public static final Set<String> TOOLS = Set.of(
             "threads_get_profile",
             "threads_get_threads",
             "threads_get_thread",
@@ -46,6 +46,7 @@ public final class ReadMetrics {
             Counter loop,
             Counter quota,
             Counter concurrency,
+            Counter circuit,
             Counter skipped,
             AtomicInteger active) {}
 
@@ -58,6 +59,7 @@ public final class ReadMetrics {
         var loop = registry.counter("threads.read.rejected", "reason", "loop");
         var quota = registry.counter("threads.read.rejected", "reason", "quota");
         var concurrency = registry.counter("threads.read.rejected", "reason", "concurrency");
+        var circuit = registry.counter("threads.read.rejected", "reason", "circuit");
         var skipped = registry.counter("threads.read.retry.skipped", "reason", "budget");
         var tools = new HashMap<String, ReadMetrics>();
         for (String tool : TOOLS) {
@@ -71,6 +73,7 @@ public final class ReadMetrics {
                     loop,
                     quota,
                     concurrency,
+                    circuit,
                     skipped,
                     active);
             tools.put(tool, new ReadMetrics(meters));
@@ -91,6 +94,8 @@ public final class ReadMetrics {
         } catch (Failure failure) {
             if (failure.problem.code() == Code.AGENT_LOOP_DETECTED) {
                 meters.loop.increment();
+            } else if (failure.problem.code() == Code.CIRCUIT_OPEN) {
+                meters.circuit.increment();
             } else if (failure.problem.code() == Code.CONCURRENCY_LIMIT_EXCEEDED) {
                 meters.concurrency.increment();
             } else if (failure.problem.code() == Code.RATE_LIMITED && failure.diagnostic == null) {

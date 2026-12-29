@@ -147,7 +147,9 @@ flowchart TD
     Check -->|No| Limited["RATE_LIMITED"]
     Check -->|Yes| Guard{"Identical call blocked?"}
     Guard -->|Yes| Stop["AGENT_LOOP_DETECTED"]
-    Guard -->|No| Owner["Verify owner when configured"]
+    Guard -->|No| Circuit{"Tool circuit admits this call?"}
+    Circuit -->|No| Paused["CIRCUIT_OPEN"]
+    Circuit -->|Yes| Owner["Verify owner when configured"]
     Owner --> Main["Main GET · at most one eligible retry"]
     Main --> Record["Track eligible failures of the main read"]
 ```
@@ -158,6 +160,11 @@ does not consume a slot. Each outbound Threads request must still acquire one,
 including the owner check and any retry. The [loop guard](adr/010-agent-loop-protection.md)
 runs before owner verification. Owner failures do not count as main read failures.
 HTTP reconnects by the same owner retain the history until expiry or process restart.
+
+Development builds share one [circuit](adr/012-api-resilience.md) per tool
+across sessions in a process. A transient owner failure counts against the
+requested tool. A successful owner check adds no separate outcome. A recovery
+probe can make one main GET without retrying.
 
 In the development build, [ReadDeadline](../../src/main/java/ru/letenkov/threadsmcp/client/ReadDeadline.java)
 starts before the quota check. The owner check and the main read run sequentially
