@@ -94,7 +94,7 @@ function whyMcpPage(body,lang) {
   const medium='https://medium.com/@letenkov/зачем-нужен-mcp-если-уже-есть-rest-api-как-я-писал-сервер-для-threads-на-java-и-spring-ai-c368c535bf9c'
   const habr='https://habr.com/ru/articles/1126126/'
   const vc='https://vc.ru/ai/3356741-zachem-nuzhen-mcp-dlya-integratsii-s-threads-i-chatgpt-na-java-i-spring'
-  const links=`[Medium](${medium}) · [${lang==='ru'?'Хабр':'Habr'}](${habr}) · [vc.ru](${vc})`
+  const links=`[Medium](${medium}) · [${lang==='ru'?'Хабр':'Habr'}](${habr}) · [VC.ru](${vc})`
   return article.replace(/^# .+$/m,title=>`${title}\n\n${heading} · ${links}`)
 }
 
