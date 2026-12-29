@@ -149,6 +149,8 @@ flowchart LR
 
 ## Помощь и разработка
 
+[Присоединяйтесь к обсуждению на английском](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148). Расскажите, каким MCP-клиентом пользуетесь и что было сложно настроить.
+
 [Как участвовать](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [Конфиденциальность](PRIVACY.ru.md) · [Архитектура](docs/development/architecture.md) · [План версий](docs/ROADMAP.md)
 
 [Частые вопросы](docs/ru/faq.md) · [Диагностика](docs/ru/troubleshooting.md) · [Сборка и тесты](docs/development/building.md) · [История изменений](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/letenkov/threads-mcp-spring-ai/issues)

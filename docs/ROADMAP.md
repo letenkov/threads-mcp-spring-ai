@@ -198,7 +198,6 @@ Review test results at each milestone before moving on.
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) | Plan voluntary donations via Boosty · Добавить добровольную поддержку через Boosty | Todo | — |
-| [#144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) | Start the first GitHub Discussion · Открыть первое обсуждение на GitHub | Todo | — |
 
 ### v0.13.0 · Trending Topics · Популярные темы
 
@@ -328,9 +327,9 @@ Include a verified follow-up before publishing conclusions about the fix.
 
 ## GitHub Discussions · Обсуждения на GitHub
 
-[Issue #144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) tracks the first discussion in General. Prepare a welcome post in English and Russian, ask which clients people use and explain where to report bugs or suggest features. After approval, publish and pin the post and link it from both READMEs.
+[Join the pinned discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) in General. Tell us which MCP client you use, what you automate and what would make setup easier.
 
-В [задаче #144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) подготовим приветствие на русском и английском для раздела General. Спросим, какими клиентами пользуются читатели, и объясним, куда сообщать об ошибках и предлагать идеи. После согласования опубликуем и закрепим обсуждение, добавим ссылки в обе версии README.
+[Присоединяйтесь к закреплённому обсуждению](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) в General. Расскажите на английском, каким MCP-клиентом пользуетесь, что автоматизируете и как упростить настройку.
 
 ## Deferred work · Отложенные задачи
 
