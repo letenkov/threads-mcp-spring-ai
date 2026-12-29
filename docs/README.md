@@ -42,6 +42,7 @@
 
 ## Development · Разработка
 
+- [ADR 014 · Токен приложения для трендов](development/adr/014-app-access-token.md) · [План и проверки](development/app-token-plan.md)
 - [Популярные темы · проверка API и ограничений Meta](research/trending-topics.md) · [ADR 013 · Доступ MCP-клиентов](development/adr/013-trending-data.md)
 - [Реестр архитектурных решений](development/adr/README.md) · [Квоты и повторы · ADR 009](development/adr/009-meta-quota.md) · [Публикация HTTP-образа · ADR 011](development/adr/011-ghcr-image.md)
 - [R0 · Замеры чтения через MCP](development/api-resilience-baseline.md) · [R9 · Нагрузка](development/api-resilience-load.md) · [ADR 012](development/adr/012-api-resilience.md) · [План защиты чтений](development/api-resilience-plan.md) · [Исследование](research/api-resilience.md)
