@@ -88,13 +88,23 @@ function illustrate(text) {
   })
 }
 
+function whyMcpPage(body,lang) {
+  const article=lang==='ru' ? illustrate(body) : body
+  const heading=lang==='ru' ? 'Читать на других площадках' : 'Read in Russian on'
+  const medium='https://medium.com/@letenkov/зачем-нужен-mcp-если-уже-есть-rest-api-как-я-писал-сервер-для-threads-на-java-и-spring-ai-c368c535bf9c'
+  const habr='https://habr.com/ru/articles/1126126/'
+  const vc='https://vc.ru/ai/3356741-zachem-nuzhen-mcp-dlya-integratsii-s-threads-i-chatgpt-na-java-i-spring'
+  const links=`[Medium](${medium}) · [${lang==='ru'?'Хабр':'Habr'}](${habr}) · [vc.ru](${vc})`
+  return article.replace(/^# .+$/m,title=>`${title}\n\n${heading} · ${links}`)
+}
+
 let expectedCount
 for (const lang of languages) {
   for (const [source, route] of sources) {
     if (localized(route) && !route.startsWith(lang+'/')) continue
     const target = localized(route) ? route : lang+'/'+route
     const body = documentPage(source,route,lang)
-    write(target+'.md',route==='ru/blog/why-mcp' ? illustrate(body) : body)
+    write(target+'.md',route===lang+'/blog/why-mcp' ? whyMcpPage(body,lang) : body)
   }
   const text = read('docs/'+lang+'/examples.md')
   const count = promptCount(text)

@@ -5,6 +5,7 @@
 ### Added
 
 - Add GitHub Discussions to the Project menu and link the [welcome discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) from both READMEs and the website footer.
+- Link the “Why use MCP?” article and its English summary to the Russian publications on Medium, Habr and vc.ru.
 - Propose [separate App Access Token handling](docs/development/adr/014-app-access-token.md) and [fixture checks](docs/development/app-token-plan.md) for Trending Topics ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)). No runtime settings changed.
 - Document [client restrictions for Trending Topics](docs/development/adr/013-trending-data.md) and proposed checks with synthetic data ([#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77)). Verified that all three tested v0.12.0 STDIO configurations omit the tool and reject direct calls. Permission to share real trends with MCP clients remains unresolved.
 - Build and test the documentation for both the GitHub Pages project path and the optional threadsmcp.ru domain.

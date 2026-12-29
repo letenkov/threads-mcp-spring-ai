@@ -10,6 +10,14 @@ test('public guides only',()=>{
   for(const lang of languages) for(const page of pages) assert.ok(html.has(lang+'/'+page+'.html'))
   for(const file of html.keys()) assert.doesNotMatch(file,/(development|research|tasks|archive)\//)
 })
+test('why-mcp links to all three Russian publications',()=>{
+  for(const lang of languages) {
+    const article=html.get(lang+'/blog/why-mcp.html')
+    for(const id of ['c368c535bf9c','1126126/','3356741-']) {
+      assert.equal([...article.matchAll(/<a [^>]*href="([^"]+)"/g)].filter(([,url])=>url.includes(id)).length,1)
+    }
+  }
+})
 test('links and anchors in the rendered site',()=>{
   const broken=new Set()
   for(const [file,text] of html) for(const [,url] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
