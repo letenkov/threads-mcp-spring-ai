@@ -8,7 +8,7 @@ import ru.letenkov.threadsmcp.client.ApiErrorMapper.Code;
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 
 /** Shared by every scoped client of the single-account server. Zero quota means cooldown only. */
-record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page, Semaphore reads) {
+record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page, Semaphore reads, TrendAccess trends) {
     static final int DEFAULT_READS = 4;
     static final int DEFAULT_RETRIES = 5;
 
@@ -25,7 +25,8 @@ record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page, Semaphore
                 new MetaQuota(clock, 60, maxRetries),
                 new MetaQuota(clock, 0),
                 new MetaQuota(clock, 0),
-                new Semaphore(maxReads));
+                new Semaphore(maxReads),
+                new TrendAccess(clock));
         if (maxReads < 1) {
             throw new IllegalArgumentException("max-concurrent-reads must be positive");
         }
@@ -40,12 +41,16 @@ record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page, Semaphore
         if (deadline == ReadDeadline.UNBOUNDED) {
             return threads.dispatch(request);
         }
+        return withReadSlot(deadline, () -> threads.dispatch(deadline, retry, request));
+    }
+
+    <T> T withReadSlot(ReadDeadline deadline, Supplier<T> request) {
         deadline.check();
         if (!reads.tryAcquire()) {
             throw new Failure(Code.CONCURRENCY_LIMIT_EXCEEDED);
         }
         try {
-            return threads.dispatch(deadline, retry, request);
+            return request.get();
         } finally {
             // Only the transport worker can release this slot, even after caller cancellation.
             reads.release();

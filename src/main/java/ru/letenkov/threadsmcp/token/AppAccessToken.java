@@ -15,7 +15,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
 /** Isolated startup snapshot on a trusted local Unix volume. Not registered with Spring. */
-final class AppAccessToken {
+public final class AppAccessToken {
     private static final Logger LOG = LoggerFactory.getLogger(AppAccessToken.class);
     private static final int MAX_BYTES = 8192;
     private final transient byte[] secret;
