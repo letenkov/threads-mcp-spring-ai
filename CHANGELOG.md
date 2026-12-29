@@ -4,6 +4,7 @@
 
 ### Added
 
+- Document [client restrictions for Trending Topics](docs/development/adr/013-trending-data.md) and proposed checks with synthetic data ([#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77)).
 - Build and test the documentation for both the GitHub Pages project path and the optional threadsmcp.ru domain.
 - Document how [release tracking](docs/development/release-tracking.md) connects milestones, issues, pull requests and verified releases.
 
