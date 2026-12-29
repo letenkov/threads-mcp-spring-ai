@@ -2,6 +2,8 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
+[GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
+
 **Current release · Текущая версия — [v0.12.0](releases/v0.12.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
@@ -182,6 +184,23 @@ Review test results at each milestone before moving on.
 | [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
+### Open tasks · Открытые задачи
+
+| Issue | Task · Задача | Status · Статус | Milestone · Версия |
+|---|---|---|---|
+| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | v0.13.0 |
+| [#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77) | Check client data handling · Проверить ограничения Meta для MCP-клиентов | In Progress | v0.13.0 |
+| [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) | Design app token handling · Спроектировать работу с токеном приложения | Todo | v0.13.0 |
+| [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | Todo | v0.13.0 |
+| [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.14.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.14.0 |
+| [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
+| [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
+| [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
+| [#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) | Plan voluntary donations via Boosty · Добавить добровольную поддержку через Boosty | Todo | — |
+| [#144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) | Start the first GitHub Discussion · Открыть первое обсуждение на GitHub | Todo | — |
+
 ### v0.13.0 · Trending Topics · Популярные темы
 
 [Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
@@ -293,6 +312,18 @@ Include a verified follow-up before publishing conclusions about the fix.
 3. Сравнить [локальную проверку](development/v0.11.0-review.md) с [диагностикой на стенде](cases/2026-12-28-chatgpt-session-loop.md). Объяснить, как смена сессии меняла ключ и почему тесты закрепляли эту логику.
 4. Разобрать выбор между изоляцией сессий и общей историей владельца. Сопоставить вызовы MCP, проверки владельца и основные GET. Не выводить расход токенов из логов прокси.
 5. Добавить команды, тестовый промпт и [сравнение двух сборок](cases/2026-12-28-chatgpt-session-loop.md). Показать, что после паузы на стенде чтение снова разрешено. Точную границу в 60 секунд проверили на фикстуре.
+
+## Project support · Поддержка проекта
+
+[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) tracks plans for voluntary donations through Boosty. Explain what donations will fund and add a verified link to GitHub, both READMEs and the website footer. No release date is set.
+
+В [задаче #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) планируем добавить добровольную поддержку через Boosty. Расскажем, на что пойдут средства, и добавим проверенную ссылку на GitHub, в обе версии README и в подвал сайта. Срок пока не назначен.
+
+## GitHub Discussions · Обсуждения на GitHub
+
+[Issue #144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) tracks the first discussion in General. Prepare a welcome post in English and Russian, ask which clients people use and explain where to report bugs or suggest features. After approval, publish and pin the post and link it from both READMEs.
+
+В [задаче #144](https://github.com/letenkov/threads-mcp-spring-ai/issues/144) подготовим приветствие на русском и английском для раздела General. Спросим, какими клиентами пользуются читатели, и объясним, куда сообщать об ошибках и предлагать идеи. После согласования опубликуем и закрепим обсуждение, добавим ссылки в обе версии README.
 
 ## Deferred work · Отложенные задачи
 
