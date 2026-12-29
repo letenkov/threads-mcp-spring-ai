@@ -189,7 +189,7 @@ Review test results at each milestone before moving on.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | In Progress | v0.13.0 |
-| [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | Todo | v0.13.0 |
+| [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | In Progress | v0.13.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.14.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.14.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
@@ -199,29 +199,22 @@ Review test results at each milestone before moving on.
 
 ### v0.13.0 · Trending Topics · Популярные темы
 
-[Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
-`threads_get_trending_topics` for one country at a time. The
-[API review](research/trending-topics.md) identified two prerequisites.
-Confirm which MCP clients can meet Meta’s data handling restrictions and
-design separate app token handling. [ADR 013](development/adr/013-trending-data.md)
-proposes synthetic tests only until a supported client mode is confirmed.
-The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
-[ADR 014](development/adr/014-app-access-token.md) proposes a separate
-server-side credential. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
-Confirm Bearer header support for the list endpoint before connecting it to the server. The [test plan](development/app-token-plan.md)
-covers authorization failures and secret redaction. The initial scope is a list of topics only.
+[Client data handling (#77)](development/adr/013-trending-data.md) and
+[app token design (#78)](development/adr/014-app-access-token.md) are complete
+as design tasks. The token reader and list adapter passed [fixture checks](development/app-token-plan.md).
+[PR #158](https://github.com/letenkov/threads-mcp-spring-ai/pull/158) provides a
+[standalone STDIO preview](development/trending-preview.md) for #79.
+[The reporter was invited to test](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8197258657).
+Live Bearer authentication and permitted client data handling still need confirmation
+before enabling the tool in the standard server. The scope covers only the list of topics by country.
 
-В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
-предложили инструмент `threads_get_trending_topics` для одной страны за запрос.
-По итогам [проверки API](research/trending-topics.md) нужно уточнить,
-какие MCP-клиенты могут соблюдать ограничения Meta на передачу и изменение
-данных. В [ADR 013](development/adr/013-trending-data.md)
-предлагаем ограничиться синтетическими тестами до подтверждения допустимого
-режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
-[ADR 014](development/adr/014-app-access-token.md) описывает отдельный
-серверный токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
-Перед подключением к серверу нужно подтвердить поддержку заголовка Bearer для списка тем. В [плане проверок](development/app-token-plan.md) разбираем
-отказы авторизации и утечки секретов. В план входит только список тем.
+Завершено проектирование [обработки данных (#77)](development/adr/013-trending-data.md)
+и [отдельного токена приложения (#78)](development/adr/014-app-access-token.md).
+Чтение токена и адаптер списка прошли [тесты на фикстурах](development/app-token-plan.md).
+В рамках #79 подготовили [отдельный STDIO-сервер](development/trending-preview.md)
+и [пригласили автора #64 к проверке](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8197258657).
+До включения инструмента в основной сервер нужно подтвердить работу Bearer с Meta
+и допустимые условия обработки данных клиентами. В план входит только список тем по стране.
 
 **Acceptance.** For supported modes, test all five countries, missing descriptions
 for Japan, empty lists, invalid inputs, denied access, rate limits and secret
