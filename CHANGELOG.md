@@ -16,6 +16,7 @@
 
 ### Tests
 
+- Record two successful read-only calls through Threads MCP Remote in the [staging log](docs/development/api-resilience-plan.md).
 - Compare six [HTTP read load scenarios](docs/development/api-resilience-load.md) on local fixtures and report shared requests separately from local rejections.
 - Test retries, loop protection and quota cooldown together over STDIO and Streamable HTTP with single flight enabled. Check tool catalogs and a simulated publish timeout.
 - Add an opt-in [HTTP read baseline](docs/development/api-resilience-baseline.md) for all eight read tools, concurrent sessions and upstream failures.
