@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.11.0 · Release notes · Описание релиза](releases/v0.11.0.md) ·
+[v0.12.0 · Release notes · Описание релиза](releases/v0.12.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.11.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.12.0-review.md)
 
 ## Start here · Начало работы
 
@@ -79,6 +79,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.12.0 | [Threads API read resilience](releases/v0.12.0.md) | [Verification report](development/v0.12.0-review.md) |
 | v0.11.0 | [Agent Loop Protection](releases/v0.11.0.md) | [Verification report](development/v0.11.0-review.md) |
 | v0.10.0 | [Meta API quota protection](releases/v0.10.0.md) | [Verification report](development/v0.10.0-review.md) |
 | v0.9.0 | [Deployment](releases/v0.9.0.md) | [Verification report](development/v0.9.0-review.md) |

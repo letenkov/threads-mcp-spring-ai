@@ -1,27 +1,27 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.11.0
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.12.0
 
 [Settings and commands](streamable-http.md)
 
-Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.11.0 JAR.
+Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.12.0 JAR.
 
 ## GHCR
 
-The 0.11.0 image includes quota and loop protection and Java for Linux AMD64 and ARM64.
-Use Bash, Docker and Compose with `!reset` support. The exact tag `0.11.0`
-keeps this version. The `0.11` tag follows the newest published patch in the series.
+The 0.12.0 image includes quota and loop protection and Java for Linux AMD64 and ARM64.
+Use Bash, Docker and Compose with `!reset` support. The exact tag `0.12.0`
+keeps this version. The `0.12` tag follows the newest published patch in the series.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.11.0
+docker pull ghcr.io/letenkov/threads-mcp:0.12.0
 ```
 
 ### Test without a Meta token
 
-Extract the [v0.11.0 source archive](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.11.0.zip)
+Extract the [v0.12.0 source archive](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.12.0.zip)
 and open its root in Bash. The Desktop plugin ZIP does not include Compose files.
 After the [release workflow](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-succeeds, copy the full **Pinned reference** for v0.11.0 from its summary.
+succeeds, copy the full **Pinned reference** for v0.12.0 from its summary.
 
 ```bash
 read -r -p 'Pinned reference: ' image
@@ -72,7 +72,7 @@ After checking OAuth, add `threads.api.access-token` and `threads.api.expected-u
 to the private settings file. Recreate both containers with
 `"${dc[@]}" up -d --force-recreate --no-build --wait`. Reconnect and call
 `threads_get_profile`. Stop the project with `"${dc[@]}" down`.
-[Image verification scope](../development/v0.11.0-review.md#ghcr).
+[Image verification scope](../development/v0.12.0-review.md#ghcr).
 
 ## Test a source build
 
