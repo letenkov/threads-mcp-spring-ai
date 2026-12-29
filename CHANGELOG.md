@@ -17,6 +17,7 @@
 
 ### Changed
 
+- Explain why keyword search covers only the connected account before Meta approves the app’s search permission. [HTTP MCP tests](docs/cases/2026-12-29-keyword-search.md) cover mixed authors, cursor encoding and an empty second page (#155). Search behavior is unchanged.
 - Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. App Access Token support and client data handling remain open.
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
