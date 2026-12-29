@@ -28,6 +28,7 @@ function locale(lang) {
         {text:t('Проект','Project'),items:[
           {text:t('История изменений','Changelog'),link:root+'changelog'},
           {text:t('План развития','Roadmap'),link:root+'roadmap'},
+          {text:t('Обсуждения','Discussions'),link:repo+'/discussions'},
           {text:t('Конфиденциальность','Privacy'),link:root+'privacy'},
           {text:t('Безопасность','Security'),link:root+'security'},
           {text:t('Скачать релиз','Download release'),link:repo+'/releases/latest'}

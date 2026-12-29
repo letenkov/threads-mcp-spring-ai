@@ -15,12 +15,12 @@ test('local documentation prototype',async t=>{
   await page.goto(base+'ru/',{waitUntil:'networkidle'})
   const shot=async name=>{
     await page.evaluate(()=>document.fonts.ready)
-    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png'})
+    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png',animations:'disabled'})
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width)
   }
   const checkArrows=async()=>{
     const arrows=page.locator('.guides a svg.link-arrow,footer a svg.link-arrow')
-    assert.equal(await arrows.count(),4)
+    assert.equal(await arrows.count(),5)
     assert.ok(await arrows.evaluateAll(icons=>icons.every(icon=>
       icon.getAttribute('aria-hidden')==='true' && icon.getBoundingClientRect().width>0 &&
       getComputedStyle(icon).stroke===getComputedStyle(icon).color)))
@@ -31,13 +31,22 @@ test('local documentation prototype',async t=>{
     const footer=page.locator('.site-footer')
     const name=lang==='ru'?'Евгений Летенков':'Eugene Letenkov'
     assert.equal(await footer.locator('.legal span').textContent(),'© 2026 '+name)
-    assert.equal(await footer.locator('a').count(),15)
+    assert.equal(await footer.locator('a').count(),16)
+    const discussion=footer.locator('a[href="https://github.com/letenkov/threads-mcp-spring-ai/discussions/148"]')
+    assert.equal((await discussion.textContent()).trim(),lang==='ru'?'Обсуждение на GitHub':'GitHub Discussion')
     for(const slug of ['installation','examples','tools','blog','roadmap','changelog','privacy','security']){
       assert.equal(await footer.locator('a[href="'+new URL(base+lang+'/'+slug+'.html').pathname+'"]').count(),1)
     }
   }
   const checkAuthor=async lang=>{
     await checkFooter(lang)
+    const nav=page.locator('.VPNavBarMenu')
+    await nav.getByText(lang==='ru'?'Проект':'Project',{exact:true}).hover()
+    const discussions=nav.locator('a[href="https://github.com/letenkov/threads-mcp-spring-ai/discussions"]')
+    await discussions.waitFor({state:'visible'})
+    assert.equal((await discussions.textContent()).trim(),lang==='ru'?'Обсуждения':'Discussions')
+    await shot('discussions-'+lang)
+    await page.mouse.move(0,0)
     const photo=page.locator('#author img')
     await photo.scrollIntoViewIfNeeded()
     await photo.evaluate(img=>img.decode())
@@ -90,6 +99,9 @@ test('local documentation prototype',async t=>{
   await checkArrows()
   await page.locator('.VPNavBarHamburger').click()
   await page.locator('.VPNavScreen').waitFor()
+  await page.locator('.VPNavScreen').getByText('Проект',{exact:true}).click()
+  await page.locator('.VPNavScreen a[href="https://github.com/letenkov/threads-mcp-spring-ai/discussions"]').waitFor({state:'visible'})
+  await shot('discussions-mobile')
   await page.locator('.VPNavBarHamburger').click()
   await page.locator('.VPNavScreen').waitFor({state:'hidden'})
   await page.locator('.DocSearch-Button').first().click()

@@ -15,6 +15,7 @@ const link=page=>withBase('/'+lang.value+'/'+page+'.html')
       <div>
         <strong>{{t('Проект','Project')}}</strong>
         <a :href="repo">GitHub <LinkArrow/></a>
+        <a :href="repo+'/discussions/148'">{{t('Обсуждение на GitHub','GitHub Discussion')}} <LinkArrow/></a>
         <a :href="repo+'/releases'">{{t('Релизы','Releases')}}</a>
         <a :href="link('roadmap')">{{t('Планы развития','Roadmap')}}</a>
         <a :href="link('changelog')">{{t('История изменений','Changelog')}}</a>
