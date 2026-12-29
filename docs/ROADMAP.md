@@ -196,7 +196,7 @@ Review test results at each milestone before moving on.
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
-| [#164](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) | Plan `run_local.py --profile work` for a second account · Спроектировать запуск второго аккаунта с отдельным файлом `.env.work` | Todo | — |
+| [#164](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) | [Named local profiles](en/configuration.md#named-local-profiles) · [Именованные профили с отдельными config.json и token.json](ru/configuration.md#именованные-локальные-профили) | In Progress | — |
 
 ### Keyword search · Поиск по ключевым словам
 
