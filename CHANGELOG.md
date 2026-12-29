@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add an [isolated app token file reader](docs/development/app-token-plan.md) for #64 with descriptor checks on macOS and Linux and synthetic tests. The server does not load it or expose a Trending Topics tool.
 - Link to [Boosty](https://boosty.to/letenkov) from both READMEs and the author section on both homepages. Configure the same URL for GitHub’s Sponsor button ([#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143)).
 - Add GitHub Discussions to the Project menu and link the [welcome discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) from both READMEs and the website footer.
 - Link the “Why use MCP?” article and its English summary to the Russian publications on Medium, Habr and vc.ru.
@@ -14,6 +15,7 @@
 
 ### Changed
 
+- Record the [Trending Topics review](docs/research/trending-topics.md) for #64. Client data handling and Bearer header support remain open.
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.

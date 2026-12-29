@@ -2,6 +2,7 @@ package ru.letenkov.threadsmcp.token;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
@@ -47,13 +48,21 @@ final class TokenFile {
     }
 
     private static Map<String, Object> attributes(Path path) throws IOException {
+        return unixAttributes(path, NOFOLLOW_LINKS);
+    }
+
+    static Map<String, Object> unixAttributes(Path path, LinkOption... options) throws IOException {
         return Files.readAttributes(
                 path,
-                "unix:uid,mode,nlink,fileKey,isDirectory,isRegularFile,size,lastModifiedTime,ctime",
-                NOFOLLOW_LINKS);
+                "unix:dev,ino,uid,mode,nlink,fileKey,isDirectory,isRegularFile,size,lastModifiedTime,ctime",
+                options);
     }
 
     void checkDirectory() throws IOException {
+        checkDirectory(file, uid);
+    }
+
+    static Map<String, Object> checkDirectory(Path file, long uid) throws IOException {
         Path parent = file.getParent();
         Path dir = file.getRoot();
         while (true) {
@@ -73,7 +82,7 @@ final class TokenFile {
                 throw new IOException("Keep token storage outside Git and build directories");
             }
             if (dir.equals(parent)) {
-                break;
+                return attrs;
             }
             dir = dir.resolve(parent.getName(dir.getNameCount()));
         }
@@ -84,10 +93,15 @@ final class TokenFile {
     }
 
     private static Map<String, Object> checkedAttributes(Path path, long uid) throws IOException {
+        return checkedAttributes(path, uid, false);
+    }
+
+    static Map<String, Object> checkedAttributes(Path path, long uid, boolean allowReadOnly) throws IOException {
         var attrs = attributes(path);
+        int mode = (int) attrs.get("mode") & 07777;
         if (!(boolean) attrs.get("isRegularFile")
                 || ((Number) attrs.get("uid")).longValue() != uid
-                || ((int) attrs.get("mode") & 07777) != 0600
+                || (mode != 0600 && !(allowReadOnly && mode == 0400))
                 || (int) attrs.get("nlink") != 1
                 || attrs.get("fileKey") == null) {
             throw new IOException("Expected a private owner-only regular file");
