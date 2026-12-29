@@ -168,7 +168,7 @@ Review test results at each milestone before moving on.
 | Version | Goal | Цель |
 |---|---|---|
 | v0.12.0 | Read trending topics by country | Получать популярные темы по стране |
-| TBD | [Protect Threads reads during upstream failures and traffic spikes](development/adr/012-api-resilience.md) | [Защита чтений при сбоях и всплесках нагрузки](development/api-resilience-plan.md) · R2–R5 завершены, Circuit Breaker R6 на ревью |
+| TBD | [Protect Threads reads during upstream failures and traffic spikes](development/adr/012-api-resilience.md) | [Защита чтений при сбоях и всплесках нагрузки](development/api-resilience-plan.md) · [R9](development/api-resilience-load.md) завершён локально, R10 завершён на staging. Далее — выбор версии и документация R11 |
 | TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 | v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |

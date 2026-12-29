@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -13,6 +14,7 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.context.McpSyncRequestContext;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 import ru.letenkov.threadsmcp.client.ReadMetrics;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
@@ -22,6 +24,7 @@ final class ReadCalls {
     private final ThreadsApiClient client;
     private final ReadKeys keys;
     private final ReadLoopGuard guard;
+    private final SingleFlight flights;
     private final Map<String, ReadMetrics> metrics;
     private final Map<String, ReadCircuit> circuits = new HashMap<>();
 
@@ -30,9 +33,11 @@ final class ReadCalls {
             ReadKeys keys,
             ReadLoopSettings settings,
             ReadCircuitSettings circuitSettings,
+            SingleFlightSettings flightSettings,
             Optional<Clock> clock,
             ObjectProvider<MeterRegistry> meters) {
         this.client = client;
+        this.flights = new SingleFlight(flightSettings);
         this.keys = keys;
         this.guard = new ReadLoopGuard(settings, clock.orElseGet(Clock::systemUTC));
         for (String tool : ReadMetrics.TOOLS) {
@@ -52,12 +57,46 @@ final class ReadCalls {
     CallToolResult call(McpSyncRequestContext context, Function<ThreadsApiClient, ?> action) {
         var request = (CallToolRequest) context.request();
         var measurement = metrics.getOrDefault(request.name(), ReadMetrics.DISABLED);
-        // The client enters this callback only after validating the arguments and checking the shared quota.
-        var call = circuits.get(request.name()).new Call((verifyOwner, mainRead) -> {
+        var execution = new Execution(context, request, measurement);
+        var scoped = client.forRead(measurement, execution.call);
+        return ToolResults.call(() -> measurement.measure(() -> execution.call.measure(() -> action.apply(scoped))));
+    }
+
+    private final class Execution {
+        private final McpSyncRequestContext context;
+        private final CallToolRequest request;
+        private final ReadMetrics measurement;
+        private final ReadCircuit.Call call;
+
+        Execution(McpSyncRequestContext context, CallToolRequest request, ReadMetrics measurement) {
+            this.context = context;
+            this.request = request;
+            this.measurement = measurement;
+            call = circuits.get(request.name()).new Call(this::execute, flights.enabled());
+        }
+
+        private JsonNode execute(Runnable verifyOwner, Supplier<JsonNode> mainRead) {
             var key = keys.key(context.exchange(), request);
-            return guard.execute(key, verifyOwner, mainRead);
-        });
-        var scoped = client.forRead(measurement, call);
-        return ToolResults.call(() -> measurement.measure(() -> call.measure(() -> action.apply(scoped))));
+            var ticket = guard.begin(key, verifyOwner);
+            var verified = call.context();
+            if (verified == null) {
+                return ticket.run(mainRead);
+            }
+            SingleFlight.Lease lease;
+            try {
+                call.checkDispatch();
+                lease = flights.join(key, verified, () -> call.measure(() -> ticket.run(mainRead), true));
+            } catch (RuntimeException | Error failure) {
+                ticket.detach();
+                throw failure;
+            }
+            // Only the independent worker owns the final loop and circuit observations.
+            call.transfer();
+            if (!lease.leader()) {
+                ticket.detach();
+                measurement.joined();
+            }
+            return lease.await();
+        }
     }
 }

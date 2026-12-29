@@ -24,6 +24,7 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import fixture.CombinedReads;
 import fixture.FixtureServer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
@@ -210,15 +211,17 @@ class HttpTransportTest {
     }
 
     private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture) {
-        return start(idleTimeout, file, fixture, 50);
+        return start(idleTimeout, file, fixture, 50, false);
     }
 
-    private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture, int failureRate) {
+    private ConfigurableApplicationContext start(
+            String idleTimeout, Path file, Class<?> fixture, int failureRate, boolean sharing) {
         var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class)
                 .run(
                         "--spring.config.location=classpath:/application.yml",
                         "--spring.profiles.active=streamable-http",
                         "--threads.resilience.circuit.failure-rate-percent=" + failureRate,
+                        "--threads.resilience.single-flight.enabled=" + sharing,
                         "--server.port=0",
                         "--server.address=127.0.0.1",
                         "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
@@ -281,19 +284,67 @@ class HttpTransportTest {
     }
 
     void measureReads(HttpReadBaseline baseline) throws Exception {
-        // Keep the mixed R5 retry workload below the threshold so it can still measure all ten calls.
-        try (var app = start("5m", null, QuotaFixture.class, 100)) {
+        measureReads(baseline, false);
+    }
+
+    @Test
+    @Timeout(35)
+    void combinedReadProtections() throws Exception {
+        try (var app = start("5m", null, CombinedReads.class, 50, true)) {
             String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
-            var sessions = new ArrayList<String>();
-            for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
-                sessions.add(openSession(owner));
-            }
-            baseline.run(app.getBean(QuotaFixture.class), app.getBean(SimpleMeterRegistry.class), (index, request) -> {
-                var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
-                return new HttpReadBaseline.Reply(
-                        message(response), response.body().getBytes(UTF_8).length);
-            });
+            session = openSession(owner);
+            assertCatalog(rpc(
+                            """
+                    {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+                    """,
+                            owner)
+                    .path("result"));
+            CombinedReads.verifyReads((id, tool, args, error) -> readTool(owner, id, tool, args, error));
+            app.getBean(CombinedReads.class).verifyAndReset();
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            assertEquals(7, dispatches(meters, "threads_get_thread", "owner"));
+            assertEquals(7, dispatches(meters, "threads_get_thread", "main"));
+            assertEquals(1, dispatches(meters, "threads_get_thread", "retry"));
+            assertEquals(0, meters.get("threads.read.active").gauge().value());
         }
+    }
+
+    @Test
+    @Timeout(35)
+    void fiveSessionsShareOnlyTheVerifiedMainGet() throws Exception {
+        measureReads(new HttpReadBaseline(), true);
+    }
+
+    private void measureReads(HttpReadBaseline baseline, boolean sharing) throws Exception {
+        // Keep the mixed R5 retry workload below the threshold so it can still measure all ten calls.
+        try (var app = start("5m", null, QuotaFixture.class, sharing ? 50 : 100, sharing)) {
+            var caller = readSessions(app);
+            var upstream = app.getBean(QuotaFixture.class);
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            if (sharing) {
+                baseline.shared(upstream, meters, caller);
+            } else {
+                baseline.run(upstream, meters, caller);
+            }
+        }
+    }
+
+    void load(HttpReadLoad load) throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class, load.threshold(), load.sharing())) {
+            load.run(app, readSessions(app));
+        }
+    }
+
+    private HttpReadBaseline.Caller readSessions(ConfigurableApplicationContext app) throws Exception {
+        String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+        var sessions = new ArrayList<String>();
+        for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
+            sessions.add(openSession(owner));
+        }
+        return (index, request) -> {
+            var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
+            return new HttpReadBaseline.Reply(message(response), response.body().getBytes(UTF_8).length);
+        };
     }
 
     private String openSession(String owner) throws Exception {

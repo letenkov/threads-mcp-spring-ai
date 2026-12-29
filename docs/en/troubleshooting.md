@@ -161,6 +161,10 @@ already running, the delay is unknown. The next eligible call after the
 pause runs once without a retry. A successful probe restores normal reads.
 Local refusals increment `threads.read.rejected` with reason `circuit`.
 
+With sharing enabled, `CONCURRENCY_LIMIT_EXCEEDED` can also mean the
+registry or the group is full. Owner checks already sent still count.
+`threads.read.joined` counts callers joining a GET, not saved API calls.
+
 In development builds, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
 
 In development builds, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.

@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import fixture.CombinedReads;
 import fixture.FixtureServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -424,6 +425,32 @@ class StdioTest {
         }
     }
 
+    @Test
+    @Timeout(40)
+    void combinedReadProtections(@TempDir Path temp) throws Exception {
+        var log = temp.resolve("stderr");
+        var builder = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp",
+                System.getProperty("java.class.path"),
+                CombinedReads.class.getName(),
+                "--spring.config.location=classpath:/application.yml",
+                "--threads.resilience.single-flight.enabled=true");
+        builder.environment().clear();
+        builder.environment().put("THREADS_ACCESS_TOKEN", "fixture-secret");
+        builder.environment().put("THREADS_USER_ID", "42");
+        var child = builder.redirectError(log.toFile()).start();
+        try {
+            child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
+            initialize(child);
+            assertCatalog(rpc("tools/list", Map.of()));
+            CombinedReads.verifyReads((requestId, tool, args, error) -> invoke(tool, args, error));
+            finish(child);
+        } finally {
+            stop(child, log);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @Timeout(40)
@@ -439,6 +466,7 @@ class StdioTest {
         builder.environment().put("THREADS_ACCESS_TOKEN", "fixture-secret");
         if (writes) {
             builder.environment().put("THREADS_WRITE_ENABLED", "true");
+            builder.command().add("--threads.resilience.single-flight.enabled=true");
         }
         var child = builder.redirectError(log.toFile()).start();
         try {

@@ -48,6 +48,18 @@ With a 10-second budget, a 7-second owner check leaves 3 seconds for both
 attempts together. At expiry the server returns `UPSTREAM_TIMEOUT`.
 The timeout settings for publishing and token operations are unchanged.
 
+### Sharing concurrent reads in development builds
+
+To enable sharing, start the development JAR with
+`--threads.resilience.single-flight.enabled=true` and configure `THREADS_USER_ID`.
+The default is off. Each caller still verifies the owner. Overlapping calls
+with the same normalized inputs and credentials can share one main GET and
+its retry. Profile reads and recovery probes always run separately.
+
+The Spring properties `threads.resilience.single-flight.max-keys` (32)
+and `threads.resilience.single-flight.max-waiters-per-key` (8 additional
+callers) must be positive. Completed results are never cached.
+
 ### Repeated reads
 
 Use the v0.11.0 JAR and matching launcher. Set these options in the process environment or the

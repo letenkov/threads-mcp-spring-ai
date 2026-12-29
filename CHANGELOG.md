@@ -4,6 +4,7 @@
 
 ### Added
 
+- Optionally share an in-flight main GET across equivalent MCP reads after each caller verifies ownership. Keep one retry and one failure observation per shared read. Sharing is off by default and completed results are never cached.
 - Pause an individual MCP read tool after repeated upstream failures. By default, at least 10 outcomes and a failure rate of 50% in the last 20 eligible outcomes trigger a 30-second pause. Return `CIRCUIT_OPEN` before owner verification and allow one recovery probe without a retry.
 - Share five automatic read retries per rolling minute across MCP sessions by default. Set `THREADS_MAX_RETRIES_PER_MINUTE` to zero to disable them. When only the retry budget runs out, the caller receives the original upstream error.
 - Limit concurrent outbound MCP reads to four per server by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer. Saturated reads return `CONCURRENCY_LIMIT_EXCEEDED` without queuing or charging the rejected exchange.
@@ -15,6 +16,9 @@
 
 ### Tests
 
+- Record two successful read-only calls through Threads MCP Remote in the [staging log](docs/development/api-resilience-plan.md).
+- Compare six [HTTP read load scenarios](docs/development/api-resilience-load.md) on local fixtures and report shared requests separately from local rejections.
+- Test retries, loop protection and quota cooldown together over STDIO and Streamable HTTP with single flight enabled. Check tool catalogs and a simulated publish timeout.
 - Add an opt-in [HTTP read baseline](docs/development/api-resilience-baseline.md) for all eight read tools, concurrent sessions and upstream failures.
 
 ### Documentation

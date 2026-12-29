@@ -85,6 +85,12 @@ public final class ThreadsApiClient {
     public interface ReadGuard {
         JsonNode execute(Runnable verifyOwner, Supplier<JsonNode> mainRead);
 
+        default boolean sharing() {
+            return false;
+        }
+
+        default void verified(VerifiedRead context) {}
+
         default void checkDispatch() {}
 
         default boolean probe() {
@@ -750,13 +756,27 @@ public final class ThreadsApiClient {
         return guardedRead(uri, true);
     }
 
+    private VerifiedRead verifyForSharing(ReadDeadline deadline) {
+        var snapshot = tokens.current();
+        var context = new VerifiedRead(tokens, snapshot, clock, deadline);
+        parseProfile(withSnapshot(
+                snapshot,
+                token -> exchange(http.get().uri(profileUri()), false, token, ReadMetrics.Phase.OWNER, deadline)));
+        context.check();
+        return context;
+    }
+
     private JsonNode guardedRead(URI uri, boolean verifyOwner) {
         var deadline = desktopWrite ? ReadDeadline.UNBOUNDED : new ReadDeadline(config.readTimeout(), nanoTime);
         quotas.threads().check();
         return guard.execute(
                 () -> {
                     if (verifyOwner && !config.expectedUserId().isEmpty()) {
-                        deadline.await(() -> ownerProfile(deadline));
+                        if (guard.sharing() && !guard.probe()) {
+                            guard.verified(deadline.await(() -> verifyForSharing(deadline)));
+                        } else {
+                            deadline.await(() -> ownerProfile(deadline));
+                        }
                     }
                 },
                 () -> desktopWrite ? get(uri) : deadline.await(() -> read(uri, deadline)));
@@ -823,7 +843,10 @@ public final class ThreadsApiClient {
 
     private JsonNode withToken(Function<String, JsonNode> operation) {
         quotas.threads().check();
-        TokenState snapshot = tokens.current();
+        return withSnapshot(tokens.current(), operation);
+    }
+
+    private JsonNode withSnapshot(TokenState snapshot, Function<String, JsonNode> operation) {
         if (snapshot.status(clock) == TokenState.Status.EXPIRED) {
             throw Failure.token(TokenIssue.TOKEN_EXPIRED);
         }
