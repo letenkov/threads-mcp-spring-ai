@@ -141,6 +141,28 @@ The profile callback uses the profile client's own deadline.
 The tests cannot establish real Meta access or client eligibility. See the
 [stage log](app-token-plan.md) for what remains before enabling the tool.
 
+### Disabled Trending Topics
+
+For [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79), verify the
+standard distribution with synthetic credentials. Use the repository root.
+
+```bash
+./mvnw -B --no-transfer-progress clean package -Dtest=HttpTransportTest#disabledTrendingTopicsRejectsDirectCallsBeforeUpstreamReads
+python3 -B scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
+python3 -B scripts/package_plugins.py
+python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images
+```
+
+Each check verifies the catalog and calls `threads_get_trending_topics` with
+`{"countryCode":"US"}`. Expect JSON-RPC `-32602` for an unknown tool, with no
+result. An invalid argument or a token rejection would not prove the tool is
+disabled. The authenticated loopback HTTP test also counts reads through the
+mock Threads client and expects zero. STDIO and Desktop check the protocol
+response only. The Desktop harness runs the packaged ZIP without a GUI.
+
+The separate preview for #64 intentionally exposes the tool. Keep that preview
+and historical JAR checks using `--read-only-version` outside this assertion.
+
 ### Exclusive v1 token store
 
 On macOS or Linux, run both renewal settings with synthetic credentials.

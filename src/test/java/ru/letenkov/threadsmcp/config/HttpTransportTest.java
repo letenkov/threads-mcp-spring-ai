@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -428,6 +429,35 @@ class HttpTransportTest {
             assertEquals(results.get(0), reconnected.key());
             assertTrue(seen.isEmpty());
             upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
+    void disabledTrendingTopicsRejectsDirectCallsBeforeUpstreamReads() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var reads = new AtomicInteger();
+            app.getBean(QuotaFixture.class).expectReads(request -> {
+                reads.incrementAndGet();
+                throw new AssertionError("Unexpected upstream read for disabled tool");
+            });
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String list =
+                    """
+                    {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+                    """;
+            assertCatalog(rpc(list, owner).path("result"));
+            String call =
+                    """
+                    {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{
+                      "name":"threads_get_trending_topics","arguments":{"countryCode":"US"}}}
+                    """;
+            var denied = rpc(call, owner);
+            assertFalse(denied.has("result"));
+            assertEquals(-32602, denied.at("/error/code").asInt());
+            assertTrue(denied.at("/error/message").asString().startsWith("Unknown tool:"));
+            assertEquals(0, reads.get());
         }
     }
 

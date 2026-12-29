@@ -25,6 +25,13 @@ for line in sys.stdin:
     request = json.loads(line)
     if "id" in request:
         i = request["id"]
+        if i == 79:
+            assert request['method'] == 'tools/call'
+            assert request['params'] == {'name':'threads_get_trending_topics','arguments':{'countryCode':'US'}}
+            error = {'code': -32602, 'message': 'Unknown tool: invalid_tool_name',
+                     'data': 'Tool not found: threads_get_trending_topics'}
+            print(json.dumps({'jsonrpc':'2.0','id':i,'error':error}), flush=True)
+            continue
         print(json.dumps({"jsonrpc": "2.0", "id": i, "result": results[i]}), flush=True)
 if sys.argv[1] == "hang":
     time.sleep(30)
@@ -36,6 +43,14 @@ if sys.argv[1] == "error":
 
 
 class MetadataTest(unittest.TestCase):
+    def test_disabled_trends_rejects_success_and_unrelated_errors(self):
+        missing = dict(code=-32602, data="Tool not found: threads_get_trending_topics")
+        for reply in (dict(id=79, result={}), dict(id=79, result={}, error=missing),
+                      dict(id=78, error=missing), dict(id=79, error=dict(missing, code=-32603)),
+                      dict(id=79, error=dict(missing, data="Invalid country"))):
+            with self.subTest(reply=reply), self.assertRaises(AssertionError):
+                smoke_stdio.check_disabled_trends(lambda **fields: None, lambda: reply)
+
     def test_exact_read_catalog(self):
         def read(name):
             title = "Read " + name

@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from package_preview import HERE, SKILL, JAR, NAME, OUTPUT, ROOT, VERSION
 from package_plugins import payload, validate
-from smoke_stdio import check_catalog, save_catalog
+from smoke_stdio import check_catalog, check_disabled_trends, save_catalog
 
 
 def check(directory, server, flags, writes, version, standard):
@@ -24,10 +24,13 @@ def check(directory, server, flags, writes, version, standard):
         def send(**fields):
             print(json.dumps(dict(jsonrpc='2.0', **fields)), file=proc.stdin, flush=True)
 
-        def result(number):
+        def receive():
             if not select.select([proc.stdout], [], [], 20)[0]:
                 raise TimeoutError('No MCP response')
-            msg = json.loads(proc.stdout.readline())
+            return json.loads(proc.stdout.readline())
+
+        def result(number):
+            msg = receive()
             assert msg['id'] == number
             return msg['result']
 
@@ -39,6 +42,7 @@ def check(directory, server, flags, writes, version, standard):
             send(id=2, method='tools/list', params={})
             tools = check_catalog(result(2), writes)
             if standard:
+                check_disabled_trends(send, receive)
                 insights = next(t for t in tools if t['name'] == 'threads_get_insights')
                 schema = insights['inputSchema']
                 assert set(schema['required']) == {'target', 'metrics'}
@@ -166,6 +170,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             if count >= 11:
                 extras.update((prepare, publish))
             listing = check_catalog(receive()['result'], extras, live=live)
+            check_disabled_trends(send, receive)
             tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count
             if count >= 11:
