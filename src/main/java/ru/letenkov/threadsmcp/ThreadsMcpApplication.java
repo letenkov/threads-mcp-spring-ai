@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Optional;
 
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -51,8 +52,11 @@ public class ThreadsMcpApplication {
     }
 
     @Bean
-    ThreadsApiClient threadsApiClient(ThreadsProperties properties, ThreadsTokenProvider tokens) {
-        return ThreadsApiClient.create(properties, tokens);
+    ThreadsApiClient threadsApiClient(
+            ThreadsProperties properties,
+            ThreadsTokenProvider tokens,
+            @Value("${threads.resilience.concurrency.max-concurrent-reads:4}") int maxReads) {
+        return ThreadsApiClient.create(properties, tokens, maxReads);
     }
 
     @Bean

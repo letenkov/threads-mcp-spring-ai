@@ -154,6 +154,8 @@ refusal during the pause increments `threads.read.rejected` with reason
 `quota`. The `loop` reason overlaps with `threads.loop.rejected`.
 No metrics endpoint is exposed.
 
+In development builds, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.
+
 ## Managed tokens in v0.11.0
 
 | Symptom | Action |

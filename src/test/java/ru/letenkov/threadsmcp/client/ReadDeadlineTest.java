@@ -2,7 +2,12 @@ package ru.letenkov.threadsmcp.client;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -10,8 +15,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -54,6 +61,52 @@ class ReadDeadlineTest {
             return withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON)
                     .createResponse(request);
         });
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = ReadMetrics.Phase.class,
+            names = {"OWNER", "MAIN", "RETRY"})
+    void ownerMainAndRetryUseTheSameFourSlots(ReadMetrics.Phase heldPhase) throws Exception {
+        var api = client();
+        var entered = new CountDownLatch(4);
+        var release = new CompletableFuture<Void>();
+        var attempted = ConcurrentHashMap.newKeySet();
+        upstream.expect(ExpectedCount.manyTimes(), anything()).andRespond(request -> {
+            boolean owner = request.getURI().getPath().endsWith("/me");
+            if (owner && heldPhase != ReadMetrics.Phase.OWNER) {
+                return withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON)
+                        .createResponse(request);
+            }
+            if (heldPhase == ReadMetrics.Phase.RETRY
+                    && attempted.add(request.getURI().getPath())) {
+                return withRawStatus(503).createResponse(request);
+            }
+            assertTrue(entered.getCount() > 0);
+            entered.countDown();
+            release.join();
+            return withRawStatus(404).createResponse(request);
+        });
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new ArrayList<Future<Failure>>();
+            try {
+                for (int i = 0; i < 4; i++) {
+                    int id = i + 1;
+                    results.add(pool.submit(() -> assertThrows(Failure.class, () -> api.thread(Integer.toString(id)))));
+                }
+                assertTrue(entered.await(2, TimeUnit.SECONDS));
+                assertEquals(
+                        ApiErrorMapper.Code.CONCURRENCY_LIMIT_EXCEEDED,
+                        assertThrows(Failure.class, api::profile).problem.code());
+            } finally {
+                release.complete(null);
+            }
+            for (var result : results) {
+                assertEquals(ApiErrorMapper.Code.NOT_FOUND, result.get().problem.code());
+            }
+        }
+        assertEquals(4, api.quotas().reads().availablePermits());
+        upstream.verify();
     }
 
     @Test

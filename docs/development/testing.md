@@ -40,11 +40,13 @@ Run the optional [HTTP read baseline](api-resilience-baseline.md) with
 request counts across five sessions, response sizes and local latency.
 The fixture compares Micrometer calls, timer counts and owner/main/retry
 dispatches against each tool's warmup, ten samples and one failed call.
-It also checks the active gauge while five GETs overlap and after completion.
+Four main GETs stay active while the fifth session receives
+`CONCURRENCY_LIMIT_EXCEEDED`. After release, the fifth session succeeds.
+The test checks both identical and distinct IDs and verifies the gauge returns to zero.
 [ReadMetricsTest](../../src/test/java/ru/letenkov/threadsmcp/client/ReadMetricsTest.java)
 covers cancellation and cleanup after an exception.
 
-Run `./mvnw -B --no-transfer-progress test -Dtest=ReadDeadlineTest,ReadRetryTest,MetaQuotaTest`
+Run `./mvnw -B --no-transfer-progress test -Dtest=ReadConcurrencyTest,ReadDeadlineTest,ReadRetryTest,MetaQuotaTest`
 to check the shared read budget. A controlled monotonic clock advances at
 fixture responses. The tests also interrupt a blocked owner check and exercise
 real timeouts on the first attempt and retry. A rejected dispatch must leave

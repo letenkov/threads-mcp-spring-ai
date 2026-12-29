@@ -1,10 +1,41 @@
 package ru.letenkov.threadsmcp.client;
 
 import java.time.Clock;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
 
-/** Local guardrails, not estimates of Meta's remaining allowance. Zero means cooldown only. */
-record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page) {
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Code;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+
+/** Shared by every scoped client of the single-account server. Zero quota means cooldown only. */
+record MetaQuotas(MetaQuota threads, MetaQuota tokens, MetaQuota page, Semaphore reads) {
+    static final int DEFAULT_READS = 4;
+
     MetaQuotas(Clock clock) {
-        this(new MetaQuota(clock, 60), new MetaQuota(clock, 0), new MetaQuota(clock, 0));
+        this(clock, DEFAULT_READS);
+    }
+
+    MetaQuotas(Clock clock, int maxReads) {
+        this(new MetaQuota(clock, 60), new MetaQuota(clock, 0), new MetaQuota(clock, 0), new Semaphore(maxReads));
+        if (maxReads < 1) {
+            throw new IllegalArgumentException("max-concurrent-reads must be positive");
+        }
+    }
+
+    <T> T dispatchThreads(ReadDeadline deadline, Supplier<T> request) {
+        // Publication and lifecycle operations have no MCP read deadline.
+        if (deadline == ReadDeadline.UNBOUNDED) {
+            return threads.dispatch(request);
+        }
+        deadline.check();
+        if (!reads.tryAcquire()) {
+            throw new Failure(Code.CONCURRENCY_LIMIT_EXCEEDED);
+        }
+        try {
+            return threads.dispatch(deadline, request);
+        } finally {
+            // Only the transport worker can release this slot, even after caller cancellation.
+            reads.release();
+        }
     }
 }

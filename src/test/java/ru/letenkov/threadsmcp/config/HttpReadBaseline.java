@@ -161,7 +161,11 @@ class HttpReadBaseline {
         upstream.advance(Duration.ofMinutes(2));
         var owners = new AtomicInteger();
         var main = new AtomicInteger();
-        var arrived = new CountDownLatch(CLIENTS);
+        var arrived = new CountDownLatch(CLIENTS - 1);
+        var release = new CountDownLatch(1);
+        var rejected =
+                meters.get("threads.read.rejected").tag("reason", "concurrency").counter();
+        double before = rejected.count();
         String profile = fixture("profile");
         upstream.expectReads(request -> {
             assertEquals(HttpMethod.GET, request.getMethod());
@@ -171,13 +175,11 @@ class HttpReadBaseline {
                 return withSuccess(profile, MediaType.APPLICATION_JSON).createResponse(request);
             }
             String id = path.substring("/v1.0/".length());
-            if (main.incrementAndGet() == CLIENTS) {
-                assertEquals(CLIENTS, meters.get("threads.read.active").gauge().value());
-            }
+            main.incrementAndGet();
             arrived.countDown();
             try {
-                if (!arrived.await(3, TimeUnit.SECONDS)) {
-                    throw new IOException("Main reads did not overlap");
+                if (!release.await(10, TimeUnit.SECONDS)) {
+                    throw new IOException("Held reads not released");
                 }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
@@ -188,21 +190,39 @@ class HttpReadBaseline {
         });
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var results = new ArrayList<Future<Sample>>();
-            for (int i = 0; i < CLIENTS; i++) {
-                int session = i;
-                String id = Integer.toString(same ? 123 : 123 + i);
-                results.add(
-                        pool.submit(() -> call(caller, session, "threads_get_thread", Map.of("threadId", id), null)));
+            try {
+                for (int i = 0; i < CLIENTS - 1; i++) {
+                    int session = i;
+                    String id = Integer.toString(same ? 123 : 123 + i);
+                    results.add(pool.submit(
+                            () -> call(caller, session, "threads_get_thread", Map.of("threadId", id), null)));
+                }
+                assertEquals(true, arrived.await(5, TimeUnit.SECONDS));
+                assertEquals(4, meters.get("threads.read.active").gauge().value());
+                call(
+                        caller,
+                        4,
+                        "threads_get_thread",
+                        Map.of("threadId", same ? "123" : "127"),
+                        "CONCURRENCY_LIMIT_EXCEEDED");
+                assertEquals(before + 1, rejected.count());
+                assertEquals(4, owners.get());
+                assertEquals(4, main.get());
+            } finally {
+                release.countDown();
             }
             for (var result : results) {
                 result.get();
             }
         }
+        call(caller, 4, "threads_get_thread", Map.of("threadId", same ? "123" : "127"), null);
         upstream.verifyAndReset();
         assertEquals(0, meters.get("threads.read.active").gauge().value());
         assertEquals(CLIENTS, owners.get());
         assertEquals(CLIENTS, main.get());
-        System.err.printf("R0 parallel same=%s calls=%d owners=%d main=%d%n", same, CLIENTS, owners.get(), main.get());
+        System.err.printf(
+                "R4 parallel same=%s rejected=1 recovered=1 successes=%d owners=%d main=%d%n",
+                same, CLIENTS, owners.get(), main.get());
     }
 
     private void failures(QuotaFixture upstream, Caller caller) throws Exception {
@@ -239,6 +259,10 @@ class HttpReadBaseline {
         var content = result.required("structuredContent");
         if (error != null) {
             assertEquals(error, content.path("code").asString());
+            if (error.equals("CONCURRENCY_LIMIT_EXCEEDED")) {
+                assertEquals(false, content.required("retryable").asBoolean());
+                assertEquals(true, content.path("retryAfterSeconds").isNull() || !content.has("retryAfterSeconds"));
+            }
         } else if (tool.equals("threads_get_thread")) {
             assertEquals(args.get("threadId"), content.path("id").asString());
         }
