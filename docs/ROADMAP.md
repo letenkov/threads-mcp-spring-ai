@@ -207,13 +207,17 @@ Review test results at each milestone before moving on.
 `threads_get_trending_topics` for one country at a time. The
 [API review](research/trending-topics.md) identified two prerequisites.
 Confirm which MCP clients can meet Meta’s data handling restrictions and
-design separate app token handling. The first release would list topics only.
+design separate app token handling. [ADR 013](development/adr/013-trending-data.md)
+proposes synthetic tests only until a supported client mode is confirmed.
+The initial scope is a list of topics only.
 
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
 предложили инструмент `threads_get_trending_topics` для одной страны за запрос.
 По итогам [проверки API](research/trending-topics.md) нужно уточнить,
 какие MCP-клиенты могут соблюдать ограничения Meta на передачу и изменение
-данных, и согласовать работу с токеном приложения. В план входит только список тем.
+данных, и согласовать работу с токеном приложения. В [ADR 013](development/adr/013-trending-data.md)
+предлагаем ограничиться синтетическими тестами до подтверждения допустимого
+режима. В план входит только список тем.
 
 **Acceptance.** For supported modes, test all five countries, missing descriptions
 for Japan, empty lists, invalid inputs, denied access, rate limits and secret
