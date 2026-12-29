@@ -63,6 +63,12 @@ to check rolling outcomes, probe contention, stale responses, failure classifica
 and cross-session isolation. The optional HttpReadBaseline uses a 100% failure threshold
 to keep its mixed workload comparable to R5. The dedicated HTTP circuit test uses 50%.
 
+Run `./mvnw -B --no-transfer-progress clean test -Dtest=SingleFlightTest,HttpTransportTest#fiveSessionsShareOnlyTheVerifiedMainGet`
+to check cancellation, credentials, group limits and five local HTTP sessions.
+The fixture admits owner checks in sequence while the main GET stays blocked.
+Expect five checks, one main GET and four joins. A separate burst holds four
+owner checks at once. The fifth caller must be refused before joining.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).

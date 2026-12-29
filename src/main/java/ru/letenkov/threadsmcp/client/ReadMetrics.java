@@ -48,6 +48,7 @@ public final class ReadMetrics {
             Counter concurrency,
             Counter circuit,
             Counter skipped,
+            Counter joined,
             AtomicInteger active) {}
 
     private ReadMetrics(Meters meters) {
@@ -75,6 +76,7 @@ public final class ReadMetrics {
                     concurrency,
                     circuit,
                     skipped,
+                    registry.counter("threads.read.joined", "tool", tool),
                     active);
             tools.put(tool, new ReadMetrics(meters));
         }
@@ -106,6 +108,12 @@ public final class ReadMetrics {
         } finally {
             meters.duration.record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
             (success ? meters.success : meters.error).increment();
+        }
+    }
+
+    public void joined() {
+        if (meters != null) {
+            meters.joined.increment();
         }
     }
 

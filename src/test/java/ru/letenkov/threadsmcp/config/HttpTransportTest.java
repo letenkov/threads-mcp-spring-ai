@@ -210,15 +210,17 @@ class HttpTransportTest {
     }
 
     private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture) {
-        return start(idleTimeout, file, fixture, 50);
+        return start(idleTimeout, file, fixture, 50, false);
     }
 
-    private ConfigurableApplicationContext start(String idleTimeout, Path file, Class<?> fixture, int failureRate) {
+    private ConfigurableApplicationContext start(
+            String idleTimeout, Path file, Class<?> fixture, int failureRate, boolean sharing) {
         var app = new SpringApplication(ThreadsMcpApplication.class, fixture, Keys.class)
                 .run(
                         "--spring.config.location=classpath:/application.yml",
                         "--spring.profiles.active=streamable-http",
                         "--threads.resilience.circuit.failure-rate-percent=" + failureRate,
+                        "--threads.resilience.single-flight.enabled=" + sharing,
                         "--server.port=0",
                         "--server.address=127.0.0.1",
                         "--threads.api.access-token=" + (file == null ? "fixture-secret" : ""),
@@ -281,18 +283,35 @@ class HttpTransportTest {
     }
 
     void measureReads(HttpReadBaseline baseline) throws Exception {
+        measureReads(baseline, false);
+    }
+
+    @Test
+    @Timeout(35)
+    void fiveSessionsShareOnlyTheVerifiedMainGet() throws Exception {
+        measureReads(new HttpReadBaseline(), true);
+    }
+
+    private void measureReads(HttpReadBaseline baseline, boolean sharing) throws Exception {
         // Keep the mixed R5 retry workload below the threshold so it can still measure all ten calls.
-        try (var app = start("5m", null, QuotaFixture.class, 100)) {
+        try (var app = start("5m", null, QuotaFixture.class, sharing ? 50 : 100, sharing)) {
             String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
             var sessions = new ArrayList<String>();
             for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
                 sessions.add(openSession(owner));
             }
-            baseline.run(app.getBean(QuotaFixture.class), app.getBean(SimpleMeterRegistry.class), (index, request) -> {
+            HttpReadBaseline.Caller caller = (index, request) -> {
                 var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
                 return new HttpReadBaseline.Reply(
                         message(response), response.body().getBytes(UTF_8).length);
-            });
+            };
+            var upstream = app.getBean(QuotaFixture.class);
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            if (sharing) {
+                baseline.shared(upstream, meters, caller);
+            } else {
+                baseline.run(upstream, meters, caller);
+            }
         }
     }
 

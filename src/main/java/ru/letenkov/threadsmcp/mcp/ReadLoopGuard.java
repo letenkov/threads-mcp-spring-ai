@@ -31,18 +31,47 @@ final class ReadLoopGuard {
     }
 
     <T> T execute(ReadKeys.Key key, Runnable verifyOwner, Supplier<T> mainRead) {
-        State state = admit(key);
-        Code outcome = null;
+        return begin(key, verifyOwner).run(mainRead);
+    }
+
+    Ticket begin(ReadKeys.Key key, Runnable verifyOwner) {
+        var ticket = new Ticket(key, admit(key));
         try {
             verifyOwner.run();
+            return ticket;
+        } catch (RuntimeException | Error failure) {
+            ticket.finish(null);
+            throw failure;
+        }
+    }
+
+    final class Ticket {
+        private final ReadKeys.Key key;
+        private final State state;
+
+        private Ticket(ReadKeys.Key key, State state) {
+            this.key = key;
+            this.state = state;
+        }
+
+        <T> T run(Supplier<T> read) {
+            Code outcome = null;
             try {
-                return mainRead.get();
+                return read.get();
             } catch (Failure failure) {
                 outcome = eligible(failure);
                 throw failure;
+            } finally {
+                finish(outcome);
             }
-        } finally {
-            complete(key, state, outcome);
+        }
+
+        private void finish(Code outcome) {
+            complete(key, state, outcome, true);
+        }
+
+        void detach() {
+            complete(key, state, null, false);
         }
     }
 
@@ -120,12 +149,18 @@ final class ReadLoopGuard {
         return state;
     }
 
-    private synchronized void complete(ReadKeys.Key key, State state, Code outcome) {
+    private synchronized void complete(ReadKeys.Key key, State state, Code outcome, boolean record) {
         // A late completion cannot change an active block or a new generation of the same key.
         if (entries.get(key) != state || state.blockedUntil != null) {
             return;
         }
         state.active--;
+        if (!record) {
+            if (state.active == 0 && state.failures.isEmpty()) {
+                entries.remove(key);
+            }
+            return;
+        }
         if (outcome != state.code) {
             state.failures.clear();
             state.code = outcome;

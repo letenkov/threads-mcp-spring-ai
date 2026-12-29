@@ -150,7 +150,9 @@ flowchart TD
     Guard -->|No| Circuit{"Tool circuit admits this call?"}
     Circuit -->|No| Paused["CIRCUIT_OPEN"]
     Circuit -->|Yes| Owner["Verify owner when configured"]
-    Owner --> Main["Main GET · at most one eligible retry"]
+    Owner --> Share{"Join an equivalent in-flight read?"}
+    Share -->|Yes| Wait["Wait with own deadline"]
+    Share -->|No| Main["Main GET · at most one eligible retry"]
     Main --> Record["Track eligible failures of the main read"]
 ```
 
@@ -160,6 +162,12 @@ does not consume a slot. Each outbound Threads request must still acquire one,
 including the owner check and any retry. The [loop guard](adr/010-agent-loop-protection.md)
 runs before owner verification. Owner failures do not count as main read failures.
 HTTP reconnects by the same owner retain the history until expiry or process restart.
+
+With [single flight](adr/012-api-resilience.md) enabled, each caller still verifies
+the configured owner. Matching calls in one authorization context can share
+the main GET and its retry only while that exchange is active. The first
+deadline bounds the worker. The last departing caller interrupts it.
+Profile reads, circuit probes and reads without a configured owner run separately.
 
 Development builds share one [circuit](adr/012-api-resilience.md) per tool
 across sessions in a process. A transient owner failure counts against the

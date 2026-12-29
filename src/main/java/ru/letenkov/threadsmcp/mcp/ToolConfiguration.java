@@ -24,7 +24,7 @@ import ru.letenkov.threadsmcp.token.DesktopImport;
 import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({ReadLoopSettings.class, ReadCircuitSettings.class})
+@EnableConfigurationProperties({ReadLoopSettings.class, ReadCircuitSettings.class, SingleFlightSettings.class})
 class ToolConfiguration {
     @Bean
     List<SyncToolSpecification> threadsTools(

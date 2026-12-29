@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -25,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 import ru.letenkov.threadsmcp.client.QuotaFixture;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -154,6 +156,135 @@ class HttpReadBaseline {
         assertEquals(read.path().equals("me") ? 0 : 1, owners.get());
         assertEquals(2, attempts.get());
         System.err.printf("R0 %s 503 owners=%d attempts=%d%n", read.tool(), owners.get(), attempts.get());
+    }
+
+    void shared(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller) throws Exception {
+        var tool = "threads_get_thread";
+        var args = Map.of("threadId", "123");
+        var joined = meters.get("threads.read.joined").tag("tool", tool).counter();
+        var profile = fixture("profile");
+        for (int status : new int[] {200, 503, 404}) {
+            var owners = new AtomicInteger();
+            var main = new AtomicInteger();
+            var release = new CountDownLatch(1);
+            double before = joined.count();
+            upstream.expectReads(request -> {
+                if (request.getURI().getPath().equals("/v1.0/me")) {
+                    owners.incrementAndGet();
+                    return withSuccess(profile, MediaType.APPLICATION_JSON).createResponse(request);
+                }
+                assertEquals("/v1.0/123", request.getURI().getPath());
+                int attempt = main.incrementAndGet();
+                try {
+                    if (!release.await(6, TimeUnit.SECONDS)) {
+                        throw new IOException("Main GET remained blocked");
+                    }
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(stopped);
+                }
+                return status == 200 || attempt == 2
+                        ? withSuccess(JSON.writeValueAsString(Map.of("id", "123")), MediaType.APPLICATION_JSON)
+                                .createResponse(request)
+                        : withRawStatus(status).createResponse(request);
+            });
+            try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+                var results = new ArrayList<Future<Sample>>();
+                try {
+                    for (int i = 0; i < CLIENTS; i++) {
+                        int index = i;
+                        results.add(
+                                pool.submit(() -> call(caller, index, tool, args, status == 404 ? "NOT_FOUND" : null)));
+                        await().pollInterval(Duration.ofMillis(5))
+                                .atMost(Duration.ofSeconds(2))
+                                .until(() -> index == 0 ? main.get() == 1 : joined.count() == before + index);
+                    }
+                    assertEquals(5, owners.get());
+                    assertEquals(1, main.get());
+                } finally {
+                    release.countDown();
+                }
+                for (var result : results) {
+                    result.get();
+                }
+            }
+            upstream.verifyAndReset();
+            assertEquals(status == 503 ? 2 : 1, main.get());
+            assertEquals(4, joined.count() - before);
+            System.err.printf("R7 status=%d owners=%d attempts=%d joined=4%n", status, owners.get(), main.get());
+        }
+        assertEquals(3, dispatches(meters, tool, "main"));
+        assertEquals(1, dispatches(meters, tool, "retry"));
+        // One shared failure counts once. One fresh failure blocks the following call.
+        upstream.expectOwner();
+        upstream.expectPost(404);
+        call(caller, 0, tool, args, "NOT_FOUND");
+        upstream.verifyAndReset();
+        call(caller, 1, tool, args, "AGENT_LOOP_DETECTED");
+        upstream.verifyAndReset();
+        assertEquals(0, meters.get("threads.read.active").gauge().value());
+        parallel(upstream, caller, meters, false);
+        burst(upstream, meters, caller);
+    }
+
+    private void burst(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller) throws Exception {
+        upstream.advance(Duration.ofMinutes(2));
+        String tool = "threads_get_thread";
+        var joined = meters.get("threads.read.joined").tag("tool", tool).counter();
+        double before = joined.count();
+        var owners = new AtomicInteger();
+        var main = new AtomicInteger();
+        var releaseOwners = new CountDownLatch(1);
+        var releaseMain = new CountDownLatch(1);
+        var profile = fixture("profile");
+        var post = JSON.writeValueAsString(Map.of("id", "123"));
+        upstream.expectReads(request -> {
+            boolean owner = request.getURI().getPath().equals("/v1.0/me");
+            (owner ? owners : main).incrementAndGet();
+            try {
+                if (!(owner ? releaseOwners : releaseMain).await(5, TimeUnit.SECONDS)) {
+                    throw new IOException("Burst did not finish");
+                }
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+                throw new IOException(stopped);
+            }
+            return withSuccess(owner ? profile : post, MediaType.APPLICATION_JSON)
+                    .createResponse(request);
+        });
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new ExecutorCompletionService<JsonNode>(pool);
+            try {
+                for (int i = 0; i < CLIENTS; i++) {
+                    int session = i;
+                    var params = Map.of("name", tool, "arguments", Map.of("threadId", "123"));
+                    var body = JSON.writeValueAsString(Map.of(
+                            "jsonrpc", "2.0", "id", ids.incrementAndGet(), "method", "tools/call", "params", params));
+                    results.submit(() -> caller.call(session, body)
+                            .message()
+                            .required("result")
+                            .required("structuredContent"));
+                }
+                assertEquals(
+                        "CONCURRENCY_LIMIT_EXCEEDED",
+                        results.take().get().required("code").asString());
+                releaseOwners.countDown();
+                await().pollInterval(Duration.ofMillis(5))
+                        .atMost(Duration.ofSeconds(2))
+                        .until(() -> joined.count() == before + 3);
+            } finally {
+                releaseOwners.countDown();
+                releaseMain.countDown();
+            }
+            for (int i = 0; i < 4; i++) {
+                assertEquals("123", results.take().get().required("id").asString());
+            }
+        }
+        upstream.verifyAndReset();
+        assertEquals(4, owners.get());
+        assertEquals(1, main.get());
+        assertEquals(0, meters.get("threads.read.active").gauge().value());
+        System.err.println("R7 burst owners=4 main=1 joined=3 rejected=1");
     }
 
     private void parallel(QuotaFixture upstream, Caller caller, SimpleMeterRegistry meters, boolean same)

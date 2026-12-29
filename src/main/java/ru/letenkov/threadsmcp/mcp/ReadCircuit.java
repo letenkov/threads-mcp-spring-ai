@@ -8,6 +8,7 @@ import tools.jackson.databind.JsonNode;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient.ReadGuard;
+import ru.letenkov.threadsmcp.client.VerifiedRead;
 
 /** One circuit per MCP tool. Only transitions and the rolling window hold the monitor. */
 final class ReadCircuit {
@@ -136,9 +137,35 @@ final class ReadCircuit {
     final class Call implements ReadGuard {
         private final ReadGuard loop;
         private Permit permit;
+        private VerifiedRead verified;
+        private boolean transferred;
+        private final boolean sharing;
 
         Call(ReadGuard loop) {
+            this(loop, false);
+        }
+
+        Call(ReadGuard loop, boolean sharing) {
             this.loop = loop;
+            this.sharing = sharing;
+        }
+
+        @Override
+        public boolean sharing() {
+            return sharing;
+        }
+
+        @Override
+        public void verified(VerifiedRead context) {
+            verified = context;
+        }
+
+        VerifiedRead context() {
+            return verified;
+        }
+
+        void transfer() {
+            transferred = true;
         }
 
         @Override
@@ -153,6 +180,9 @@ final class ReadCircuit {
 
         @Override
         public void checkDispatch() {
+            if (verified != null) {
+                verified.check();
+            }
             permit.check();
         }
 
@@ -162,6 +192,10 @@ final class ReadCircuit {
         }
 
         <T> T measure(Supplier<T> operation) {
+            return measure(operation, false);
+        }
+
+        <T> T measure(Supplier<T> operation, boolean worker) {
             Outcome outcome = Outcome.EXCLUDED;
             try {
                 T result = operation.get();
@@ -173,7 +207,7 @@ final class ReadCircuit {
                 }
                 throw failure;
             } finally {
-                if (permit != null) {
+                if (permit != null && (worker || !transferred)) {
                     permit.complete(outcome);
                 }
             }
