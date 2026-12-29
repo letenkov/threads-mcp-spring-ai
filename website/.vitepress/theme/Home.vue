@@ -86,7 +86,15 @@ const chapters=computed(()=>[
         'Создаю инструменты с открытым кодом для ИИ-агентов, работаю с платформами данных и Kubernetes. В Threads рассказываю, как развиваю Threads MCP.',
         'I build open-source tools for AI agents and work with data platforms and Kubernetes. I share how I develop Threads MCP on Threads.'
       )}}</p>
-      <div class="author-links"><ContactLinks/></div>
+      <div class="author-links">
+        <ContactLinks/>
+        <a class="support" href="https://boosty.to/letenkov">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 21 3.5 12.5a5.7 5.7 0 0 1 8-8L12 5l.5-.5a5.7 5.7 0 0 1 8 8Z"/>
+          </svg>
+          {{t('Поддержать на Boosty','Support on Boosty')}}
+        </a>
+      </div>
     </section>
   </main>
   <SiteFooter class="landing"/>

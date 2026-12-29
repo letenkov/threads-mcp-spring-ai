@@ -146,6 +146,12 @@ Only then set `THREADS_WRITE_ENABLED=true` and restart. Restore `false` and rest
 - Text and captions allow up to 500 counting units. Emoji can use multiple units. [Single images](docs/en/images.md) require the Desktop plugin. No video or scheduling.
 - Pages contain up to 50 items, with 25 requested by default. Token renewal is manual by default.
 
+## Support Threads MCP
+
+Threads MCP is free and open source. If it helps you, you can make a voluntary
+contribution through [Boosty](https://boosty.to/letenkov). Donations help cover test servers, maintenance
+and updates to the English and Russian guides.
+
 ## Help and development
 
 [Join the discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) and share which MCP client you use or where setup was difficult.
