@@ -208,7 +208,9 @@ proposes synthetic tests only until a supported client mode is confirmed.
 The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
 [ADR 014](development/adr/014-app-access-token.md) proposes a separate
 server-side credential. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
-Confirm Bearer header support for the list endpoint before connecting it to the server. The [test plan](development/app-token-plan.md)
+The reporter [retrieved US trends](research/trending-topics.md#внешняя-проверка-v0130)
+with a personal token in the standalone STDIO preview. Bearer authentication
+with an App Access Token remains unverified. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
@@ -220,19 +222,21 @@ covers authorization failures and secret redaction. The initial scope is a list 
 режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
 [ADR 014](development/adr/014-app-access-token.md) описывает отдельный
 серверный токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
-Перед подключением к серверу нужно подтвердить поддержку заголовка Bearer для списка тем. В [плане проверок](development/app-token-plan.md) разбираем
+В отдельной тестовой сборке STDIO автор issue [получил темы для США](research/trending-topics.md#внешняя-проверка-v0130)
+с личным токеном. Поддержку Bearer с App Access Token ещё нужно проверить.
+В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 
 **Acceptance.** For supported modes, test all five countries, missing descriptions
 for Japan, empty lists, invalid inputs, denied access, rate limits and secret
 redaction on fixtures. Verify the tool catalogs, update both language guides
-and invite the reporter to test in #64.
+and record the reporter’s feedback in #64. The reporter completed the US preview check.
 
 **Критерии готовности.** Для допустимых режимов проверить на фикстурах пять
 стран, отсутствие описания для Японии, пустой список, неверные аргументы,
 отказ в доступе, ограничения запросов и защиту секретов. Сверить каталоги
-инструментов, обновить инструкции на двух языках и пригласить автора
-issue #64 к тестированию.
+инструментов, обновить инструкции на двух языках и зафиксировать отзыв в #64.
+Автор уже проверил тестовую сборку для США.
 
 ### Kubernetes and monitoring · Kubernetes и мониторинг
 

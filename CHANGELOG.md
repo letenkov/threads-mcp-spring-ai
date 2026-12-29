@@ -17,7 +17,7 @@
 
 ### Changed
 
-- Record the [Trending Topics review](docs/research/trending-topics.md) for #64. Client data handling and Bearer header support remain open.
+- Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. App Access Token support and client data handling remain open.
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
