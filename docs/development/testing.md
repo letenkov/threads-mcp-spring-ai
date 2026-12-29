@@ -35,6 +35,21 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
+### Named profile verification (#164)
+
+Run `python3 -B -m unittest discover -s scripts -p 'test_local_profiles.py'`.
+The [launcher tests](../../scripts/test_local_profiles.py) use temporary homes,
+synthetic credentials and a Java stand-in. Two concurrent processes receive
+distinct IDs and managed store paths. Invalid settings must fail before exec.
+
+On 2026-12-30 two local JAR processes also passed STDIO initialization and
+catalog checks with separate manual profiles, synthetic tokens and write mode
+off (8 tools) or on (10 tools). No tool was called in that check. The standard
+STDIO smoke suite, 912 Java tests and 91 Python tests passed. Real owner
+verification, first import and renewal against Meta were not exercised.
+
+### HTTP read baseline
+
 Run the optional [HTTP read baseline](api-resilience-baseline.md) with
 `./mvnw -B --no-transfer-progress test -Dtest=HttpReadBaseline` to measure
 request counts across five sessions, response sizes and local latency.

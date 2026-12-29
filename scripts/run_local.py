@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Launch the STDIO server with the project's private .env on POSIX."""
+"""Launch STDIO from the project .env or an isolated named profile on POSIX."""
+import json
 import os
 from pathlib import Path
 import re
@@ -65,15 +66,115 @@ def read_settings(path):
     return settings
 
 
+NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
+PROFILE_KEYS = {"userId", "application", "writeEnabled", "autoRefresh", "tokenMode"}
+
+
+def profile_directory(name):
+    if not NAME.fullmatch(name):
+        raise ValueError
+    directory = Path.home() / ".threads-mcp" / "profiles" / name
+    if not directory.is_absolute() or ".." in directory.parts or "$" in str(directory):
+        raise ValueError
+    for path in [*reversed(directory.parents), directory]:
+        info = path.lstat()
+        sticky = info.st_uid == 0 and info.st_mode & stat.S_ISVTX
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, os.getuid())
+                or (info.st_mode & 0o022 and not sticky)):
+            raise ValueError
+        if path in (directory, directory.parent, directory.parent.parent):
+            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                raise ValueError
+    return directory
+
+
+def check_private_file(info):
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+            or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600):
+        raise ValueError
+
+
+def profile_object(pairs):
+    config = dict(pairs)
+    if len(config) != len(pairs) or not config.keys() <= PROFILE_KEYS:
+        raise ValueError
+    return config
+
+
+def profile_config(directory):
+    fd = os.open(directory / "config.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as file:
+        check_private_file(os.fstat(fd))
+        raw = file.read(8193)
+    if len(raw) > 8192:
+        raise ValueError
+    config = json.loads(raw.decode("utf-8"), object_pairs_hook=profile_object)
+    if not isinstance(config, dict):
+        raise ValueError
+    user = config.get("userId")
+    if not isinstance(user, str) or not re.fullmatch(r"[0-9]{1,32}", user):
+        raise ValueError
+    if "application" in config:
+        app = config["application"]
+        if not isinstance(app, str) or not NAME.fullmatch(app):
+            raise ValueError
+    if any(not isinstance(config.get(key, False), bool) for key in ("writeEnabled", "autoRefresh")):
+        raise ValueError
+    if config.get("tokenMode", "managed") not in ("manual", "managed"):
+        raise ValueError
+    return config
+
+
+def profile_settings(name):
+    directory = profile_directory(name)
+    config = profile_config(directory)
+    prefix = "THREADS_PROFILE_" + name.upper() + "_"
+    settings = {
+        "THREADS_USER_ID": config["userId"],
+        "THREADS_WRITE_ENABLED": str(config.get("writeEnabled", False)).lower(),
+    }
+    refresh = config.get("autoRefresh", False)
+    if config.get("tokenMode") == "manual":
+        if refresh:
+            raise ValueError
+        token = os.environ.get(prefix + "ACCESS_TOKEN", "")
+    else:
+        store = directory / "token.json"
+        settings.update(THREADS_TOKEN_MANAGEMENT_ENABLED="true", THREADS_TOKEN_STORAGE_TYPE="file",
+                        THREADS_TOKEN_STORAGE_PATH=str(store), THREADS_TOKEN_AUTO_REFRESH_ENABLED=str(refresh).lower())
+        try:
+            info = store.lstat()
+        except FileNotFoundError:
+            # Only a profile-specific first import. Java verifies the owner before saving.
+            token = os.environ.get(prefix + "LONG_TOKEN", "")
+            settings["THREADS_TOKEN_KIND"] = "long"
+            for key in ("TOKEN_ISSUED_AT", "TOKEN_EXPIRES_AT"):
+                value = os.environ.get(prefix + key)
+                if value is not None or refresh:
+                    if not value or not re.fullmatch(FIELDS["THREADS_" + key], value):
+                        raise ValueError
+                    settings["THREADS_" + key] = value
+        else:
+            check_private_file(info)
+            return settings
+    if not token or not re.fullmatch(FIELDS["THREADS_ACCESS_TOKEN"], token):
+        raise ValueError
+    settings["THREADS_ACCESS_TOKEN"] = token
+    return settings
+
+
 def main():
-    if os.name != "posix" or len(sys.argv) != 1:
-        sys.exit("Run on macOS/Linux without arguments.")
+    if os.name != "posix" or not (len(sys.argv) == 1 or (len(sys.argv) == 3 and sys.argv[1] == "--profile")):
+        sys.exit("Run on macOS/Linux with optional --profile NAME.")
+    named = len(sys.argv) == 3
     jar = ROOT / "target/threads-mcp-spring-ai.jar"
     if not jar.is_file():
         sys.exit("Build the server with ./mvnw clean verify first.")
     try:
-        settings = read_settings(ROOT / ".env")
-    except (OSError, ValueError):
+        settings = profile_settings(sys.argv[2]) if named else read_settings(ROOT / ".env")
+    except (OSError, ValueError, RuntimeError):
+        if named:
+            sys.exit("Check profile name, config.json, private permissions and profile credentials.")
         sys.exit("Check .env format, ownership and permissions (chmod 600 .env).")
     env = {key: os.environ[key] for key in ("PATH", "JAVA_HOME", "HOME", "LANG") if key in os.environ}
     env.update(settings)

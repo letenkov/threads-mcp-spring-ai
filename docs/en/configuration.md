@@ -10,7 +10,8 @@ Images · [Configure images.properties and select a mode](images.md)
 |---|---|
 | Desktop ZIP | [Private configuration file](plugin-installation.md). The [Desktop plugin](plugin-installation.md#desktop-publishing-permissions) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
 | Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
-| Python launcher | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
+| Python launcher without arguments | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
+| Python launcher with `--profile work` | [Private profile](#named-local-profiles) under `~/.threads-mcp/profiles/work/` |
 | Quick start or smoke script | Credentials deliberately disabled. Use a normal [client configuration](clients.md) for live reads |
 
 For direct startup, use your client's secure environment mechanism. Never include a token in CLI arguments, tool input, client configuration files, screenshots or logs. Use the raw token without a Bearer prefix.
@@ -95,6 +96,50 @@ requires a nonempty token in manual mode. Select the [POSIX client settings](../
 and restart. For a credential-free test, use the direct JAR instead.
 
 Use one `KEY=VALUE` per line with no spaces around the equals sign. Simple matching quotes and whole-line comments are allowed. Never add `export`, duplicate keys, inline comments, app secrets or variable substitutions. Start from the template with writing off.
+
+## Named local profiles
+
+Run one STDIO process per account on macOS or Linux using the source launcher.
+The launcher bundled with v0.12.0 lacks this option. Without arguments the launcher still reads the project
+`.env`. A named profile never reads that file or another profile as a fallback.
+Desktop ZIP settings are separate.
+
+Create the following layout outside the checkout. Use a private physical path
+without symlinks. Each profile or application name starts with a lowercase ASCII
+letter and contains up to 32 lowercase ASCII letters, digits or underscores.
+Run this example once for a new profile. If the directories already exist,
+check their ownership and permissions before continuing.
+
+~~~bash
+(umask 077
+ mkdir -p "$HOME/.threads-mcp/profiles/work" &&
+ set -C &&
+ printf '%s\n' '{"userId":"123456789","writeEnabled":false,"autoRefresh":false}' > "$HOME/.threads-mcp/profiles/work/config.json")
+~~~
+
+Replace the example ID with your numeric Threads ID, keeping the quotes.
+Use 0700 for all three directories and 0600 for files, owned by your user.
+Keep credentials out of `config.json`. Both flags default to false.
+An optional `application` name is reserved and never loads credentials or enables trends.
+
+- **Managed (default).** For the first run only, supply your existing long-lived
+  user token via `THREADS_PROFILE_WORK_LONG_TOKEN` in the launcher environment.
+  Java verifies the account with Meta before saving the private `token.json`
+  next to the configuration. Remove the bootstrap variable after import.
+  For automatic renewal supply verified UTC timestamps in
+  `THREADS_PROFILE_WORK_TOKEN_ISSUED_AT` and `THREADS_PROFILE_WORK_TOKEN_EXPIRES_AT`
+  at import and set `autoRefresh` to true. Existing stores use their saved dates.
+- **Manual.** Add `"tokenMode":"manual"`, leave renewal off and supply
+  `THREADS_PROFILE_WORK_ACCESS_TOKEN` for every launch. This mode ignores the store.
+
+Use a secret manager for environment values. Use the same setup for `personal`
+with its own ID and the prefix `THREADS_PROFILE_PERSONAL_`. Run these commands
+in separate MCP client entries with absolute script paths.
+
+~~~bash
+python3 -I /path/to/scripts/run_local.py --profile work
+python3 -I /path/to/scripts/run_local.py --profile personal
+~~~
 
 ## Rotate or revoke
 
