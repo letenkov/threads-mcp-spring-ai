@@ -433,6 +433,44 @@ class HttpTransportTest {
 
     @Test
     @Timeout(35)
+    void keywordSearchPreservesMixedAuthorsAndEmptyPages() throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var upstream = app.getBean(QuotaFixture.class);
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            String tool = "threads_search_posts";
+            var args = Map.of("query", "Example", "searchMode", "KEYWORD", "searchType", "RECENT", "limit", 5);
+
+            upstream.expectOwner();
+            upstream.expectKeywordSearch(
+                    null,
+                    """
+                    {"data":[{"id":"101","username":"other"},{"id":"102","username":"fixture"},
+                             {"id":"103","username":"another"}],
+                     "paging":{"next":"https://example.org/next","cursors":{"after":"a+/="}}}
+                    """);
+            var page = readTool(owner, 2, tool, args, false);
+            assertEquals(3, page.path("items").size());
+            assertEquals("other", page.at("/items/0/username").asString());
+            assertEquals("fixture", page.at("/items/1/username").asString());
+            assertEquals("another", page.at("/items/2/username").asString());
+            String cursor = page.path("nextCursor").asString();
+            assertEquals("a+/=", cursor);
+            upstream.verifyAndReset();
+
+            upstream.expectOwner();
+            upstream.expectKeywordSearch("a%2B%2F%3D", "{\"data\":[]}");
+            var next = Map.of("query", "Example", "limit", 5, "after", cursor);
+            var empty = readTool(owner, 3, tool, next, false);
+            assertTrue(empty.path("items").isArray());
+            assertTrue(empty.path("items").isEmpty());
+            assertTrue(empty.path("nextCursor").isNull() || !empty.has("nextCursor"));
+            upstream.verifyAndReset();
+        }
+    }
+
+    @Test
+    @Timeout(35)
     void samePublicErrorCanOriginateBeforeOrDuringTheMainRead() throws Exception {
         try (var app = start("5m", null, QuotaFixture.class)) {
             var upstream = app.getBean(QuotaFixture.class);

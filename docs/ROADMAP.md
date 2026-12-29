@@ -197,6 +197,12 @@ Review test results at each milestone before moving on.
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 
+### Keyword search · Поиск по ключевым словам
+
+[Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
+
+По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
+
 ### v0.13.0 · Trending Topics · Популярные темы
 
 [Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes

@@ -7,6 +7,7 @@ import java.time.Instant;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.ExpectedCount;
@@ -17,6 +18,7 @@ import org.springframework.web.client.RestClient;
 import ru.letenkov.threadsmcp.TestClock;
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
 
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -72,6 +74,18 @@ public class QuotaFixture {
     public void expectOwner() {
         upstream.expect(requestTo(org.hamcrest.Matchers.startsWith("https://graph.threads.net/v1.0/me?")))
                 .andRespond(withSuccess("{\"id\":\"42\",\"username\":\"fixture\"}", MediaType.APPLICATION_JSON));
+    }
+
+    public void expectKeywordSearch(String encodedAfter, String response) {
+        String url = "https://graph.threads.net/v1.0/keyword_search?q=Example"
+                + "&search_mode=KEYWORD&search_type=RECENT"
+                + "&fields=id,text,timestamp,permalink,media_type,has_replies,username&limit=5";
+        if (encodedAfter != null) {
+            url += "&after=" + encodedAfter;
+        }
+        upstream.expect(requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
     }
 
     public void expectUnavailablePost() {

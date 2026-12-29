@@ -39,6 +39,8 @@ Threads settings. Verify each call independently. If the token lacks a grant,
 authorize again through Meta. Keep tokens out of chat. A denied request returns
 `PERMISSION_DENIED`. An empty page is a successful read.
 
+For public search, also check [Meta’s approval of the search permission](https://developers.facebook.com/documentation/threads/keyword-search#permissions) for the app that issued the token. A token with `threads_keyword_search` can search your own posts while approval is pending.
+
 ## 3. Issue a user token
 
 Under **Threads → Customize → Settings**, look for **User Token Generator** next to the accepted profile. If available, select **Generate Access Token**. Alternatively, in [Graph API Explorer](https://developers.facebook.com/tools/explorer/) select your app and the Threads domain if available. Proceed only when the token is for Threads. Verify the profile, permissions and expiry before saving it privately.

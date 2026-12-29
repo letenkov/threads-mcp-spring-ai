@@ -13,7 +13,7 @@ sessions. Scheduled execution remains unverified.
 | Transport | Local STDIO by default. Optional [Streamable HTTP](streamable-http.md) for one owner, read-only |
 | Read limits | Four outbound exchanges and five automatic retries per rolling minute by default within one process. Sharing is opt-in. Replicas have independent limits. |
 | Identity | One account per process. Optional [token renewal](configuration.md#managed-tokens) on macOS and Linux. No built-in OAuth callback or account switch |
-| Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. [Search and mentions](tools.md#threads_search_posts) require separate permissions. Test access returned only the connected profile’s posts |
+| Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. [Search and mentions](tools.md#threads_search_posts) require separate permissions. Searching other accounts’ public posts requires Meta approval of `threads_keyword_search` for the app |
 | Write access | Two opt-in text tools over STDIO only. Desktop also supports [one image](images.md). No video, scheduling, editing or post deletion. Only Desktop requires a client form and maintains a local publication journal |
 | Pagination | Default 25, maximum 50 per page. No automatic page traversal. `after` accepts 1–1024 ASCII letters, digits or `_+./=-`, excluding a leading `//` |
 | Insights | Separate account and post targets. Only account metrics other than `followers_count` and `follower_demographics` accept dates. [Demographics](tools.md#threads_get_insights) require at least 100 followers and one breakdown per call. No stored history |

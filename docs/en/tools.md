@@ -104,7 +104,9 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 
 [Permissions](meta-setup.md) · `threads_keyword_search`
 
-During testing, keyword and topic tag searches returned only posts by the connected profile. If you see only your own posts, check the app’s access level for `threads_keyword_search`. The cause remains unconfirmed.
+Until [Meta approves `threads_keyword_search`](https://developers.facebook.com/documentation/threads/keyword-search#permissions) for the app, searches cover only the connected account’s posts, even if the token has that permission. After approval, searches can include public posts from other accounts.
+
+An empty `items` array means the request succeeded with no results on this page. An `UNAVAILABLE` error gives no information about matches.
 
 Find recent public posts about Spring AI. Supply a nonblank `query`.
 Search defaults to `KEYWORD` and `RECENT`. Choose `TAG` and `TOP` for top posts

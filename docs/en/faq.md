@@ -66,7 +66,7 @@ Each process serves one account. Run separate instances with isolated settings a
 
 ### Why do I only see my own posts in search?
 
-In project tests, both keyword and tag [searches](tools.md#threads_search_posts) returned only the connected profile’s posts. The cause is still unknown. Check the `threads_keyword_search` permission and your app’s access level in Meta.
+Check which Meta app issued your token and whether Meta approved `threads_keyword_search` for that app. Until approval, [search](tools.md#threads_search_posts) covers only your own posts. Renewing a token that already has the grant cannot expand that scope.
 
 ### How many posts can I retrieve?
 
