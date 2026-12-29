@@ -207,7 +207,7 @@ design separate app token handling. [ADR 013](development/adr/013-trending-data.
 proposes synthetic tests only until a supported client mode is confirmed.
 The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
 [ADR 014](development/adr/014-app-access-token.md) proposes a separate
-server-side credential. An isolated reader is under test with synthetic tokens.
+server-side credential. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
 Confirm Bearer header support for the list endpoint before connecting it to the server. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
@@ -219,7 +219,7 @@ covers authorization failures and secret redaction. The initial scope is a list 
 предлагаем ограничиться синтетическими тестами до подтверждения допустимого
 режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
 [ADR 014](development/adr/014-app-access-token.md) описывает отдельный
-серверный токен. Изолированный загрузчик проверяем на фиктивных токенах.
+серверный токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
 Перед подключением к серверу нужно подтвердить поддержку заголовка Bearer для списка тем. В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 

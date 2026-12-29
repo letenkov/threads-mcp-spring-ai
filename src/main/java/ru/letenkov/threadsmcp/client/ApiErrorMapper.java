@@ -148,6 +148,11 @@ public final class ApiErrorMapper {
             return new Failure(Code.NOT_AUTHORIZED, null, issue);
         }
 
+        Failure forAppRead() {
+            // App responses must never drive user-token renewal or carry upstream diagnostics.
+            return new Failure(problem, null, null);
+        }
+
         Failure forTokenRequest() {
             if (tokenIssue != null) {
                 return this;

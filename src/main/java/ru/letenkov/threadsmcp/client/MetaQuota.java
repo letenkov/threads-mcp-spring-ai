@@ -41,6 +41,11 @@ final class MetaQuota {
         admit(true, ReadDeadline.UNBOUNDED, false);
     }
 
+    // Spend one shared request without applying the app response to the user cooldown.
+    void acquire(ReadDeadline deadline) {
+        admit(true, deadline, false);
+    }
+
     private synchronized void admit(boolean consume, ReadDeadline budget, boolean retry) {
         Instant now = clock.instant();
         while (!expirations.isEmpty() && !expirations.getFirst().isAfter(now)) {

@@ -125,6 +125,16 @@ Linux requires a mounted procfs with access to the process’s own descriptors.
 See the [stage log](app-token-plan.md) for the remaining filesystem and transport
 constraints. No server setting enables this reader.
 
+### Trending Topics adapter (fixtures only)
+
+Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
+The [adapter suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsClientTest.java)
+checks the fixed list route for five countries, synthetic app credential identity,
+response validation, single-attempt failures, concurrent quota admission and
+cooldown isolation. The owner check uses a callback and the exchange is a fake.
+The tests cannot establish real Meta access or client eligibility. See the
+[stage log](app-token-plan.md) for what remains before enabling the tool.
+
 ### Exclusive v1 token store
 
 On macOS or Linux, run both renewal settings with synthetic credentials.
