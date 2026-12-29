@@ -14,6 +14,7 @@
 
 ### Changed
 
+- Record the [Trending Topics review](docs/research/trending-topics.md) for #64. Client data handling and Bearer header support remain open.
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
