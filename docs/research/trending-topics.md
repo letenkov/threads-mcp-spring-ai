@@ -5,7 +5,26 @@
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
 предложили добавить `threads_get_trending_topics`. Цель первой версии —
 получить список тем для одной страны по явному запросу пользователя.
-Проверены документация и код v0.11.0. Запросов к действующему API не было.
+На этапе T1 проверили документацию и код v0.11.0 без обращений к действующему API.
+
+## Внешняя проверка v0.13.0
+
+29 декабря 2026 года автор [issue #64 сообщил об успешной проверке](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8198866950).
+Он самостоятельно собрал [0.13.0-preview.2 из коммита 7fe3409](https://github.com/letenkov/threads-mcp-spring-ai/blob/7fe340900e3b26f7cf8df3f70843d54fe3e12034/docs/development/trending-preview.md)
+на Linux с Temurin 21. Его Python-клиент подключился к отдельному серверу
+по STDIO (MCP 2025-06-18). С личным токеном Threads запрос для `US` вернул
+популярные темы. Для `BR`, `JP`, `TW` и `VN` результатов от автора пока нет.
+
+В [коде этой сборки](https://github.com/letenkov/threads-mcp-spring-ai/blob/7fe340900e3b26f7cf8df3f70843d54fe3e12034/src/test/java/ru/letenkov/threadsmcp/client/TrendingLiveRead.java#L51-L55)
+токен передаётся в заголовке `Authorization: Bearer`. В URL передаётся
+только `country_code`. Результат относится к конфигурации автора.
+Совместимость с App Access Token по [ADR 014](../development/adr/014-app-access-token.md)
+и условия передачи тем MCP-клиентам по [ADR 013](../development/adr/013-trending-data.md)
+остаются открытыми вопросами.
+
+[Уточнили у автора](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8199167298),
+использовал ли он долгоживущий пользовательский токен, проходило ли приложение
+App Review и потребовались ли дополнительные разрешения или настройки.
 
 ## Что удалось подтвердить
 
@@ -100,8 +119,8 @@ Meta запрещает передачу и изменение данных тр
 В [примере выдачи токена](https://developers.facebook.com/documentation/threads/get-started/app-access-tokens.md)
 поле `token_type` имеет значение `bearer`. В [примере запроса списка](https://developers.facebook.com/documentation/threads/trending-topics.md)
 команда `curl -G` помещает параметры `-d`, включая `access_token`, в строку
-запроса. Поддержка заголовка `Authorization: Bearer` без этого параметра
-для списка тем остаётся открытым вопросом. Живой запрос не выполняли.
+запроса. Для App Access Token ещё нужно подтвердить поддержку заголовка
+`Authorization: Bearer` без этого параметра.
 
 Токен приложения может содержать секрет приложения. Хранить его отдельно
 на сервере. Исключить передачу через MCP и попадание в логи, диагностические
@@ -137,4 +156,4 @@ URL и артефакты. Использовать только для запр
 для JP, неверную страну, ошибки доступа, 429 и повреждённый ответ. Проверить
 отсутствие секретов в результатах и логах, поведение при смене сессии и
 состав инструментов STDIO, Desktop и HTTP. После приёмки обновить инструкции
-на двух языках и сообщить автору issue о доступной сборке.
+на двух языках. Автор уже [получил инструкцию по сборке preview](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8197258657).
