@@ -4,6 +4,7 @@
 
 ### Added
 
+- Link to [Boosty](https://boosty.to/letenkov) from both READMEs and the author section on both homepages. Configure the same URL for GitHub’s Sponsor button ([#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143)).
 - Add GitHub Discussions to the Project menu and link the [welcome discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) from both READMEs and the website footer.
 - Link the “Why use MCP?” article and its English summary to the Russian publications on Medium, Habr and vc.ru.
 - Propose [separate App Access Token handling](docs/development/adr/014-app-access-token.md) and [fixture checks](docs/development/app-token-plan.md) for Trending Topics ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)). No runtime settings changed.

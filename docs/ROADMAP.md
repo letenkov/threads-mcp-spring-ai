@@ -197,7 +197,7 @@ Review test results at each milestone before moving on.
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
-| [#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) | Plan voluntary donations via Boosty · Добавить добровольную поддержку через Boosty | Todo | — |
+| [#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) | Plan voluntary donations via Boosty · Добавить добровольную поддержку через Boosty | In Progress | — |
 
 ### v0.13.0 · Trending Topics · Популярные темы
 
@@ -321,9 +321,9 @@ Include a verified follow-up before publishing conclusions about the fix.
 
 ## Project support · Поддержка проекта
 
-[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) tracks plans for voluntary donations through Boosty. Explain what donations will fund and add a verified link to GitHub, both READMEs and the website footer. No release date is set.
+[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) tracks plans for voluntary donations through Boosty. Explain what donations will fund and add a verified link to GitHub, both READMEs and the website’s About the author section after GitHub. No release date is set.
 
-В [задаче #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) планируем добавить добровольную поддержку через Boosty. Расскажем, на что пойдут средства, и добавим проверенную ссылку на GitHub, в обе версии README и в подвал сайта. Срок пока не назначен.
+В [задаче #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) планируем добавить добровольную поддержку через Boosty. Расскажем, на что пойдут средства, и добавим проверенную ссылку на GitHub, в обе версии README и в раздел «Об авторе» после GitHub. Срок пока не назначен.
 
 ## GitHub Discussions · Обсуждения на GitHub
 

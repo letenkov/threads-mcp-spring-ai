@@ -53,6 +53,10 @@ test('local documentation prototype',async t=>{
     for(const url of ['https://letenkov.ru/','https://github.com/letenkov','https://t.me/letenkov','https://www.threads.com/@letenkov']){
       assert.equal(await page.locator('#author a[href="'+url+'"],.site-footer a[href="'+url+'"]').count(),2)
     }
+    const support=page.locator('#author a[href="https://github.com/letenkov"] + a[href="https://boosty.to/letenkov"]')
+    assert.equal(await support.isVisible(),true)
+    assert.equal((await support.textContent()).trim(),lang==='ru'?'Поддержать на Boosty':'Support on Boosty')
+    assert.equal(await page.locator('.site-footer a[href="https://boosty.to/letenkov"]').count(),0)
     await page.evaluate(()=>window.scrollTo(0,0))
   }
   await shot('home')
