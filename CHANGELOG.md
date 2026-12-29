@@ -6,6 +6,10 @@
 
 - Build and test the documentation for both the GitHub Pages project path and the optional threadsmcp.ru domain.
 
+### Changed
+
+- Update the [roadmap](docs/ROADMAP.md) to target v0.13.0 for Trending Topics ([#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)) and v0.14.0 for the security and production readiness review.
+
 ## 0.12.0 — 2026-12-29
 
 ### Added

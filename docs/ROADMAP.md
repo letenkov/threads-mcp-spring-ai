@@ -177,12 +177,12 @@ Review test results at each milestone before moving on.
 
 | Version | Goal | Цель |
 |---|---|---|
-| TBD | Read trending topics by country | Получать популярные темы по стране |
+| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Read trending topics by country | Получать популярные темы по стране |
 | TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
-| v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
-| v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
+| [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
+| [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
-### Trending Topics · Популярные темы
+### v0.13.0 · Trending Topics · Популярные темы
 
 [Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
 `threads_get_trending_topics` for one country at a time. The
@@ -225,7 +225,7 @@ step, verify authenticated reads against fixtures and check the metrics.
 в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
 данных и сверить метрики.
 
-### v0.13.0 · Security and production readiness · Безопасность и эксплуатация
+### v0.14.0 · Security and production readiness · Безопасность и эксплуатация
 
 Review dependencies, container images, token expiry and renewal, and session
 isolation. Run load tests and simulate Meta and Auth0 outages.
