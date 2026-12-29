@@ -2,6 +2,8 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
+[GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
+
 **Current release · Текущая версия — [v0.12.0](releases/v0.12.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
@@ -293,6 +295,12 @@ Include a verified follow-up before publishing conclusions about the fix.
 3. Сравнить [локальную проверку](development/v0.11.0-review.md) с [диагностикой на стенде](cases/2026-12-28-chatgpt-session-loop.md). Объяснить, как смена сессии меняла ключ и почему тесты закрепляли эту логику.
 4. Разобрать выбор между изоляцией сессий и общей историей владельца. Сопоставить вызовы MCP, проверки владельца и основные GET. Не выводить расход токенов из логов прокси.
 5. Добавить команды, тестовый промпт и [сравнение двух сборок](cases/2026-12-28-chatgpt-session-loop.md). Показать, что после паузы на стенде чтение снова разрешено. Точную границу в 60 секунд проверили на фикстуре.
+
+## Project support · Поддержка проекта
+
+[Issue #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) tracks plans for voluntary donations through Boosty. Explain what donations will fund and add a verified link to GitHub, both READMEs and the website footer. No release date is set.
+
+В [задаче #143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143) планируем добавить добровольную поддержку через Boosty. Расскажем, на что пойдут средства, и добавим проверенную ссылку на GitHub, в обе версии README и в подвал сайта. Срок пока не назначен.
 
 ## Deferred work · Отложенные задачи
 
