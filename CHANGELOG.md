@@ -4,7 +4,7 @@
 
 ### Added
 
-- Document [client restrictions for Trending Topics](docs/development/adr/013-trending-data.md) and proposed checks with synthetic data ([#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77)).
+- Document [client restrictions for Trending Topics](docs/development/adr/013-trending-data.md) and proposed checks with synthetic data ([#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77)). Verified that all three tested v0.12.0 STDIO configurations omit the tool and reject direct calls. Permission to share real trends with MCP clients remains unresolved.
 - Build and test the documentation for both the GitHub Pages project path and the optional threadsmcp.ru domain.
 - Document how [release tracking](docs/development/release-tracking.md) connects milestones, issues, pull requests and verified releases.
 

@@ -189,7 +189,6 @@ Review test results at each milestone before moving on.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | v0.13.0 |
-| [#77](https://github.com/letenkov/threads-mcp-spring-ai/issues/77) | Check client data handling · Проверить ограничения Meta для MCP-клиентов | In Progress | v0.13.0 |
 | [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) | Design app token handling · Спроектировать работу с токеном приложения | Todo | v0.13.0 |
 | [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | Todo | v0.13.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.14.0 |
