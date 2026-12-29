@@ -16,6 +16,14 @@ User goal: use Spring AI solely as MCP server integration; no LLM in the server.
   explain and propose a supported pair before changing the selected stack.
 - Don't leave tests red; report actual results.
 
+## Task tracking
+- When creating, starting or rescheduling a GitHub issue, update the open tasks
+  table in docs/ROADMAP.md with its link, bilingual summary, Project status
+  and milestone. Use an em dash for unscheduled work.
+- When closing a task, remove its open row and record the outcome and checks
+  in the relevant plan, stage log or changelog. Reconcile changes with GitHub
+  Issues and the Threads MCP board before committing.
+
 ## Java changes
 - Follow [Java style](docs/development/java-code-style.md) and
   [ADR 007](docs/development/adr/007-code-quality.md) for new and changed Java.
