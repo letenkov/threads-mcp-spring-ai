@@ -20,6 +20,7 @@
 
 ### Changed
 
+- Select a dedicated App Access Token for the Trending Topics list in [ADR 014](docs/development/adr/014-app-access-token.md). Verify [local HTTP header delivery](docs/research/trending-topics.md#локальная-передача-заголовка) with a synthetic token. [Direct API checks](docs/research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer for all five countries. The MCP tool remains disabled (#64).
 - Record the dev/tester result and [review token selection](docs/development/adr/014-app-access-token.md) for Trending Topics (#64). Track [named local profiles](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) in the backlog.
 - Explain why keyword search covers only the connected account before Meta approves the app’s search permission. [HTTP MCP tests](docs/cases/2026-12-29-keyword-search.md) cover mixed authors, cursor encoding and an empty second page (#155). Search behavior is unchanged.
 - Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. App Access Token support and client data handling remain open.

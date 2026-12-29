@@ -213,13 +213,12 @@ Confirm which MCP clients can meet Meta’s data handling restrictions and
 design separate app token handling. [ADR 013](development/adr/013-trending-data.md)
 proposes synthetic tests only until a supported client mode is confirmed.
 The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
-[ADR 014](development/adr/014-app-access-token.md) proposes a separate
-server-side credential. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
+[ADR 014](development/adr/014-app-access-token.md) selects a dedicated App Access Token for the list endpoint.
+There is no fallback to user credentials. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
 The reporter [retrieved US trends](research/trending-topics.md#внешняя-проверка-v0130)
 with an existing long-lived user token in a dev/tester app without App Review.
 The [integration plan](development/trending-integration-plan.md) keeps this option experimental.
-Bearer authentication
-with an App Access Token remains unverified. The [test plan](development/app-token-plan.md)
+[Direct API checks](research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer authentication with an App Access Token for all five countries. Java transport and client data handling still need verification. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
 В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
@@ -229,12 +228,12 @@ covers authorization failures and secret redaction. The initial scope is a list 
 данных. В [ADR 013](development/adr/013-trending-data.md)
 предлагаем ограничиться синтетическими тестами до подтверждения допустимого
 режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
-[ADR 014](development/adr/014-app-access-token.md) описывает отдельный
-серверный токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
+[ADR 014](development/adr/014-app-access-token.md) закрепляет выбор отдельного
+App Access Token без переключения на пользовательский токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
 В отдельной тестовой сборке STDIO автор issue [получил темы для США](research/trending-topics.md#внешняя-проверка-v0130)
 с долгоживущим пользовательским токеном в режиме dev/tester без App Review.
 В [плане интеграции](development/trending-integration-plan.md) этот вариант остаётся экспериментальным.
-Поддержку Bearer с App Access Token ещё нужно проверить.
+[Прямые запросы к API](research/trending-topics.md#проверка-app-access-token-на-api-meta) подтвердили Bearer с App Access Token для всех пяти стран. Осталось проверить транспорт Java и обработку данных клиентом.
 В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 
