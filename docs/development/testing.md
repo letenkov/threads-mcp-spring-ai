@@ -125,13 +125,14 @@ Linux requires a mounted procfs with access to the process’s own descriptors.
 See the [stage log](app-token-plan.md) for the remaining filesystem and transport
 constraints. No server setting enables this reader.
 
-### Trending Topics adapter (fixtures only)
+### Trending Topics preview and adapter
 
 After `./mvnw -B --no-transfer-progress clean verify`, run `python3 -B scripts/trending_preview.py`.
-The [offline preview](trending-preview.md) uses the same topic parser as the adapter.
-The test starts a separate JAR, checks its one-tool catalog, calls all five countries,
-rejects invalid input and unavailable tools, and checks for credential echoes.
-The preview has no upstream client. Its test results cover the MCP contract only.
+The [preview](trending-preview.md) builds a separate STDIO JAR. Its smoke test checks
+startup without a credential, the one-tool catalog, invalid arguments and unavailable
+tools. It never submits a valid country to the live handler. `TrendingLiveReadTest`
+uses a mock HTTP client for all five countries, redirects, authorization failures,
+quota exhaustion and redaction. Never set a real token in CI.
 
 Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,TrendingTopicsIsolationTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
 The [adapter suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsClientTest.java)

@@ -157,20 +157,9 @@ jobs:
         run: python3 -E -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/*.zip --images --catalog-out target/desktop-tools.txt
       - name: Compare both README tables with HTTP, STDIO and Desktop tools/list
         run: python3 -B scripts/check_release_docs.py --ref "$GITHUB_SHA" --catalog-dir target
-      - name: Verify the offline Trending Topics preview
+      - name: Verify Trending Topics preview without Meta requests
         if: github.event_name == 'pull_request'
         run: CHECK_PREVIEW_SCHEMA=1 "$RUNNER_TEMP/validators/bin/python" -B scripts/trending_preview.py
-      - name: Share the offline test build for issue 64
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/79-trending-preview'
-        uses: actions/upload-artifact@v7
-        with:
-          name: threads-trending-preview-${{ github.run_attempt }}
-          path: |
-            target/trending-preview/threads-trending-preview.jar
-            target/trending-preview/threads-trending-preview.jar.sha256
-            target/trending-preview/README.md
-          retention-days: 30
-          if-no-files-found: error
       - name: Transfer verified files within this run
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_http_image && github.ref == 'refs/heads/main')
         id: bundle

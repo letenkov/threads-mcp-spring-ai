@@ -1,4 +1,4 @@
-"""Build and exercise an isolated, credential-free STDIO example after Maven verify."""
+"""Package the test STDIO server. Smoke checks never submit a valid live request."""
 import hashlib
 import json
 import os
@@ -29,7 +29,7 @@ def build():
         add("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\n"
             b"Main-Class: org.springframework.boot.loader.launch.JarLauncher\r\n"
             b"Start-Class: ru.letenkov.threadsmcp.client.TrendingPreview\r\n"
-            b"Implementation-Version: 0.13.0-preview.1\r\n\r\n")
+            b"Implementation-Version: 0.13.0-preview.2\r\n\r\n")
         for name in sorted(source.namelist()):
             if name.startswith("org/springframework/boot/loader/") or name in (
                     "BOOT-INF/classes/", "META-INF/LICENSE.txt", "META-INF/NOTICE.txt"):
@@ -37,8 +37,9 @@ def build():
         for lib in LIBS:
             entry, = [name for name in source.namelist() if name.startswith("BOOT-INF/lib/" + lib + "-")]
             add(entry, source.read(entry))
-        for name in ("ApiErrorMapper", "RetryAfter", "TrendingTopicsPayload", "TrendingPreview"):
-            root = "test-classes" if name == "TrendingPreview" else "classes"
+        for name in ("ApiErrorMapper", "RetryAfter", "TrendingTopicsPayload", "TrendAccess",
+                     "MetaQuota", "ReadDeadline", "TrendingLiveRead", "TrendingPreview"):
+            root = "test-classes" if name in ("TrendingLiveRead", "TrendingPreview") else "classes"
             folder = TARGET / root / PACKAGE
             files = [folder / (name + ".class"), *sorted(folder.glob(name + "$*.class"))]
             for file in files:
@@ -50,6 +51,10 @@ def smoke(jar, *, validate_schema=False):
     """Use real MCP frames over STDIO with a bounded lifetime and no inherited credentials."""
     marker = "discard-this-test-value"
     env = {"PATH": os.environ["PATH"], "THREADS_ACCESS_TOKEN": marker, "THREADS_WRITE_ENABLED": "true"}
+    missing = subprocess.run(["java", "-jar", str(jar)], env=env, capture_output=True, text=True, timeout=10)
+    assert missing.returncode == 2 and "Set THREADS_TRENDS_TEST_TOKEN" in missing.stderr
+    assert not missing.stdout and marker not in missing.stderr
+    env["THREADS_TRENDS_TEST_TOKEN"] = marker
     with subprocess.Popen(["java", "-jar", str(jar)], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, encoding="utf-8") as child:
         timer = Timer(30, child.kill)
@@ -79,13 +84,13 @@ def smoke(jar, *, validate_schema=False):
         try:
             init = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                       "clientInfo": {"name": "preview-test", "version": "1"}})
-            assert init["result"]["serverInfo"]["name"] == "threads-trending-offline-preview"
+            assert init["result"]["serverInfo"]["name"] == "threads-trending-live-preview"
             rpc("notifications/initialized", {}, notify=True)
             tool, = rpc("tools/list", {})["result"]["tools"]
             assert tool["name"] == TOOL
             hints = tool["annotations"]
             assert hints["readOnlyHint"] and hints["idempotentHint"]
-            assert not hints["destructiveHint"] and not hints["openWorldHint"]
+            assert not hints["destructiveHint"] and hints["openWorldHint"]
             schema = tool["inputSchema"]
             if validate_schema:
                 from jsonschema import Draft202012Validator
@@ -96,23 +101,11 @@ def smoke(jar, *, validate_schema=False):
             assert schema["required"] == ["countryCode"] and not schema["additionalProperties"]
             countries = ["BR", "JP", "TW", "US", "VN"]
             assert schema["properties"]["countryCode"]["enum"] == countries
-            assert tool["outputSchema"]["properties"]["synthetic"]["const"] is True
-            for country in countries:
-                error, data = call({"countryCode": country})
-                if validate_schema:
+            assert set(tool["outputSchema"]["properties"]) == {"countryCode", "trends"}
+            if validate_schema:
+                for country in countries:
                     inputs.validate({"countryCode": country})
-                    outputs.validate(data)
-                assert not error and data["synthetic"] is True and data["countryCode"] == country
-                assert set(data) == {"countryCode", "synthetic", "trends"}
-                topics = data["trends"]
-                assert len(topics) == {"VN": 0, "US": 2}.get(country, 1)
-                for topic in topics:
-                    assert topic["trendId"].isdigit() and topic["title"]
-                    assert set(topic) == ({"title", "trendId"} if country == "JP"
-                                          else {"title", "trendId", "description"})
-                if country == "US":
-                    assert [item["trendId"] for item in topics] == ["0007", "9007199254740993"]
-                    assert call({"countryCode": country}) == (False, data)
+                    outputs.validate({"countryCode": country, "trends": []})
             for args in [{}, {"countryCode": "US", "access_token": marker},
                          *({"countryCode": v} for v in ("us", "CA", "US ", None, 1, [], marker))]:
                 error, data = call(args)
@@ -129,7 +122,7 @@ def smoke(jar, *, validate_schema=False):
             timer.cancel()
             if child.poll() is None:
                 child.kill()
-    print("PASS offline MCP preview: 5 countries, repeat, 9 invalid inputs, 3 unavailable tools, clean exit")
+    print("PASS preview: missing token, catalog, 9 invalid inputs, 3 unavailable tools, clean exit")
 
 
 if __name__ == "__main__":
