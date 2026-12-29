@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add a standalone [offline Trending Topics preview](docs/development/trending-preview.md) for #64 and #79. Only the test JAR exposes the tool, using fictional data and the shared response parser.
 - Test Trending Topics isolation against a managed user token and a simulated profile endpoint (#64). Cover app rejection, cooldown, owner mismatch, missing or expired user credentials and shared quota exhaustion.
 - Add a [fixture-only Trending Topics adapter](docs/development/app-token-plan.md) with a shared request budget, separate app cooldown and no automatic retries (#64). No live transport or MCP registration.
 - Add an [isolated app token file reader](docs/development/app-token-plan.md) for #64 with descriptor checks on macOS and Linux and synthetic tests. The server does not load it or expose a Trending Topics tool.

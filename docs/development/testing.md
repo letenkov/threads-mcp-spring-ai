@@ -127,6 +127,12 @@ constraints. No server setting enables this reader.
 
 ### Trending Topics adapter (fixtures only)
 
+After `./mvnw -B --no-transfer-progress clean verify`, run `python3 -B scripts/trending_preview.py`.
+The [offline preview](trending-preview.md) uses the same topic parser as the adapter.
+The test starts a separate JAR, checks its one-tool catalog, calls all five countries,
+rejects invalid input and unavailable tools, and checks for credential echoes.
+The preview has no upstream client. Its test results cover the MCP contract only.
+
 Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,TrendingTopicsIsolationTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
 The [adapter suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsClientTest.java)
 checks the fixed list route for five countries, synthetic app credential identity,
