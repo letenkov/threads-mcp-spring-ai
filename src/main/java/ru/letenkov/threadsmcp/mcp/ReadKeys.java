@@ -55,7 +55,7 @@ public final class ReadKeys {
                     "threads_get_mentions",
                     "threads_get_replies",
                     "threads_get_conversation" -> arguments.putIfAbsent("limit", ReadDefaults.LIMIT);
-            case "threads_get_profile", "threads_get_thread", "threads_get_insights" -> {
+            case "threads_get_profile", "threads_get_thread", "threads_get_insights", "threads_get_trending_topics" -> {
                 // No optional defaults.
             }
             default -> throw new IllegalArgumentException("Expected a read tool");

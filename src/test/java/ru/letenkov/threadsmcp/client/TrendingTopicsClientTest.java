@@ -97,7 +97,7 @@ class TrendingTopicsClientTest {
         assertEquals(1, sends.get());
         assertEquals(
                 List.of("0007", "42"),
-                result.stream().map(TrendingTopicsClient.Topic::trendId).toList());
+                result.stream().map(TrendingTopicsPayload.Topic::trendId).toList());
         assertEquals("fiction", result.getFirst().title());
         assertEquals(country.equals("JP") ? null : "sample", result.getFirst().description());
         assertFalse(result.toString().contains("fiction"));
