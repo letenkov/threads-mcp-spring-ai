@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
-import {site} from './site.mjs'
+import {base,site} from './site.mjs'
 import {pages,languages,releaseInfo,promptCount,allExamples} from './content.mjs'
 
 const root=(process.env.DIST || '.vitepress/dist')+'/'
@@ -13,9 +13,9 @@ test('public guides only',()=>{
 test('links and anchors in the rendered site',()=>{
   const broken=new Set()
   for(const [file,text] of html) for(const [,url] of text.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-    if(!url.startsWith('#')&&!url.startsWith('/threads-mcp-spring-ai/')) continue
+    if(!url.startsWith('#')&&!url.startsWith(base)) continue
     const [path,id]=decodeURIComponent(url).split('#')
-    let target=path ? path.slice('/threads-mcp-spring-ai/'.length) : file
+    let target=path ? path.slice(base.length) : file
     if(!target||target.endsWith('/')) target+='index.html'
     if(!html.has(target)||id&&!html.get(target).includes('id="'+id+'"')) broken.add(target+'#'+id)
   }
