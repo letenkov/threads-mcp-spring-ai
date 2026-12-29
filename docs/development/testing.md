@@ -113,6 +113,18 @@ exercise the packaged STDIO server in all three modes.
 | [Python tests](../../scripts) | Synthetic private files and environment, version mismatch, process exit, timeout and trailing stdout |
 | [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 8, 9 and 10 tools, calls and clean exit |
 
+### Isolated app credential snapshot
+
+Run `./mvnw -B --no-transfer-progress test -Dtest=AppAccessTokenTest,FileTokenStoreTest`
+on macOS or Linux. The [snapshot tests](../../src/test/java/ru/letenkov/threadsmcp/token/AppAccessTokenTest.java)
+use temporary files and synthetic values. They check access before path inspection,
+file separation, permissions, byte limits, line endings, rotation and diagnostics.
+They also replace files and directories between validation and use, change
+permissions after opening and check descriptor-relative link rejection.
+Linux requires a mounted procfs with access to the process’s own descriptors.
+See the [stage log](app-token-plan.md) for the remaining filesystem and transport
+constraints. No server setting enables this reader.
+
 ### Exclusive v1 token store
 
 On macOS or Linux, run both renewal settings with synthetic credentials.
