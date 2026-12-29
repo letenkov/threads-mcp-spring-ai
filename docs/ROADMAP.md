@@ -197,6 +197,7 @@ Review test results at each milestone before moving on.
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#164](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) | [Named local profiles](en/configuration.md#named-local-profiles) · [Именованные профили с отдельными config.json и token.json](ru/configuration.md#именованные-локальные-профили) | In Progress | — |
+| [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | — |
 
 ### Keyword search · Поиск по ключевым словам
 
