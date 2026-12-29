@@ -4,6 +4,7 @@
 
 ### Added
 
+- Document the [Java CLI plan for local profiles](docs/development/java-profile-cli.md), including compatibility with the Python launcher and safe deletion (#167).
 - Launch separate local STDIO accounts with [named profiles](docs/en/configuration.md#named-local-profiles), private JSON settings and isolated user credentials. Running without arguments keeps the project `.env` behavior (#164).
 - Exercise Trending Topics in a [test-only MCP catalog](docs/development/testing.md#trending-topics-test-catalog) with synthetic responses. Preserve loop detection when stripping app diagnostics. Standard catalogs remain unchanged (#79).
 - Check that the standard STDIO, Desktop and authenticated HTTP servers reject direct calls to the disabled Trending Topics tool. The [HTTP test](docs/development/testing.md#disabled-trending-topics) also checks for unexpected upstream reads (#79).
