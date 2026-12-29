@@ -5,6 +5,7 @@
 ### Added
 
 - Build and test the documentation for both the GitHub Pages project path and the optional threadsmcp.ru domain.
+- Document how [release tracking](docs/development/release-tracking.md) connects milestones, issues, pull requests and verified releases.
 
 ### Changed
 

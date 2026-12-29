@@ -75,6 +75,8 @@
 
 ## Releases and history · Версии и история
 
+[Release tracking · Учёт релизов](development/release-tracking.md) · [GitHub Project](https://github.com/users/letenkov/projects/13)
+
 [Changelog](../CHANGELOG.md) · [Archive · Архив](archive/README.md)
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
