@@ -4,6 +4,9 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
+import ru.letenkov.threadsmcp.token.AppAccessToken;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 class ArchitectureTest {
@@ -14,6 +17,13 @@ class ArchitectureTest {
         var production = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages(ROOT);
+
+        noClasses()
+                .that()
+                .doNotHaveFullyQualifiedName(ROOT + ".client.TrendingHttpExchange")
+                .should()
+                .callMethod(AppAccessToken.class, "authorizationHeader")
+                .check(production);
 
         // ADR 007. The application entry point wires the packages together.
         layeredArchitecture()
