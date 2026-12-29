@@ -127,11 +127,17 @@ constraints. No server setting enables this reader.
 
 ### Trending Topics adapter (fixtures only)
 
-Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
+Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingTopicsClientTest,TrendingTopicsIsolationTest,MetaQuotaTest,ReadConcurrencyTest,AppAccessTokenTest,ArchitectureTest`.
 The [adapter suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsClientTest.java)
 checks the fixed list route for five countries, synthetic app credential identity,
 response validation, single-attempt failures, concurrent quota admission and
 cooldown isolation. The owner check uses a callback and the exchange is a fake.
+
+On macOS and Linux, the [isolation suite](../../src/test/java/ru/letenkov/threadsmcp/client/TrendingTopicsIsolationTest.java)
+uses a temporary user store, the profile client and two simulated transports.
+It checks credential separation, the user snapshot and file after app errors,
+the serialized problem, and request counts before and after cooldown.
+The profile callback uses the profile client's own deadline.
 The tests cannot establish real Meta access or client eligibility. See the
 [stage log](app-token-plan.md) for what remains before enabling the tool.
 
