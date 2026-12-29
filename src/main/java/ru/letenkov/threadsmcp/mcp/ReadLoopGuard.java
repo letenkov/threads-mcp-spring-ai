@@ -59,7 +59,7 @@ final class ReadLoopGuard {
             try {
                 return read.get();
             } catch (Failure failure) {
-                outcome = eligible(failure);
+                outcome = failure.loopEligible() ? failure.problem.code() : null;
                 throw failure;
             } finally {
                 finish(outcome);
@@ -73,20 +73,6 @@ final class ReadLoopGuard {
         void detach() {
             complete(key, state, null, false);
         }
-    }
-
-    private static Code eligible(Failure failure) {
-        if (failure.diagnostic == null || failure.diagnostic.httpStatus() == null) {
-            return null;
-        }
-        int status = failure.diagnostic.httpStatus();
-        if (status != 400 && status != 404 && (status < 200 || status >= 300)) {
-            return null;
-        }
-        return switch (failure.problem.code()) {
-            case NOT_FOUND, INVALID_ARGUMENT -> failure.problem.code();
-            default -> null;
-        };
     }
 
     synchronized long rejectedCalls() {

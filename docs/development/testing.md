@@ -141,6 +141,15 @@ The profile callback uses the profile client's own deadline.
 The tests cannot establish real Meta access or client eligibility. See the
 [stage log](app-token-plan.md) for what remains before enabling the tool.
 
+### Trending Topics test catalog
+
+Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingCatalogTest,ReadKeysTest,ReadLoopGuardTest`.
+The [catalog suite](../../src/test/java/ru/letenkov/threadsmcp/mcp/TrendingCatalogTest.java)
+uses in-memory STDIO for discovery, a successful read and invalid input.
+It also calls the same handler directly to check the five countries, JSON parity,
+safe errors, shared quota, cooldown and loop protection. The owner and app reads
+are synthetic. See the [integration log](trending-integration-plan.md) for limits.
+
 ### Disabled Trending Topics
 
 For [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79), verify the

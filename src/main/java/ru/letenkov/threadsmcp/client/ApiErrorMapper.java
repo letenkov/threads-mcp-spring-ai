@@ -77,6 +77,7 @@ public final class ApiErrorMapper {
         public final Diagnostic diagnostic;
         final boolean transientGateway;
         public final boolean circuitFailure;
+        private final boolean loopEligible;
 
         public Failure(Code code) {
             this(code, null, null);
@@ -97,11 +98,36 @@ public final class ApiErrorMapper {
                 boolean transientGateway,
                 boolean circuitFailure) {
             super(problem.message());
+            this.loopEligible = eligible(problem.code(), diagnostic);
             this.transientGateway = transientGateway;
             this.circuitFailure = circuitFailure;
             this.problem = problem;
             this.tokenIssue = tokenIssue;
             this.diagnostic = diagnostic;
+        }
+
+        // Retain only the safe problem and the loop decision across the app credential boundary.
+        private Failure(Failure appFailure) {
+            super(appFailure.problem.message());
+            problem = appFailure.problem;
+            loopEligible = appFailure.loopEligible;
+            tokenIssue = null;
+            diagnostic = null;
+            transientGateway = false;
+            circuitFailure = false;
+        }
+
+        private static boolean eligible(Code code, Diagnostic diagnostic) {
+            if (diagnostic == null || diagnostic.httpStatus() == null) {
+                return false;
+            }
+            int status = diagnostic.httpStatus();
+            return (code == Code.NOT_FOUND || code == Code.INVALID_ARGUMENT)
+                    && (status == 400 || status == 404 || (status >= 200 && status < 300));
+        }
+
+        public boolean loopEligible() {
+            return loopEligible;
         }
 
         Failure response(int status, JsonNode body) {
@@ -150,7 +176,7 @@ public final class ApiErrorMapper {
 
         Failure forAppRead() {
             // App responses must never drive user-token renewal or carry upstream diagnostics.
-            return new Failure(problem, null, null);
+            return new Failure(this);
         }
 
         Failure forTokenRequest() {

@@ -196,6 +196,7 @@ Review test results at each milestone before moving on.
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
+| [#164](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) | Plan `run_local.py --profile work` for a second account · Спроектировать запуск второго аккаунта с отдельным файлом `.env.work` | Todo | — |
 
 ### Keyword search · Поиск по ключевым словам
 
@@ -215,7 +216,9 @@ The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/7
 [ADR 014](development/adr/014-app-access-token.md) proposes a separate
 server-side credential. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
 The reporter [retrieved US trends](research/trending-topics.md#внешняя-проверка-v0130)
-with a personal token in the standalone STDIO preview. Bearer authentication
+with an existing long-lived user token in a dev/tester app without App Review.
+The [integration plan](development/trending-integration-plan.md) keeps this option experimental.
+Bearer authentication
 with an App Access Token remains unverified. The [test plan](development/app-token-plan.md)
 covers authorization failures and secret redaction. The initial scope is a list of topics only.
 
@@ -229,7 +232,9 @@ covers authorization failures and secret redaction. The initial scope is a list 
 [ADR 014](development/adr/014-app-access-token.md) описывает отдельный
 серверный токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
 В отдельной тестовой сборке STDIO автор issue [получил темы для США](research/trending-topics.md#внешняя-проверка-v0130)
-с личным токеном. Поддержку Bearer с App Access Token ещё нужно проверить.
+с долгоживущим пользовательским токеном в режиме dev/tester без App Review.
+В [плане интеграции](development/trending-integration-plan.md) этот вариант остаётся экспериментальным.
+Поддержку Bearer с App Access Token ещё нужно проверить.
 В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 

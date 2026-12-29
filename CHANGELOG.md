@@ -4,6 +4,7 @@
 
 ### Added
 
+- Exercise Trending Topics in a [test-only MCP catalog](docs/development/testing.md#trending-topics-test-catalog) with synthetic responses. Preserve loop detection when stripping app diagnostics. Standard catalogs remain unchanged (#79).
 - Check that the standard STDIO, Desktop and authenticated HTTP servers reject direct calls to the disabled Trending Topics tool. The [HTTP test](docs/development/testing.md#disabled-trending-topics) also checks for unexpected upstream reads (#79).
 - Test Trending Topics isolation against a managed user token and a simulated profile endpoint (#64). Cover app rejection, cooldown, owner mismatch, missing or expired user credentials and shared quota exhaustion.
 - Add a [fixture-only Trending Topics adapter](docs/development/app-token-plan.md) with a shared request budget, separate app cooldown and no automatic retries (#64). No live transport or MCP registration.
@@ -18,6 +19,7 @@
 
 ### Changed
 
+- Record the dev/tester result and [review token selection](docs/development/adr/014-app-access-token.md) for Trending Topics (#64). Track [named local profiles](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) in the backlog.
 - Explain why keyword search covers only the connected account before Meta approves the app’s search permission. [HTTP MCP tests](docs/cases/2026-12-29-keyword-search.md) cover mixed authors, cursor encoding and an empty second page (#155). Search behavior is unchanged.
 - Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. App Access Token support and client data handling remain open.
 - Match the spacing above and below the previous and next links on documentation pages.
