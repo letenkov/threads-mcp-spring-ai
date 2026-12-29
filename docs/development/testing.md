@@ -69,6 +69,19 @@ The fixture admits owner checks in sequence while the main GET stays blocked.
 Expect five checks, one main GET and four joins. A separate burst holds four
 owner checks at once. The fifth caller must be refused before joining.
 
+Run the combined STDIO and HTTP checks with single flight enabled on local fixtures.
+
+```sh
+./mvnw -B --no-transfer-progress clean test \
+  '-Dtest=StdioTest#combinedReadProtections+protocol,HttpTransportTest#combinedReadProtections+fiveSessionsShareOnlyTheVerifiedMainGet'
+```
+
+Expect five successes despite an initial 503, two `NOT_FOUND` results and one
+`AGENT_LOOP_DETECTED`. After a profile request receives 429, the blocked post
+lookup must report `RATE_LIMITED` with 60 seconds left on the fixture clock.
+HTTP checks the exchange counts and one loop observation per shared failure.
+The STDIO write fixture simulates a publish timeout and expects no second POST.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).

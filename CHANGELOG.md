@@ -16,6 +16,7 @@
 
 ### Tests
 
+- Test retries, loop protection and quota cooldown together over STDIO and Streamable HTTP with single flight enabled. Check tool catalogs and a simulated publish timeout.
 - Add an opt-in [HTTP read baseline](docs/development/api-resilience-baseline.md) for all eight read tools, concurrent sessions and upstream failures.
 
 ### Documentation

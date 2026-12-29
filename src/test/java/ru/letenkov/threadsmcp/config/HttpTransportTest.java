@@ -24,6 +24,7 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import fixture.CombinedReads;
 import fixture.FixtureServer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
@@ -284,6 +285,28 @@ class HttpTransportTest {
 
     void measureReads(HttpReadBaseline baseline) throws Exception {
         measureReads(baseline, false);
+    }
+
+    @Test
+    @Timeout(35)
+    void combinedReadProtections() throws Exception {
+        try (var app = start("5m", null, CombinedReads.class, 50, true)) {
+            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            assertCatalog(rpc(
+                            """
+                    {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+                    """,
+                            owner)
+                    .path("result"));
+            CombinedReads.verifyReads((id, tool, args, error) -> readTool(owner, id, tool, args, error));
+            app.getBean(CombinedReads.class).verifyAndReset();
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            assertEquals(7, dispatches(meters, "threads_get_thread", "owner"));
+            assertEquals(7, dispatches(meters, "threads_get_thread", "main"));
+            assertEquals(1, dispatches(meters, "threads_get_thread", "retry"));
+            assertEquals(0, meters.get("threads.read.active").gauge().value());
+        }
     }
 
     @Test
