@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.11.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.12.0
 
 Images · [Configure images.properties and select a mode](images.md)
 
@@ -24,11 +24,11 @@ For direct startup, use your client's secure environment mechanism. Never includ
 | `THREADS_API_VERSION` | Only `v1.0` |
 | `THREADS_WRITE_ENABLED` | Defaults to `false`. Read [the safeguards](publishing.md) before enabling writes |
 | `THREADS_CONNECT_TIMEOUT` | Connect timeout per request, default `5s` |
-| `THREADS_READ_TIMEOUT` | Read timeout per request, default `30s` |
+| `THREADS_READ_TIMEOUT` | Total time for one MCP read, including the owner check and retry, default `30s` |
 
 Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
 
-Development builds pause only the affected read tool. Configure these Spring
+Servers pause only the affected read tool. Configure these Spring
 properties under `threads.resilience.circuit` and restart the server.
 
 | Property | Default | Meaning |
@@ -38,19 +38,19 @@ properties under `threads.resilience.circuit` and restart the server.
 | `failure-rate-percent` | 50 | Pause at or above this percentage, from 1 to 100 |
 | `open-duration` | 30s | Positive pause before one recovery probe |
 
-In development builds, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
+In v0.12.0, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
 
-Development builds allow four concurrent outbound MCP reads per process by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer to change the limit. Owner checks and retries share the same slots.
+Servers allow four concurrent outbound MCP reads per process by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer to change the limit. Owner checks and retries share the same slots.
 
-**Development build.** For MCP reads, `THREADS_READ_TIMEOUT` also limits the
+For MCP reads, `THREADS_READ_TIMEOUT` also limits the
 combined wait for owner verification, the main GET and a possible retry.
 With a 10-second budget, a 7-second owner check leaves 3 seconds for both
 attempts together. At expiry the server returns `UPSTREAM_TIMEOUT`.
 The timeout settings for publishing and token operations are unchanged.
 
-### Sharing concurrent reads in development builds
+### Sharing concurrent reads
 
-To enable sharing, start the development JAR with
+To enable sharing, start the JAR with
 `--threads.resilience.single-flight.enabled=true` and configure `THREADS_USER_ID`.
 The default is off. Each caller still verifies the owner. Overlapping calls
 with the same normalized inputs and credentials can share one main GET and
@@ -62,7 +62,7 @@ callers) must be positive. Completed results are never cached.
 
 ### Repeated reads
 
-Use the v0.11.0 JAR and matching launcher. Set these options in the process environment or the
+Use the v0.12.0 JAR and matching launcher. Set these options in the process environment or the
 launcher's private `.env` and restart the server.
 
 | Variable | Default | Allowed values |
@@ -78,7 +78,7 @@ the original error. The fourth identical call during the block returns
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.11.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.11.0.zip).
+This optional macOS/Linux setup needs the [v0.12.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.12.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -104,7 +104,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.11.0 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.12.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 

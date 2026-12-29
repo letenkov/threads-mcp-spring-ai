@@ -1,16 +1,17 @@
 # Capabilities and limits
 
-[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.11.0
+[Documentation](../README.md) · [Русский](../ru/limitations.md) · v0.12.0
 
-**Desktop v0.11.0.** The [local ZIP](publishing.md) supports confirmed
+**Desktop v0.12.0.** The [local ZIP](publishing.md) supports confirmed
 text posts and replies, a 24-hour duplicate window and a private journal.
 [Manual checks on macOS](../development/v0.5.0-review.md) covered interactive
 sessions. Scheduled execution remains unverified.
 
-| Area | Behavior in v0.11.0 |
+| Area | Behavior in v0.12.0 |
 |---|---|
 | [Local ZIP](plugin-installation.md) | STDIO with optional publishing, shared storage, external Java 21. Previous version tested on macOS. Linux installation unverified. No native Windows support |
 | Transport | Local STDIO by default. Optional [Streamable HTTP](streamable-http.md) for one owner, read-only |
+| Read limits | Four outbound exchanges and five automatic retries per rolling minute by default within one process. Sharing is opt-in. Replicas have independent limits. |
 | Identity | One account per process. Optional [token renewal](configuration.md#managed-tokens) on macOS and Linux. No built-in OAuth callback or account switch |
 | Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. [Search and mentions](tools.md#threads_search_posts) require separate permissions. Test access returned only the connected profile’s posts |
 | Write access | Two opt-in text tools over STDIO only. Desktop also supports [one image](images.md). No video, scheduling, editing or post deletion. Only Desktop requires a client form and maintains a local publication journal |
@@ -27,4 +28,4 @@ The service rejects blank text and counts up to 500 units. It counts emoji clust
 
 The server limits each page, not the total number you may request. Stop when `nextCursor` is null. Do not assume a quota size from the page limit. Availability depends on Meta, the account and the token. Treat `null`, an omitted metric and a measured zero as different results. See [tool examples](tools.md) and [rate limits](troubleshooting.md).
 
-[Version roadmap](../ROADMAP.md) · [Verification history](../development/v0.11.0-review.md)
+[Version roadmap](../ROADMAP.md) · [Verification history](../development/v0.12.0-review.md)

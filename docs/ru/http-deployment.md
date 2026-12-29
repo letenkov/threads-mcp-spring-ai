@@ -1,28 +1,28 @@
 # Развёртывание Streamable HTTP для одного владельца
 
-[Документация](../README.md) · [English](../en/http-deployment.md) · v0.11.0
+[Документация](../README.md) · [English](../en/http-deployment.md) · v0.12.0
 
 [Настройки и команды](streamable-http.md)
 
-Для локального STDIO прокси не нужен. Разделы 1–5 описывают отдельный JAR v0.11.0.
+Для локального STDIO прокси не нужен. Разделы 1–5 описывают отдельный JAR v0.12.0.
 
 ## GHCR
 
-В образ 0.11.0 для Linux AMD64 и ARM64 входят Java, защита квоты и защита от циклических вызовов.
+В образ 0.12.0 для Linux AMD64 и ARM64 входят Java, защита квоты и защита от циклических вызовов.
 На хосте нужны Bash, Docker и Compose с поддержкой `!reset`.
-Тег `0.11.0` закрепляет версию, а `0.11` следует за последним опубликованным
+Тег `0.12.0` закрепляет версию, а `0.12` следует за последним опубликованным
 патчем серии.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.11.0
+docker pull ghcr.io/letenkov/threads-mcp:0.12.0
 ```
 
 ### Проверка без токена Meta
 
-Распакуйте [исходники v0.11.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.11.0.zip)
+Распакуйте [исходники v0.12.0](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.12.0.zip)
 и откройте корень проекта в Bash. В ZIP плагина Desktop файлов Compose нет.
 После успешного [релизного запуска CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-скопируйте из его сводки полное значение **Pinned reference** для v0.11.0.
+скопируйте из его сводки полное значение **Pinned reference** для v0.12.0.
 
 ```bash
 read -r -p 'Pinned reference: ' image
@@ -72,7 +72,7 @@ done
 `threads.api.expected-user-id` в приватный файл настроек. Пересоздайте оба
 контейнера командой `"${dc[@]}" up -d --force-recreate --no-build --wait`.
 После повторного подключения вызовите `threads_get_profile`. Для остановки выполните `"${dc[@]}" down`.
-[Что проверено для образа](../development/v0.11.0-review.md#ghcr).
+[Что проверено для образа](../development/v0.12.0-review.md#ghcr).
 
 ## Проверка сборки из исходников
 

@@ -2,13 +2,23 @@
 
 [Documentation · Документация](README.md) · [Changelog](../CHANGELOG.md) · [History · Архив](archive/README.md)
 
-**Current release · Текущая версия — [v0.11.0](releases/v0.11.0.md)**
+**Current release · Текущая версия — [v0.12.0](releases/v0.12.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.12.0](releases/v0.12.0.md) · Threads API read resilience
+
+One deadline covers owner verification and the main GET, including an eligible retry.
+The server limits concurrency and retries, pauses failing tools and can share overlapping reads.
+
+Сервер ограничивает время чтения, параллелизм и повторы. При частых сбоях
+он приостанавливает отдельный инструмент. Объединение одновременных чтений включается явно.
+
+[ADR 012](development/adr/012-api-resilience.md) · [План](development/api-resilience-plan.md) · [Замеры](development/api-resilience-load.md) · [Verification report · Проверки](development/v0.12.0-review.md)
 
 ### [v0.11.0](releases/v0.11.0.md) · Agent Loop Protection
 
@@ -167,13 +177,12 @@ Review test results at each milestone before moving on.
 
 | Version | Goal | Цель |
 |---|---|---|
-| v0.12.0 | Read trending topics by country | Получать популярные темы по стране |
-| TBD | [Protect Threads reads during upstream failures and traffic spikes](development/adr/012-api-resilience.md) | [Защита чтений при сбоях и всплесках нагрузки](development/api-resilience-plan.md) · [R9](development/api-resilience-load.md) завершён локально, R10 завершён на staging. Далее — выбор версии и документация R11 |
+| TBD | Read trending topics by country | Получать популярные темы по стране |
 | TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 | v0.13.0 | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
 | v1.0.0 | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
-### v0.12.0 · Trending Topics · Популярные темы
+### Trending Topics · Популярные темы
 
 [Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
 `threads_get_trending_topics` for one country at a time. The
@@ -262,7 +271,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.11.0.
+The [ADR register](development/adr/README.md) records the review against v0.12.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.

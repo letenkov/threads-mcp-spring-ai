@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.0 — 2026-12-29
+
 ### Added
 
 - Optionally share an in-flight main GET across equivalent MCP reads after each caller verifies ownership. Keep one retry and one failure observation per shared read. Sharing is off by default and completed results are never cached.
@@ -23,7 +25,7 @@
 
 ### Documentation
 
-- Propose [ADR 012](docs/development/adr/012-api-resilience.md) and a [verification plan](docs/development/api-resilience-plan.md) for read concurrency, retries, circuit breaking and shared reads on Java 21 without new dependencies.
+- Document [ADR 012](docs/development/adr/012-api-resilience.md) and a [verification plan](docs/development/api-resilience-plan.md) for read concurrency, retries, circuit breaking and shared reads on Java 21 without new dependencies.
 - Record the [Trending Topics API review](docs/research/trending-topics.md) and open questions about app credentials and data handling for issue #64.
 - Add an [ADR register](docs/development/adr/README.md), document Meta request limits and GHCR publishing, and include decision review in the release checklist.
 
