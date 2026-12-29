@@ -13,6 +13,7 @@ import time
 
 EOF_MARKER = object()
 EXIT_TIMEOUT = 5
+TRENDS_REQUEST_ID = 79
 
 
 READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation", "mentions")}
@@ -57,6 +58,17 @@ def check_metadata(tool, *, live=False):
         # Identity excludes 0 and 1, which compare equal to booleans in Python.
         if hints.get(key) is not value:
             raise AssertionError(f"Unexpected {key} for {name}")
+
+
+def check_disabled_trends(send, receive):
+    """Probe the standard catalog with valid input to rule out argument rejection."""
+    name = "threads_get_trending_topics"
+    send(id=TRENDS_REQUEST_ID, method="tools/call", params={"name": name, "arguments": {"countryCode": "US"}})
+    reply = receive()
+    error = reply.get("error", {})
+    if (reply.get("id") != TRENDS_REQUEST_ID or "result" in reply or error.get("code") != -32602
+            or error.get("data") != f"Tool not found: {name}"):
+        raise AssertionError("Expected disabled Trending Topics to return a tool-not-found error")
 
 
 def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> set:
@@ -116,16 +128,17 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> 
                 raise RuntimeError("Expected a JSON-RPC object")
             if message.get("id") != request_id:
                 continue  # Notifications, not the response.
-            if "error" in message:
-                raise RuntimeError(f"JSON-RPC error for request {request_id}: {message['error']}")
-            return message["result"]
+            return message
 
     def call(request_id, method, params=None):
         obj = {"jsonrpc": "2.0", "id": request_id, "method": method}
         if params is not None:
             obj["params"] = params
         send(obj)
-        return await_response(request_id)
+        message = await_response(request_id)
+        if "error" in message:
+            raise RuntimeError(f"JSON-RPC error for request {request_id}: {message['error']}")
+        return message["result"]
 
     try:
         # Legacy STDIO protocol version; the server may negotiate a supported revision.
@@ -146,6 +159,9 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> 
             extras.add("threads_bootstrap_ping")
         tools = check_catalog(listing, extras)
         print("tools/list:", sorted(tool["name"] for tool in tools))
+        if expected_version is None:
+            check_disabled_trends(lambda **fields: send(dict(jsonrpc="2.0", **fields)),
+                                  lambda: await_response(TRENDS_REQUEST_ID))
         if ping:
             result = call(3, "tools/call", {"name": "threads_bootstrap_ping", "arguments": {}})
             if result.get("isError") or "pong" not in json.dumps(result):
