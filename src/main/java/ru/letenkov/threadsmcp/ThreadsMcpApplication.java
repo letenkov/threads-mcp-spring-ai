@@ -55,8 +55,9 @@ public class ThreadsMcpApplication {
     ThreadsApiClient threadsApiClient(
             ThreadsProperties properties,
             ThreadsTokenProvider tokens,
-            @Value("${threads.resilience.concurrency.max-concurrent-reads:4}") int maxReads) {
-        return ThreadsApiClient.create(properties, tokens, maxReads);
+            @Value("${threads.resilience.concurrency.max-concurrent-reads:4}") int maxReads,
+            @Value("${threads.resilience.retry.max-retries-per-minute:5}") int maxRetries) {
+        return ThreadsApiClient.create(properties, tokens, maxReads, maxRetries);
     }
 
     @Bean

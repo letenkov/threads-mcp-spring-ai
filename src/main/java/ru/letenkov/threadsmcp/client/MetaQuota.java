@@ -15,23 +15,33 @@ final class MetaQuota {
     private static final Duration WINDOW = Duration.ofMinutes(1);
     private final Clock clock;
     private final int limit;
+    private final int retryLimit;
+    private final ArrayDeque<Instant> retries = new ArrayDeque<>();
     private final ArrayDeque<Instant> expirations = new ArrayDeque<>();
     private Instant blockedUntil = Instant.MIN;
 
     MetaQuota(Clock clock, int limit) {
+        this(clock, limit, 0);
+    }
+
+    MetaQuota(Clock clock, int limit, int retryLimit) {
+        if (retryLimit < 0) {
+            throw new IllegalArgumentException("max-retries-per-minute must be nonnegative");
+        }
+        this.retryLimit = retryLimit;
         this.clock = clock;
         this.limit = limit;
     }
 
     void check() {
-        admit(false, ReadDeadline.UNBOUNDED);
+        admit(false, ReadDeadline.UNBOUNDED, false);
     }
 
     void acquire() {
-        admit(true, ReadDeadline.UNBOUNDED);
+        admit(true, ReadDeadline.UNBOUNDED, false);
     }
 
-    private synchronized void admit(boolean consume, ReadDeadline budget) {
+    private synchronized void admit(boolean consume, ReadDeadline budget, boolean retry) {
         Instant now = clock.instant();
         while (!expirations.isEmpty() && !expirations.getFirst().isAfter(now)) {
             expirations.removeFirst();
@@ -44,6 +54,15 @@ final class MetaQuota {
             throw Failure.rateLimited(remaining(now, deadline));
         }
         budget.check();
+        if (retry) {
+            while (!retries.isEmpty() && !retries.getFirst().isAfter(now)) {
+                retries.removeFirst();
+            }
+            if (retries.size() >= retryLimit) {
+                throw new RetryBudgetExhausted();
+            }
+            retries.addLast(now.plus(WINDOW));
+        }
         if (consume && limit > 0) {
             expirations.addLast(now.plus(WINDOW));
         }
@@ -70,7 +89,17 @@ final class MetaQuota {
     }
 
     <T> T dispatch(ReadDeadline budget, Supplier<T> request) {
-        admit(true, budget);
+        return dispatch(budget, false, request);
+    }
+
+    static final class RetryBudgetExhausted extends RuntimeException {
+        RetryBudgetExhausted() {
+            super(null, null, false, false);
+        }
+    }
+
+    <T> T dispatch(ReadDeadline budget, boolean retry, Supplier<T> request) {
+        admit(true, budget, retry);
         try {
             return request.get();
         } catch (Failure failure) {

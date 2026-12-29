@@ -46,6 +46,7 @@ public final class ReadMetrics {
             Counter loop,
             Counter quota,
             Counter concurrency,
+            Counter skipped,
             AtomicInteger active) {}
 
     private ReadMetrics(Meters meters) {
@@ -57,6 +58,7 @@ public final class ReadMetrics {
         var loop = registry.counter("threads.read.rejected", "reason", "loop");
         var quota = registry.counter("threads.read.rejected", "reason", "quota");
         var concurrency = registry.counter("threads.read.rejected", "reason", "concurrency");
+        var skipped = registry.counter("threads.read.retry.skipped", "reason", "budget");
         var tools = new HashMap<String, ReadMetrics>();
         for (String tool : TOOLS) {
             var meters = new Meters(
@@ -69,6 +71,7 @@ public final class ReadMetrics {
                     loop,
                     quota,
                     concurrency,
+                    skipped,
                     active);
             tools.put(tool, new ReadMetrics(meters));
         }
@@ -98,6 +101,12 @@ public final class ReadMetrics {
         } finally {
             meters.duration.record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
             (success ? meters.success : meters.error).increment();
+        }
+    }
+
+    void retrySkipped() {
+        if (meters != null) {
+            meters.skipped.increment();
         }
     }
 

@@ -24,6 +24,8 @@ spring:
 
 threads:
   resilience:
+    retry:
+      max-retries-per-minute: ${THREADS_MAX_RETRIES_PER_MINUTE:5}
     concurrency:
       max-concurrent-reads: ${THREADS_MAX_CONCURRENT_READS:4}
   api:

@@ -16,8 +16,12 @@ final class ReadRetry {
             if (!first.transientGateway) {
                 throw first;
             }
+            deadline.check();
+            try {
+                return read.apply(ReadMetrics.Phase.RETRY);
+            } catch (MetaQuota.RetryBudgetExhausted skipped) {
+                throw first;
+            }
         }
-        deadline.check();
-        return read.apply(ReadMetrics.Phase.RETRY);
     }
 }

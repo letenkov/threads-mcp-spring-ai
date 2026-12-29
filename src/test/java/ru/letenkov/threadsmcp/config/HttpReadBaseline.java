@@ -95,7 +95,7 @@ class HttpReadBaseline {
         }
         parallel(upstream, caller, meters, true);
         parallel(upstream, caller, meters, false);
-        failures(upstream, caller);
+        failures(upstream, caller, meters);
     }
 
     private static void countReads(
@@ -225,16 +225,24 @@ class HttpReadBaseline {
                 same, CLIENTS, owners.get(), main.get());
     }
 
-    private void failures(QuotaFixture upstream, Caller caller) throws Exception {
+    private void failures(QuotaFixture upstream, Caller caller, SimpleMeterRegistry meters) throws Exception {
         upstream.advance(Duration.ofMinutes(2));
         var post = Map.of("threadId", "123");
         for (int i = 0; i < SAMPLES; i++) {
             upstream.expectOwner();
             upstream.expectPost(503);
-            upstream.expectPost(503);
+            if (i < 5) {
+                upstream.expectPost(503);
+            }
             call(caller, i % CLIENTS, "threads_get_thread", post, "UPSTREAM_ERROR");
             upstream.verifyAndReset();
         }
+        assertEquals(
+                5,
+                meters.get("threads.read.retry.skipped")
+                        .tag("reason", "budget")
+                        .counter()
+                        .count());
         upstream.expectOwner();
         upstream.expectPost(429);
         call(caller, 0, "threads_get_thread", post, "RATE_LIMITED");
@@ -242,7 +250,7 @@ class HttpReadBaseline {
         call(caller, 1, "threads_get_profile", Map.of(), "RATE_LIMITED");
         upstream.verifyAndReset();
         System.err.printf(
-                "R0 503 calls=%1$d owners=%1$d main=%1$d retries=%1$d; 429 follow-up dispatches=0%n", SAMPLES);
+                "R5 503 calls=%1$d owners=%1$d main=%1$d retries=5 skipped=5; 429 follow-up dispatches=0%n", SAMPLES);
     }
 
     private Sample call(Caller caller, int session, String tool, Map<String, ?> args, String error) throws Exception {
