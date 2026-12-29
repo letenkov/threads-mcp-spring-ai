@@ -318,16 +318,7 @@ class HttpTransportTest {
     private void measureReads(HttpReadBaseline baseline, boolean sharing) throws Exception {
         // Keep the mixed R5 retry workload below the threshold so it can still measure all ten calls.
         try (var app = start("5m", null, QuotaFixture.class, sharing ? 50 : 100, sharing)) {
-            String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
-            var sessions = new ArrayList<String>();
-            for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
-                sessions.add(openSession(owner));
-            }
-            HttpReadBaseline.Caller caller = (index, request) -> {
-                var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
-                return new HttpReadBaseline.Reply(
-                        message(response), response.body().getBytes(UTF_8).length);
-            };
+            var caller = readSessions(app);
             var upstream = app.getBean(QuotaFixture.class);
             var meters = app.getBean(SimpleMeterRegistry.class);
             if (sharing) {
@@ -336,6 +327,24 @@ class HttpTransportTest {
                 baseline.run(upstream, meters, caller);
             }
         }
+    }
+
+    void load(HttpReadLoad load) throws Exception {
+        try (var app = start("5m", null, QuotaFixture.class, load.threshold(), load.sharing())) {
+            load.run(app, readSessions(app));
+        }
+    }
+
+    private HttpReadBaseline.Caller readSessions(ConfigurableApplicationContext app) throws Exception {
+        String owner = token(app.getBean(KeyPair.class), "owner", "threads.read", RESOURCE, 300);
+        var sessions = new ArrayList<String>();
+        for (int i = 0; i < HttpReadBaseline.CLIENTS; i++) {
+            sessions.add(openSession(owner));
+        }
+        return (index, request) -> {
+            var response = sendWithHeaders(request, owner, null, sessions.get(index), List.of("2025-11-25"));
+            return new HttpReadBaseline.Reply(message(response), response.body().getBytes(UTF_8).length);
+        };
     }
 
     private String openSession(String owner) throws Exception {

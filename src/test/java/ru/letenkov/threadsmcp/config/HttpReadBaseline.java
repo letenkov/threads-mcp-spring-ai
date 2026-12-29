@@ -47,7 +47,7 @@ class HttpReadBaseline {
 
     private record Read(String tool, String path, String fixture, Map<String, ?> args) {}
 
-    private record Sample(long nanos, int bytes) {}
+    record Sample(long nanos, int bytes) {}
 
     @Test
     @Timeout(60)
@@ -56,6 +56,13 @@ class HttpReadBaseline {
     }
 
     void run(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller) throws Exception {
+        catalog(upstream, meters, caller, null);
+        parallel(upstream, caller, meters, true);
+        parallel(upstream, caller, meters, false);
+        failures(upstream, caller, meters);
+    }
+
+    void catalog(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller, String mode) throws Exception {
         var post = Map.of("threadId", "123");
         var metrics = Map.of(
                 "target", "ACCOUNT", "metrics", List.of("views", "likes"), "since", 1726358400L, "until", 1726617600L);
@@ -68,9 +75,14 @@ class HttpReadBaseline {
                 new Read("threads_get_mentions", "me/mentions", "mentions", Map.of()),
                 new Read("threads_get_insights", "me/threads_insights", "account", metrics),
                 new Read("threads_search_posts", "keyword_search", "search", Map.of("query", "Java")));
+        var failures = new ArrayList<Sample>();
         for (Read read : reads) {
-            sequential(upstream, caller, read);
-            gatewayFailure(upstream, caller, read);
+            var samples = sequential(upstream, caller, read);
+            if (mode != null) {
+                HttpReadLoad.report(
+                        mode, read.tool(), samples, SAMPLES, 0, read.path().equals("me") ? 0 : SAMPLES, SAMPLES, 0, 1);
+            }
+            failures.add(gatewayFailure(upstream, caller, read));
             // Includes one warmup, ten samples and one failed call with a retry.
             String tool = read.tool();
             assertEquals(
@@ -95,9 +107,9 @@ class HttpReadBaseline {
             assertEquals(SAMPLES + 2, dispatches(meters, tool, "main"));
             assertEquals(1, dispatches(meters, tool, "retry"));
         }
-        parallel(upstream, caller, meters, true);
-        parallel(upstream, caller, meters, false);
-        failures(upstream, caller, meters);
+        if (mode != null) {
+            HttpReadLoad.report(mode, "catalog-503", failures, 0, 0, reads.size() - 1, reads.size(), reads.size(), 1);
+        }
     }
 
     private static void countReads(
@@ -117,7 +129,7 @@ class HttpReadBaseline {
         });
     }
 
-    private void sequential(QuotaFixture upstream, Caller caller, Read read) throws Exception {
+    private List<Sample> sequential(QuotaFixture upstream, Caller caller, Read read) throws Exception {
         upstream.advance(Duration.ofMinutes(2));
         var owners = new AtomicInteger();
         var main = new AtomicInteger();
@@ -145,17 +157,19 @@ class HttpReadBaseline {
                 main.get(),
                 medianMs,
                 bytes);
+        return samples;
     }
 
-    private void gatewayFailure(QuotaFixture upstream, Caller caller, Read read) throws Exception {
+    private Sample gatewayFailure(QuotaFixture upstream, Caller caller, Read read) throws Exception {
         var owners = new AtomicInteger();
         var attempts = new AtomicInteger();
         countReads(upstream, read, owners, attempts, withRawStatus(503));
-        call(caller, 0, read.tool(), read.args(), "UPSTREAM_ERROR");
+        var sample = call(caller, 0, read.tool(), read.args(), "UPSTREAM_ERROR");
         upstream.verifyAndReset();
         assertEquals(read.path().equals("me") ? 0 : 1, owners.get());
         assertEquals(2, attempts.get());
         System.err.printf("R0 %s 503 owners=%d attempts=%d%n", read.tool(), owners.get(), attempts.get());
+        return sample;
     }
 
     void shared(QuotaFixture upstream, SimpleMeterRegistry meters, Caller caller) throws Exception {
@@ -384,7 +398,7 @@ class HttpReadBaseline {
                 "R5 503 calls=%1$d owners=%1$d main=%1$d retries=5 skipped=5; 429 follow-up dispatches=0%n", SAMPLES);
     }
 
-    private Sample call(Caller caller, int session, String tool, Map<String, ?> args, String error) throws Exception {
+    Sample call(Caller caller, int session, String tool, Map<String, ?> args, String error) throws Exception {
         int id = ids.incrementAndGet();
         var params = Map.of("name", tool, "arguments", args);
         String request =

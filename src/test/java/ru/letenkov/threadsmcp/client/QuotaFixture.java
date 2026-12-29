@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
@@ -46,6 +47,15 @@ public class QuotaFixture {
         var timeout = Duration.ofSeconds(5);
         var config = new ThreadsProperties("fixture-secret", "42", "v1.0", timeout, timeout);
         return new ThreadsApiClient(config, builder.build(), clock);
+    }
+
+    // Configure the mock-backed client before the first read. The production factory creates a real HTTP client.
+    public void loadLimits(ThreadsApiClient client, int slots, int retries) {
+        ReflectionTestUtils.setField(client, "quotas", new MetaQuotas(fixtureClock(), slots, retries));
+    }
+
+    public int availableSlots(ThreadsApiClient client) {
+        return client.quotas().reads().availablePermits();
     }
 
     public void advance(Duration elapsed) {

@@ -82,6 +82,11 @@ lookup must report `RATE_LIMITED` with 60 seconds left on the fixture clock.
 HTTP checks the exchange counts and one loop observation per shared failure.
 The STDIO write fixture simulates a publish timeout and expects no second POST.
 
+Run `./mvnw -B --no-transfer-progress test -Dtest=HttpReadLoad,HttpReadBaseline`
+for the [six load configurations](api-resilience-load.md). Filter output by
+`R9 ` for request counts, local refusals, peak exchanges, p50/p95 and mean bytes.
+Timing is observational. Request counts, results and cleanup are assertions.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).
