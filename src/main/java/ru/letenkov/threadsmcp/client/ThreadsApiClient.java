@@ -197,6 +197,11 @@ public final class ThreadsApiClient {
     }
 
     public static ThreadsApiClient create(ThreadsProperties config, ThreadsTokenProvider tokens, int maxReads) {
+        return create(config, tokens, maxReads, MetaQuotas.DEFAULT_RETRIES);
+    }
+
+    public static ThreadsApiClient create(
+            ThreadsProperties config, ThreadsTokenProvider tokens, int maxReads, int maxRetries) {
         var client = HttpClient.newBuilder()
                 .connectTimeout(config.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER)
@@ -209,7 +214,7 @@ public final class ThreadsApiClient {
                 RestClient.builder().requestFactory(factory).build(),
                 clock,
                 tokens,
-                new MetaQuotas(clock, maxReads),
+                new MetaQuotas(clock, maxReads, maxRetries),
                 false,
                 UNGUARDED,
                 ReadMetrics.DISABLED,
@@ -842,8 +847,12 @@ public final class ThreadsApiClient {
         try {
             return quotas.dispatchThreads(
                     deadline,
+                    phase == ReadMetrics.Phase.RETRY,
                     () -> metrics.dispatch(phase, () -> spec.headers(h -> h.setBearerAuth(token))
                             .exchange((request, response) -> readThreadsResponse(response, writing, token))));
+        } catch (MetaQuota.RetryBudgetExhausted skipped) {
+            metrics.retrySkipped();
+            throw skipped;
         } catch (Failure e) {
             throw e;
         } catch (RuntimeException e) {

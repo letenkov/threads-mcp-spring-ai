@@ -52,6 +52,12 @@ fixture responses. The tests also interrupt a blocked owner check and exercise
 real timeouts on the first attempt and retry. A rejected dispatch must leave
 the last quota slot available.
 
+Run `./mvnw -B --no-transfer-progress test -Dtest=ReadRetryBudgetTest,HttpReadBaseline`
+to verify that 20 unavailable profile reads make 25 dispatches at the default
+limit. Check the exact 60-second boundary, disabled retries, cooldown priority
+and concurrent admission for the last retry. The five-session HTTP scenario
+expects five retries and five skips for ten persistent 503 responses.
+
 See the [quota and retry checks](v0.10.0-review.md) for request counts across
 STDIO and Streamable HTTP. Compare both transports with the same
 [read schemas](../../src/test/resources/read-schemas.json).

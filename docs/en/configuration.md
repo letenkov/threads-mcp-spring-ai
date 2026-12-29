@@ -28,6 +28,8 @@ For direct startup, use your client's secure environment mechanism. Never includ
 
 Use a positive integer followed by `ms`, `s` or `m` for launcher timeouts, from 1 ms to 5 minutes. Restart the server after changes.
 
+In development builds, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
+
 Development builds allow four concurrent outbound MCP reads per process by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer to change the limit. Owner checks and retries share the same slots.
 
 **Development build.** For MCP reads, `THREADS_READ_TIMEOUT` also limits the
