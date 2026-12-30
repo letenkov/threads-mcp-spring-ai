@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Read your own replies across discussions with [threads_get_my_replies](docs/en/tools.md#threads_get_my_replies) in local STDIO and Desktop builds (#172). HTTP keeps eight reads.
+
 ### Changed
 
 - Update the roadmap after v0.13.0 and document the proposed [outgoing replies contract and verification plan](docs/research/outgoing-replies.md) (#169).

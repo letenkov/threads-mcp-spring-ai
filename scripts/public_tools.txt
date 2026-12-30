@@ -2,6 +2,7 @@ threads_create_thread
 threads_get_conversation
 threads_get_insights
 threads_get_mentions
+threads_get_my_replies
 threads_get_profile
 threads_get_replies
 threads_get_thread

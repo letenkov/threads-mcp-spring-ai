@@ -96,6 +96,7 @@ class MetaRequestBaselineTest {
         checkRead(api, pinned, "123", "post", c -> c.thread("123"));
         checkRead(api, pinned, "123/replies", "replies", c -> c.replies("123", 1, null));
         checkRead(api, pinned, "123/conversation", "conversation", c -> c.conversation("123", 25, null));
+        checkRead(api, pinned, "me/replies", "outgoing-replies", c -> c.myReplies(1, null));
         checkRead(api, pinned, "me/mentions", "mentions", c -> c.mentions(null, null, 1, null));
         checkRead(api, pinned, "keyword_search", "search", c -> c.searchPosts("Java", null, null, 1, null));
         checkRead(

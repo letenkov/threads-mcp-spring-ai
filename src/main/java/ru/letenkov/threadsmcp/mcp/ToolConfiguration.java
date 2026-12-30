@@ -33,6 +33,7 @@ class ToolConfiguration {
             ProfileTools profile,
             PostTools posts,
             ReplyTools replies,
+            Optional<OutgoingReplyTools> outgoing,
             InsightsTools insights,
             Optional<WriteTools> writes,
             Optional<BootstrapTools> diagnostic,
@@ -40,6 +41,7 @@ class ToolConfiguration {
             Optional<DesktopPublishing> publishing,
             Optional<DesktopImages> images) {
         List<Object> beans = new ArrayList<>(List.of(profile, posts, replies, insights));
+        outgoing.ifPresent(beans::add);
         if (desktop.isPresent()) {
             if (writes.isPresent() || diagnostic.isPresent()) {
                 throw new IllegalStateException("Invalid Desktop tools");

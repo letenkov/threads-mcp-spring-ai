@@ -27,12 +27,23 @@ public final class ToolCatalog {
     private ToolCatalog() {}
 
     public static void assertCatalog(JsonNode listing, String... extras) {
+        assertCatalog(listing, false, extras);
+    }
+
+    public static void assertLocalCatalog(JsonNode listing, String... extras) {
+        assertCatalog(listing, true, extras);
+    }
+
+    private static void assertCatalog(JsonNode listing, boolean local, String... extras) {
         assertEquals(READS, READ_SCHEMAS.propertyNames());
         var tools = listing.path("tools");
         assertTrue(tools.isArray());
         assertTrue(listing.path("nextCursor").isMissingNode()
                 || listing.path("nextCursor").isNull());
         var remaining = new HashSet<>(READS);
+        if (local) {
+            remaining.add("threads_get_my_replies");
+        }
         remaining.addAll(Set.of(extras));
         for (var tool : tools) {
             String name = tool.path("name").asString();
@@ -40,7 +51,11 @@ public final class ToolCatalog {
             if (READS.contains(name)) {
                 assertEquals(READ_SCHEMAS.get(name), tool.get("inputSchema"), name);
             }
-            boolean read = READS.contains(name) || PING.equals(name);
+            boolean outgoing = "threads_get_my_replies".equals(name);
+            if (outgoing) {
+                assertEquals(READ_SCHEMAS.get("threads_get_threads"), tool.get("inputSchema"), name);
+            }
+            boolean read = outgoing || READS.contains(name) || PING.equals(name);
             flag(tool, "/annotations/readOnlyHint", read);
             flag(tool, "/annotations/destructiveHint", false);
             flag(tool, "/annotations/idempotentHint", read);

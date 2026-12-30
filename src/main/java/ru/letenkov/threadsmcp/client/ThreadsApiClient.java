@@ -604,6 +604,65 @@ public final class ThreadsApiClient {
 
     private static final String REPLY_FIELDS = "id,text,username,timestamp,permalink";
 
+    public record OutgoingReply(
+            String id,
+            String text,
+            String timestamp,
+            String permalink,
+            String mediaType,
+            String rootPostId,
+            String repliedToId) {
+        @Override
+        public String toString() {
+            return "OutgoingReply[redacted]";
+        }
+    }
+
+    private static final String OUTGOING_FIELDS =
+            "id,text,timestamp,permalink,media_type,root_post,replied_to,is_reply,is_reply_owned_by_me";
+
+    public Page<OutgoingReply> myReplies(Integer limit, String after) {
+        return page(path("me", "replies"), OUTGOING_FIELDS, limit, after, ThreadsApiClient::outgoingReply);
+    }
+
+    private static OutgoingReply outgoingReply(JsonNode node) {
+        var reply = node.path("is_reply");
+        var owned = node.path("is_reply_owned_by_me");
+        if (!reply.isBoolean() || !reply.asBoolean() || !owned.isBoolean() || !owned.asBoolean()) {
+            throw new Failure(UPSTREAM_ERROR);
+        }
+        return new OutgoingReply(
+                outgoingId(node),
+                outgoingField(node, "text", 4096),
+                outgoingField(node, "timestamp", 64),
+                outgoingField(node, "permalink", 2048),
+                outgoingField(node, "media_type", 64),
+                linkedId(node.path("root_post")),
+                linkedId(node.path("replied_to")));
+    }
+
+    private static String outgoingField(JsonNode node, String key, int maxLength) {
+        String value = field(node, key);
+        if (value != null && value.length() > maxLength) {
+            throw new Failure(UPSTREAM_ERROR);
+        }
+        return value;
+    }
+
+    private static String outgoingId(JsonNode node) {
+        String id = field(node, "id");
+        if (!validId(id)) {
+            throw new Failure(UPSTREAM_ERROR);
+        }
+        return id;
+    }
+
+    private static String linkedId(JsonNode node) {
+        return node.isMissingNode() || node.isNull() || (node.isObject() && !node.hasNonNull("id"))
+                ? null
+                : outgoingId(node);
+    }
+
     public Page<Reply> replies(String id, Integer limit, String after) {
         return page(path(validatedId(id), "replies"), REPLY_FIELDS, limit, after, ThreadsApiClient::reply);
     }

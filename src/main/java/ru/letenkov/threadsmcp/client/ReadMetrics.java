@@ -21,6 +21,7 @@ public final class ReadMetrics {
             "threads_get_profile",
             "threads_get_threads",
             "threads_get_thread",
+            "threads_get_my_replies",
             "threads_get_replies",
             "threads_get_conversation",
             "threads_get_mentions",

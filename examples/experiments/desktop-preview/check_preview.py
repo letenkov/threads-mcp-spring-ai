@@ -170,7 +170,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                 extras.add('threads_create_thread')
             if 'threads.reply-enabled=true' in flags:
                 extras.add('threads_reply_to_thread')
-            if count >= 11:
+            if count >= 12:
                 extras.update((prepare, publish))
             trending = 'threads.trending-enabled=true' in flags
             if trending:
@@ -186,7 +186,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             check_disabled_trends(send, receive)
             tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count
-            if count >= 11:
+            if count >= 12:
                 assert set(tools[prepare]['properties']) == {'path', 'text'}
                 assert tools[prepare]['required'] == ['path']
                 assert list(tools[publish]['properties']) == ['draftId']
@@ -227,7 +227,7 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                             call(publish, draft, 'WRITE_DISABLED', yes, lambda: token.write_text(json.dumps(state)))
                         finally:
                             token.write_bytes(before[token])
-                    elif count == 12:
+                    elif count == 13:
                         call(publish, draft, 'WRITE_DISABLED', yes,
                              lambda: settings.write_text(settings.read_text().replace(secret, secret + '2')))
                     else:
@@ -306,15 +306,15 @@ def main():
             both = post + 'threads.reply-enabled=true\n'
             state['scopes'].append('threads_content_publish')
             (store / 'token.json').write_text(json.dumps(state))
-            public.update(images(root, server, post, 11))
-            public.update(images(root, server, both, 12, repeat=True))
-            public.update(images(root, server, both, 12, repeat=True, rotate=True))
-            public.update(images(root, server, post, 11, live=True))
-            public.update(images(root, server, both, 12, live=True))
-            public.update(images(root, server, both, 12, forms=False))
-            public.update(images(root, server, both, 10, invalid=True))
-            public.update(images(root, server, both + 'threads.trending-enabled=true\n', 13))
-            public.update(images(root, server, '', 8))
+            public.update(images(root, server, post, 12))
+            public.update(images(root, server, both, 13, repeat=True))
+            public.update(images(root, server, both, 13, repeat=True, rotate=True))
+            public.update(images(root, server, post, 12, live=True))
+            public.update(images(root, server, both, 13, live=True))
+            public.update(images(root, server, both, 13, forms=False))
+            public.update(images(root, server, both, 11, invalid=True))
+            public.update(images(root, server, both + 'threads.trending-enabled=true\n', 14))
+            public.update(images(root, server, '', 9))
             journal = store / 'image-simulation.json'
             original = journal.read_bytes()
             result = subprocess.run(['java', '-Duser.home=' + str(root), '-jar', str(root / 'server' / JAR),

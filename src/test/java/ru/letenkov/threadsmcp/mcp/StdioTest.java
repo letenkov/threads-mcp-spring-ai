@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static ru.letenkov.threadsmcp.ToolCatalog.assertCatalog;
+import static ru.letenkov.threadsmcp.ToolCatalog.assertLocalCatalog;
 
 class StdioTest {
     private static final JsonMapper JSON = JsonMapper.shared();
@@ -98,7 +98,7 @@ class StdioTest {
         var child = ManagedFixture.startStdio(file, log, 42, true, count, options);
         try {
             initialize(child);
-            assertCatalog(
+            assertLocalCatalog(
                     rpc("tools/list", Map.of()),
                     switch (count) {
                         case 8 -> new String[0];
@@ -196,7 +196,7 @@ class StdioTest {
             initialize(child, forms);
             String post = "threads_create_thread";
             String reply = "threads_reply_to_thread";
-            assertCatalog(
+            assertLocalCatalog(
                     rpc("tools/list", Map.of()),
                     switch (count) {
                         case 8 -> new String[0];
@@ -210,6 +210,10 @@ class StdioTest {
                     "threads_search_posts", Map.of("query", "Java", "searchMode", "TAG", "searchType", "TOP"), false);
             assertEquals("fixture_author", found.at("/items/0/username").asString());
             assertTrue(call("mentions", Map.of(), false).get("items").isEmpty());
+            var mine = call("my_replies", Map.of(), false);
+            assertEquals("101", mine.at("/items/0/rootPostId").asString());
+            assertEquals("102", mine.at("/items/0/repliedToId").asString());
+            assertTrue(mine.path("nextCursor").isNull());
             if (count < 9) {
                 absentTool(post, Map.of("text", "test"));
             }
@@ -270,7 +274,7 @@ class StdioTest {
             var child = ManagedFixture.startStdio(file, log, 42, true, 8, SHARED);
             try {
                 initialize(child);
-                assertCatalog(rpc("tools/list", Map.of()));
+                assertLocalCatalog(rpc("tools/list", Map.of()));
                 assertEquals(
                         "before",
                         call("profile", Map.of(), false).path("username").asString());
@@ -443,7 +447,7 @@ class StdioTest {
         try {
             child.onExit().orTimeout(30, TimeUnit.SECONDS).exceptionally(e -> child.destroyForcibly());
             initialize(child);
-            assertCatalog(rpc("tools/list", Map.of()));
+            assertLocalCatalog(rpc("tools/list", Map.of()));
             CombinedReads.verifyReads((requestId, tool, args, error) -> invoke(tool, args, error));
             finish(child);
         } finally {
@@ -477,9 +481,9 @@ class StdioTest {
             var listing = rpc("tools/list", Map.of());
             var writeNames = Set.of("threads_create_thread", "threads_reply_to_thread");
             if (writes) {
-                assertCatalog(listing, "threads_create_thread", "threads_reply_to_thread");
+                assertLocalCatalog(listing, "threads_create_thread", "threads_reply_to_thread");
             } else {
-                assertCatalog(listing);
+                assertLocalCatalog(listing);
             }
             for (var tool : listing.get("tools")) {
                 String name = tool.get("name").asString();
@@ -527,6 +531,8 @@ class StdioTest {
             invalidSchema(
                     "threads_get_insights",
                     Map.of("target", "ACCOUNT", "metrics", List.of("follower_demographics"), "breakdown", "language"));
+            invalidSchema("threads_get_my_replies", Map.of("userId", "123"));
+            invalidSchema("threads_get_my_replies", Map.of("token", "private-marker"));
             invalidSchema("threads_get_replies", Map.of("threadId", "123", "other", 0));
             invalidSchema("threads_get_conversation", Map.of("threadId", "123", "other", 0));
             assertEquals(

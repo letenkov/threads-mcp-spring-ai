@@ -29,7 +29,7 @@ python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 
 The Python 3 smoke test starts a clean process without credentials, verifies the
 exact catalog and a missing-token error, then checks the diagnostic and write catalogs separately.
-Maven also exercises eight read tools and two text write tools over STDIO with simulated API responses.
+Maven also exercises nine default read tools and two text write tools over STDIO with simulated API responses.
 Logs go to stderr. Only MCP JSON-RPC belongs on stdout.
 
 ## Verify reproducible packaging

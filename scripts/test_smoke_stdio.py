@@ -18,13 +18,17 @@ tools = [{"name": "threads_" + suffix,
           "annotations": {"title": "Get " + suffix, "readOnlyHint": True, "destructiveHint": False,
                           "idempotentHint": True, "openWorldHint": True},
           "inputSchema": {"additionalProperties": False}}
-         for suffix in ("get_profile", "get_threads", "get_thread", "get_insights", "get_replies", "get_conversation", "get_mentions", "search_posts")]
+         for suffix in ("get_profile", "get_threads", "get_thread", "get_insights", "get_my_replies", "get_replies", "get_conversation", "get_mentions", "search_posts")]
 results = {1: {"protocolVersion": "2025-11-25", "serverInfo": {"version": "1.0.0"}}, 2: {"tools": tools},
            3: {"isError": True, "structuredContent": {"code": "NOT_AUTHORIZED"}}}
 for line in sys.stdin:
     request = json.loads(line)
     if "id" in request:
         i = request["id"]
+        if i == 172:
+            assert request['method'] == 'tools/call'
+            assert request['params'] == {'name':'threads_get_my_replies','arguments':{'limit':1}}
+            results[i] = results[3]
         if i == 79:
             assert request['method'] == 'tools/call'
             assert request['params'] == {'name':'threads_get_trending_topics','arguments':{'countryCode':'US'}}
@@ -60,6 +64,10 @@ class MetadataTest(unittest.TestCase):
 
         tools = [read(name) for name in sorted(smoke_stdio.READ)]
         smoke_stdio.check_catalog(dict(tools=tools))
+        old = [tool for tool in tools if tool["name"] != "threads_get_my_replies"]
+        smoke_stdio.check_catalog(dict(tools=old), legacy=True)
+        with self.assertRaises(AssertionError):
+            smoke_stdio.check_catalog(dict(tools=old))
         for listing in (dict(tools=tools[:-1]), dict(tools=tools + tools[:1]),
                         dict(tools=tools, nextCursor="next"),
                         dict(tools=tools[:-1] + [read("threads_get_unknown")]),

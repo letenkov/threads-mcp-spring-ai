@@ -75,7 +75,7 @@ class StdioHandoffTest {
                             edge));
             sessions.add(this);
             protocol.initialize(child);
-            ru.letenkov.threadsmcp.ToolCatalog.assertCatalog(protocol.rpc("tools/list", Map.of()));
+            ru.letenkov.threadsmcp.ToolCatalog.assertLocalCatalog(protocol.rpc("tools/list", Map.of()));
         }
 
         boolean read(int generation) throws Exception {

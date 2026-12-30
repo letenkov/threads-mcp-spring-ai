@@ -25,6 +25,7 @@ class ReadKeysTest {
         for (String name : List.of(
                 "threads_get_threads",
                 "threads_get_mentions",
+                "threads_get_my_replies",
                 "threads_get_replies",
                 "threads_get_conversation",
                 SEARCH)) {

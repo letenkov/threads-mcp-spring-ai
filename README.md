@@ -65,12 +65,14 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## What can I do?
 
-By default, you get **8 read tools**. HTTP supports only these eight. The Desktop plugin offers **12 tools** with posts, replies and images enabled.
+In v0.13.0, you get **8 read tools**. HTTP supports only these eight. The Desktop plugin offers **12 tools** with posts, replies and images enabled.
 [Trending Topics](docs/en/configuration.md#trending-topics) adds one local read, bringing the maximum to **13 tools**.
 It requires a separate app token and a business application that can enforce Meta’s data restrictions.
 [Named profiles](docs/en/configuration.md#named-local-profiles) let you run separate STDIO processes for different accounts.
 
 To read account data, start with `threads_basic` and add the [Meta permissions](docs/en/meta-setup.md) listed for each task.
+
+Building from this branch adds a ninth local read, `threads_get_my_replies`. HTTP still exposes eight reads.
 
 | Task | Tool | Access |
 |---|---|---|
@@ -81,6 +83,7 @@ To read account data, start with `threads_basic` and add the [Meta permissions](
 | List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read + `threads_manage_mentions` |
 | Look up a post by ID | [`threads_get_thread`](docs/en/tools.md#threads_get_thread) | Read |
 | Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read + `threads_manage_insights` |
+| Find my replies across conversations (local source build) | [`threads_get_my_replies`](docs/en/tools.md#threads_get_my_replies) | Read + `threads_read_replies` |
 | Read direct replies | [`threads_get_replies`](docs/en/tools.md#threads_get_replies) | Read + `threads_read_replies` |
 | Read a flattened discussion | [`threads_get_conversation`](docs/en/tools.md#threads_get_conversation) | Read + `threads_read_replies` |
 | Publish a text post | [`threads_create_thread`](docs/en/tools.md#threads_create_thread) | Enable posting |

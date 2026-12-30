@@ -271,7 +271,7 @@ when Spring destroys the bean. The coordinator uses its own daemon timer for
 election and renewal. The v1 lifecycle service and scheduler stay disabled.
 Only the writer schedules renewal. Readers reload the current generation on
 each request and can take over when the writer lock becomes available.
-All sessions expose the same eight read tools in the current source. See [ADR 003](adr/003-token-writer-handoff.md)
+All shared STDIO sessions expose nine default reads, including outgoing replies. HTTP retains eight. See [ADR 003](adr/003-token-writer-handoff.md)
 and [integration checks](testing.md#shared-stdio).
 
 ### T9 desktop experiment

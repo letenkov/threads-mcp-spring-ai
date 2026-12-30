@@ -15,20 +15,22 @@ import time
 
 EOF_MARKER = object()
 EXIT_TIMEOUT = 5
+OUTGOING = "threads_get_my_replies"
 TRENDS_REQUEST_ID = 79
 TRENDS = "threads_get_trending_topics"
 
 
-READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation", "mentions")}
+READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "my_replies", "replies", "conversation", "mentions")}
 READ.add("threads_search_posts")
 
 
-def check_catalog(listing, extras=(), *, live=False):
+def check_catalog(listing, extras=(), *, live=False, legacy=False):
     tools = listing.get("tools")
     if not isinstance(tools, list) or listing.get("nextCursor") is not None:
         raise AssertionError("Expected one complete tools/list response")
     names = {tool["name"] for tool in tools}
-    if names != READ.union(extras) or len(names) != len(tools):
+    reads = READ - {OUTGOING} if legacy else READ
+    if names != reads.union(extras) or len(names) != len(tools):
         raise AssertionError(f"Unexpected catalog: {names}")
     for tool in tools:
         check_metadata(tool, live=live)
@@ -184,7 +186,11 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None, tre
             extras.add("threads_bootstrap_ping")
         if trends_home:
             extras.add(TRENDS)
-        tools = check_catalog(listing, extras)
+        # A local build may still carry the previous release version until the release PR.
+        legacy = (expected_version is not None
+                  and version.startswith(tuple(f"0.{minor}." for minor in range(14)))
+                  and not any(tool.get("name") == OUTGOING for tool in listing.get("tools", [])))
+        tools = check_catalog(listing, extras, legacy=legacy)
         print("tools/list:", sorted(tool["name"] for tool in tools))
         if trends_home:
             check_enabled_trends(tools, lambda **fields: send(dict(jsonrpc="2.0", **fields)),
@@ -200,6 +206,10 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None, tre
             result = call(3, "tools/call", {"name": "threads_get_profile", "arguments": {}})
             if not result.get("isError") or result["structuredContent"]["code"] != "NOT_AUTHORIZED":
                 raise AssertionError("Expected missing-token error")
+        if expected_version is None and not ping:
+            outgoing = call(172, "tools/call", {"name": OUTGOING, "arguments": {"limit": 1}})
+            if not outgoing.get("isError") or outgoing["structuredContent"]["code"] != "NOT_AUTHORIZED":
+                raise AssertionError("Outgoing replies must require a user token")
         if writes:
             invalid = call(4, "tools/call", {"name": "threads_create_thread",
                                              "arguments": {"text": "fixture", "threadId": "123"}})
