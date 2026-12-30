@@ -44,6 +44,8 @@
         <project.build.outputTimestamp>2026-12-21T00:00:00Z</project.build.outputTimestamp>
         <boot.packager.version>4.2.1</boot.packager.version>
         <spring-ai.version>2.1.1</spring-ai.version>
+        <jackson-bom.version>3.1.10</jackson-bom.version>
+        <logback.version>1.6.10</logback.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -53,6 +55,21 @@
                 <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.antlr</groupId>
+                <artifactId>antlr4-runtime</artifactId>
+                <version>4.13.2</version>
+            </dependency>
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>3.0.9</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
+                <version>2.2.56</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
