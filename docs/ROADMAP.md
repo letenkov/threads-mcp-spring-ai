@@ -20,7 +20,7 @@ HTTP retains eight reads. Named profiles isolate local accounts in separate proc
 В STDIO и Desktop можно включить тренды по стране с отдельным токеном приложения.
 В HTTP остаются восемь инструментов чтения. Именованные профили разделяют аккаунты по процессам.
 
-[Plan](development/v0.13.0-plan.md) · [Verification](development/v0.13.0-review.md) · [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
+[Plan](development/v0.13.0-plan.md) · [Verification](development/v0.13.0-review.md) · [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) · [#179](https://github.com/letenkov/threads-mcp-spring-ai/issues/179) · [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
 
 ### [v0.12.0](releases/v0.12.0.md) · Threads API read resilience
 
@@ -179,15 +179,14 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-Verify Trending Topics Foundations first. Reading the connected account’s replies is independent of permission to share trends with MCP clients.
+Review the outgoing replies proposal in #169 before starting #172.
 
-Сначала проверяем техническую основу трендов. Чтение собственных ответов не зависит от решения о передаче трендов клиентам MCP.
+Сначала согласуем контракт чтения своих ответов в #169. Затем перейдём к реализации в #172.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Trending Topics Foundations | Проверить [локальное включение трендов](ru/configuration.md#trending-topics) в JAR и Desktop ZIP |
 | [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/20) | Outgoing Replies | Читать свои ответы в разных обсуждениях |
 | [v0.15.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Security Hardening | Проверить зависимости, образы, токены и изоляцию сессий |
 | [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
@@ -202,8 +201,7 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | In Progress | v0.13.0 |
-| [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/meta-api-access.md#собственные-ответы) | Todo | v0.14.0 |
+| [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/outgoing-replies.md) | In Progress | v0.14.0 |
 | [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | Todo | v0.14.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
@@ -231,8 +229,8 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 ### v0.14.0 · Outgoing Replies · Собственные ответы
 
-[Research #169](research/meta-api-access.md#собственные-ответы) must establish permissions,
-visibility and supported clients before implementation in #172. Read the connected
+[Research #169](research/outgoing-replies.md) proposes STDIO and Desktop first.
+Review HTTP access separately and verify visibility before release. Read the connected
 user’s replies across discussions via `GET /me/replies` with a user token.
 No original post ID, app token or publishing permission is required by the proposed tool.
 
@@ -241,8 +239,8 @@ missing parents and empty results without per-item lookups. Test access denial,
 throttling, timeouts, redaction and account isolation. Check supported catalogs
 and publish English and Russian usage examples.
 
-В [исследовании #169](research/meta-api-access.md#собственные-ответы) уточнить права,
-видимость ответов и допустимые режимы до реализации #172. Инструмент читает
+В [исследовании #169](research/outgoing-replies.md) предложено начать со STDIO и Desktop.
+Доступ через HTTP согласуем отдельно. До выпуска проверим видимость ответов. Инструмент читает
 свои ответы в разных обсуждениях через `GET /me/replies` по токену пользователя.
 Планируем обойтись без ID исходного поста, токена приложения и права публикации.
 
