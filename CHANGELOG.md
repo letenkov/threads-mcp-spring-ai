@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Test concurrent token renewal at the Retry-After boundary and record [offline lifecycle checks](docs/development/v0.15.0-plan.md) (#184).
+
 ### Changed
 
 - Update Jackson to 3.1.10 (core, databind and YAML), Logback to 1.6.10 (classic and core), ANTLR runtime to 4.13.2, Swagger Jakarta annotations to 2.2.56 and JSON Schema Validator to 3.0.9. The validator brings itu 1.17.0. See the [runtime comparison and compatibility checks](docs/development/v0.15.0-inventory.md) (#183).
