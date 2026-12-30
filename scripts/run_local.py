@@ -24,6 +24,8 @@ FIELDS = {
     "THREADS_USER_ID": r"[0-9]{0,32}",
     "THREADS_API_VERSION": r"v1\.0",
     "THREADS_WRITE_ENABLED": r"false|true",
+    "THREADS_TRENDING_ENABLED": r"false|true",
+    "THREADS_TRENDING_APPLICATION": r"[a-z][a-z0-9_]{0,31}",
     "THREADS_CONNECT_TIMEOUT": r"[0-9]+(?:ms|s|m)",
     "THREADS_LOOP_THRESHOLD": r"[2-9]|[1-9][0-9]|100",
     "THREADS_LOOP_WINDOW": r"[1-9][0-9]*(?:ms|s|m|h)",
@@ -67,7 +69,7 @@ def read_settings(path):
 
 
 NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
-PROFILE_KEYS = {"userId", "application", "writeEnabled", "autoRefresh", "tokenMode"}
+PROFILE_KEYS = {"userId", "application", "trendingEnabled", "writeEnabled", "autoRefresh", "tokenMode"}
 
 
 def profile_directory(name):
@@ -118,7 +120,7 @@ def profile_config(directory):
         app = config["application"]
         if not isinstance(app, str) or not NAME.fullmatch(app):
             raise ValueError
-    if any(not isinstance(config.get(key, False), bool) for key in ("writeEnabled", "autoRefresh")):
+    if any(not isinstance(config.get(key, False), bool) for key in ("writeEnabled", "autoRefresh", "trendingEnabled")):
         raise ValueError
     if config.get("tokenMode", "managed") not in ("manual", "managed"):
         raise ValueError
@@ -133,6 +135,9 @@ def profile_settings(name):
         "THREADS_USER_ID": config["userId"],
         "THREADS_WRITE_ENABLED": str(config.get("writeEnabled", False)).lower(),
     }
+    if config.get("trendingEnabled", False):
+        settings["THREADS_TRENDING_ENABLED"] = "true"
+        settings["THREADS_TRENDING_APPLICATION"] = config.get("application", name)
     refresh = config.get("autoRefresh", False)
     if config.get("tokenMode") == "manual":
         if refresh:

@@ -120,7 +120,7 @@ class TrendingTopicsIsolationTest {
                     uri.toString().equals("https://graph.threads.com/v1.0/trending_topics?country_code=US"), "app URI");
             return response;
         });
-        trends.list("US", new ReadDeadline(Duration.ofSeconds(5), System::nanoTime), deadline -> user.profile());
+        user.trendingTopics("US", trends);
     }
 
     @ParameterizedTest

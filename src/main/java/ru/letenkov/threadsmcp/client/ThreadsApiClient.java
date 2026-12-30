@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import ru.letenkov.threadsmcp.config.ThreadsProperties;
+import ru.letenkov.threadsmcp.token.AppAccessToken;
 import ru.letenkov.threadsmcp.token.ThreadsTokenProvider;
 import ru.letenkov.threadsmcp.token.TokenState;
 
@@ -102,6 +103,27 @@ public final class ThreadsApiClient {
         verifyOwner.run();
         return mainRead.get();
     };
+
+    public static List<String> trendingCountries() {
+        return TrendingTopicsPayload.COUNTRIES;
+    }
+
+    public List<Map<String, String>> trendingTopics(String country, AppAccessToken app) {
+        return trendingTopics(country, new TrendingTopicsClient(quotas, app, new TrendingHttpExchange()));
+    }
+
+    List<Map<String, String>> trendingTopics(String country, TrendingTopicsClient trends) {
+        var deadline = new ReadDeadline(config.readTimeout(), nanoTime);
+        return trends
+                .list(country, deadline, budget -> {
+                    if (!config.expectedUserId().isEmpty()) {
+                        ownerProfile(budget);
+                    }
+                })
+                .stream()
+                .map(TrendingTopicsPayload.Topic::fields)
+                .toList();
+    }
 
     MetaQuotas quotas() {
         return quotas;

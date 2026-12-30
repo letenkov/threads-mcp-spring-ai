@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,11 @@ class TrendingCatalogTest {
     private Instant now = Instant.EPOCH;
     private final TestClock clock = new TestClock(() -> now);
     private final TrendingFixture fixture = new TrendingFixture(clock);
-    private final TrendingCatalog catalog = new TrendingCatalog(clock, fixture);
+    private final TrendingCatalog catalog = new TrendingCatalog(
+            new ReadKeys(true),
+            new ReadLoopGuard(new ReadLoopSettings(2, Duration.ofSeconds(30), Duration.ofMinutes(1)), clock),
+            () -> true,
+            fixture::list);
 
     private JsonNode call(Map<String, Object> args, String error) {
         var request = new CallToolRequest(NAME, args);

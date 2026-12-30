@@ -75,6 +75,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 | Проверить подключённый профиль | [`threads_get_profile`](docs/ru/tools.md#threads_get_profile) | Чтение |
 | Получить страницу своих публикаций | [`threads_get_threads`](docs/ru/tools.md#threads_get_threads) | Чтение |
 | Найти публичные посты | [`threads_search_posts`](docs/ru/tools.md#threads_search_posts) | Чтение + `threads_keyword_search` |
+| Тренды по стране (сборка из исходников) | [`threads_get_trending_topics`](docs/ru/tools.md#threads_get_trending_topics) | STDIO + App Access Token |
 | Посмотреть упоминания своего профиля | [`threads_get_mentions`](docs/ru/tools.md#threads_get_mentions) | Чтение + `threads_manage_mentions` |
 | Найти пост по ID | [`threads_get_thread`](docs/ru/tools.md#threads_get_thread) | Чтение |
 | Получить метрики аккаунта или поста | [`threads_get_insights`](docs/ru/tools.md#threads_get_insights) | Чтение + `threads_manage_insights` |

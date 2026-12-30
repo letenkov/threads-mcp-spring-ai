@@ -4,16 +4,17 @@
 
 ### Added
 
-- Explain the limits of `TOP` search in the [English](docs/en/tools.md#threads_search_posts) and [Russian](docs/ru/tools.md#threads_search_posts) guides. The US Trending Topics preview used a separate build (#79).
-- Document [Meta API findings](docs/research/meta-api-access.md) on Trending Topics eligibility, keyword search permissions and a proposed outgoing replies feed (#64, #155, #169). No changes to the MCP catalog.
-- Add an isolated [HTTPS transport for Trending Topics](docs/development/testing.md#trending-topics-adapter-fixtures-only) with a fixed destination, a bounded response and one GET per attempt (#64). The server does not load an app token or register a new tool.
+- Add [experimental country trends](docs/en/tools.md#threads_get_trending_topics) to local STDIO and Desktop (#64). Explicit opt-in and a private App Access Token file are required. HTTP keeps its eight reads. Review [data restrictions](docs/en/configuration.md#trending-topics) before enabling.
+- Explain the limits of `TOP` search in the [English](docs/en/tools.md#threads_search_posts) and [Russian](docs/ru/tools.md#threads_search_posts) guides. Document Meta’s data restrictions and the risks of using experimental Trending Topics builds (#79).
+- Document [Meta API findings](docs/research/meta-api-access.md) on Trending Topics eligibility, keyword search permissions and a proposed outgoing replies feed (#64, #155, #169).
+- Add an isolated [HTTPS transport for Trending Topics](docs/development/testing.md#trending-topics-adapter-fixtures-only) with a fixed destination, a bounded response and one GET per attempt (#64).
 - Document the [Java CLI plan for local profiles](docs/development/java-profile-cli.md), including compatibility with the Python launcher and safe deletion (#167).
 - Launch separate local STDIO accounts with [named profiles](docs/en/configuration.md#named-local-profiles), private JSON settings and isolated user credentials. Running without arguments keeps the project `.env` behavior (#164).
-- Exercise Trending Topics in a [test-only MCP catalog](docs/development/testing.md#trending-topics-test-catalog) with synthetic responses. Preserve loop detection when stripping app diagnostics. Standard catalogs remain unchanged (#79).
+- Exercise Trending Topics in a [synthetic MCP catalog](docs/development/testing.md#trending-topics-test-catalog) with synthetic responses. Preserve loop detection when stripping app diagnostics. Default catalogs remain unchanged (#79).
 - Check that the standard STDIO, Desktop and authenticated HTTP servers reject direct calls to the disabled Trending Topics tool. The [HTTP test](docs/development/testing.md#disabled-trending-topics) also checks for unexpected upstream reads (#79).
 - Test Trending Topics isolation against a managed user token and a simulated profile endpoint (#64). Cover app rejection, cooldown, owner mismatch, missing or expired user credentials and shared quota exhaustion.
-- Add a [fixture-only Trending Topics adapter](docs/development/app-token-plan.md) with a shared request budget, separate app cooldown and no automatic retries (#64). No live transport or MCP registration.
-- Add an [isolated app token file reader](docs/development/app-token-plan.md) for #64 with descriptor checks on macOS and Linux and synthetic tests. The server does not load it or expose a Trending Topics tool.
+- Add a [fixture-only Trending Topics adapter](docs/development/app-token-plan.md) with a shared request budget, separate app cooldown and no automatic retries (#64).
+- Add an [isolated app token file reader](docs/development/app-token-plan.md) for #64 with descriptor checks on macOS and Linux and synthetic tests.
 - Link to [Boosty](https://boosty.to/letenkov) from both READMEs and the author section on both homepages. Configure the same URL for GitHub’s Sponsor button ([#143](https://github.com/letenkov/threads-mcp-spring-ai/issues/143)).
 - Add GitHub Discussions to the Project menu and link the [welcome discussion](https://github.com/letenkov/threads-mcp-spring-ai/discussions/148) from both READMEs and the website footer.
 - Link the “Why use MCP?” article and its English summary to the Russian publications on Medium, Habr and vc.ru.
@@ -24,14 +25,14 @@
 
 ### Changed
 
-- Select a dedicated App Access Token for the Trending Topics list in [ADR 014](docs/development/adr/014-app-access-token.md). Verify [local HTTP header delivery](docs/research/trending-topics.md#локальная-передача-заголовка) with a synthetic token. [Direct API checks](docs/research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer for all five countries. The MCP tool remains disabled (#64).
+- Select a dedicated App Access Token for the Trending Topics list in [ADR 014](docs/development/adr/014-app-access-token.md). Verify [local HTTP header delivery](docs/research/trending-topics.md#локальная-передача-заголовка) with a synthetic token. [Direct API checks](docs/research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer for all five countries. The MCP tool defaults to disabled (#64).
 - Record the dev/tester result and [review token selection](docs/development/adr/014-app-access-token.md) for Trending Topics (#64). Track [named local profiles](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) in the backlog.
 - Explain why keyword search covers only the connected account before Meta approves the app’s search permission. [HTTP MCP tests](docs/cases/2026-12-29-keyword-search.md) cover mixed authors, cursor encoding and an empty second page (#155). Search behavior is unchanged.
-- Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. App Access Token support and client data handling remain open.
+- Record the [external US test of Trending Topics](docs/research/trending-topics.md#внешняя-проверка-v0130) for #64 and #79. The reporter retrieved topics with a personal token in the standalone STDIO preview. This preview did not test the current app credential flow.
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
-- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. Public access to trends remains unscheduled (#64).
+- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. The [v0.13.0 plan](docs/development/v0.13.0-plan.md) targets opt-in local trends (#64).
 
 ## 0.12.0 — 2026-12-29
 

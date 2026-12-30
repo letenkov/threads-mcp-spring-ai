@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.json.schema.JsonSchemaValidator;
@@ -28,6 +29,7 @@ import ru.letenkov.threadsmcp.token.DesktopImport.Operation;
 class ToolConfiguration {
     @Bean
     List<SyncToolSpecification> threadsTools(
+            LocalTrending trending,
             ProfileTools profile,
             PostTools posts,
             ReplyTools replies,
@@ -48,9 +50,11 @@ class ToolConfiguration {
             diagnostic.ifPresent(beans::add);
         }
         boolean liveImages = images.map(DesktopImages::live).orElse(false);
-        return SyncMcpAnnotationProviders.toolSpecifications(beans).stream()
+        var specs = SyncMcpAnnotationProviders.toolSpecifications(beans).stream()
                 .map(spec -> describeTool(spec, liveImages))
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
+        trending.specification().ifPresent(specs::add);
+        return List.copyOf(specs);
     }
 
     private static List<Object> desktopTools(

@@ -6,6 +6,7 @@ threads_get_profile
 threads_get_replies
 threads_get_thread
 threads_get_threads
+threads_get_trending_topics
 threads_prepare_image
 threads_publish_image
 threads_reply_to_thread

@@ -120,7 +120,7 @@ check their ownership and permissions before continuing.
 Replace the example ID with your numeric Threads ID, keeping the quotes.
 Use 0700 for all three directories and 0600 for files, owned by your user.
 Keep credentials out of `config.json`. Both flags default to false.
-An optional `application` name is reserved and never loads credentials or enables trends.
+An optional `application` name alone cannot enable [trends](#trending-topics).
 
 - **Managed (default).** For the first run only, supply your existing long-lived
   user token via `THREADS_PROFILE_WORK_LONG_TOKEN` in the launcher environment.
@@ -199,3 +199,29 @@ revoke it first. To return to manual mode, stop the server, remove all
 `THREADS_TOKEN_*` entries, supply a valid `THREADS_ACCESS_TOKEN` and restart.
 Verify the profile before retiring the previous private store. The server never
 edits `.env`. Check [troubleshooting](troubleshooting.md) if startup fails.
+
+## Trending Topics
+
+> **Warning for experimental builds.** Use Trending Topics at your own risk. [Meta permits](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) displaying trends and related posts only in business apps. Using this feature in consumer apps or transferring or modifying trend data violates [Meta’s rules](https://developers.facebook.com/documentation/threads/trending-topics). App owners must restrict users from transferring or modifying the data. Before use, check where your MCP client sends results, including whether it forwards them to an external model.
+
+The [tool](tools.md#threads_get_trending_topics) is off by default in source builds.
+The same JAR supports three local launch modes. HTTP ignores this flag.
+
+1. Obtain a Threads App Access Token for your app. Keep it separate from the user
+   store `token.json`. On macOS or Linux use `~/.threads-mcp/apps/default/app.token`.
+   Own the application directory (mode `0700`) and regular file (`0600` or `0400`).
+   Use no links and one printable ASCII line without spaces, at most 8 KiB.
+   Never paste secrets into chat, command arguments, JSON or the repository.
+2. Choose one setting below. If you configure an owner ID, keep user authentication
+   available for profile verification. Only the app token authenticates the list request.
+3. Restart and check `tools/list`. A missing or unsafe file leaves the tool hidden.
+   Remove the flag and restart to disable. Restart after rotating the token too.
+   Remove the new Desktop key before reverting to v0.12.0.
+
+| Launch mode | Enable |
+|---|---|
+| Standalone STDIO | Set `THREADS_TRENDING_ENABLED=true`. The Python launcher without a profile also accepts it in `.env`. Set `THREADS_TRENDING_APPLICATION` to select another application directory. |
+| Desktop | Add `threads.trending-enabled=true` to `~/.threads-mcp/config.properties`. Desktop always uses `default`. |
+| Named Python profile | Add `"trendingEnabled": true` to `~/.threads-mcp/profiles/<profile>/config.json`. Replace `default` with the profile name or the optional `"application"` value. |
+
+Application names must match `[a-z][a-z0-9_]{0,31}`. A missing file never triggers fallback to another token.

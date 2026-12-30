@@ -10,10 +10,10 @@
 - Не передавайте токены и лишние поля. ID — строки из 1–32 цифр.
 - Для списков `limit` — целое число 1–50, по умолчанию 25. Передавайте `nextCursor` без изменений как `after` тому же инструменту. При null остановитесь. Не передавайте URL.
 - Права в примерах относятся к [токену пользователя](meta-setup.md). У всех вызовов возможны `NOT_AUTHORIZED` и `RATE_LIMITED`.
-- При [`AGENT_LOOP_DETECTED`](troubleshooting.md#повторные-чтения) прекратите повторы. Это правило действует для всех восьми инструментов чтения.
+- При [`AGENT_LOOP_DETECTED`](troubleshooting.md#повторные-чтения) прекратите повторы. Это правило действует для всех инструментов чтения, включая Trending Topics.
 - При `CONCURRENCY_LIMIT_EXCEEDED` или `CIRCUIT_OPEN` остановите вызовы. Уменьшите параллелизм или дождитесь восстановления инструмента. [Настройки чтения](configuration.md).
 
-[Профиль](#threads_get_profile) · [Последние публикации](#threads_get_threads) · [Отдельный пост](#threads_get_thread) · [Поиск](#threads_search_posts) · [Упоминания](#threads_get_mentions) · [Статистика](#threads_get_insights) · [Прямые ответы](#threads_get_replies) · [Обсуждение](#threads_get_conversation) · [Создать текстовый пост](#threads_create_thread) · [Отправить ответ](#threads_reply_to_thread)
+[Профиль](#threads_get_profile) · [Последние публикации](#threads_get_threads) · [Отдельный пост](#threads_get_thread) · [Поиск](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Упоминания](#threads_get_mentions) · [Статистика](#threads_get_insights) · [Прямые ответы](#threads_get_replies) · [Обсуждение](#threads_get_conversation) · [Создать текстовый пост](#threads_create_thread) · [Отправить ответ](#threads_reply_to_thread)
 
 ## `threads_get_profile`
 
@@ -98,13 +98,26 @@
 }
 ```
 
+## `threads_get_trending_topics`
+
+> **Предупреждение для пользователей экспериментальных сборок.** Используйте Trending Topics на свой страх и риск. [Meta разрешает](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) показ трендов и связанных публикаций только в бизнес-приложениях. Использование в потребительских приложениях, передача или изменение данных трендов нарушают [правила Meta](https://developers.facebook.com/documentation/threads/trending-topics). Владелец приложения обязан ограничить передачу и изменение данных пользователями. До запуска проверьте, куда MCP-клиент отправляет результаты, в том числе передаёт ли он их внешней модели.
+
+Экспериментальная функция в сборке из исходников. В v0.12.0 её нет.
+[Настройка локального STDIO и Desktop](configuration.md#trending-topics).
+В HTTP инструмент недоступен. Для списка тем нужен отдельный App Access Token.
+
+Передайте один код страны из `BR`, `JP`, `TW`, `US`, `VN`.
+Ответ содержит `countryCode` и массив `trends`. У каждой темы есть `trendId` и
+`title`. Для Японии поле `description` может отсутствовать. Пустой массив допустим.
+Сервер не ищет публикации по темам и не запрашивает следующую страницу.
+
+~~~json
+{"name":"threads_get_trending_topics","arguments":{"countryCode":"US"}}
+~~~
+
 ## `threads_search_posts`
 
-**Ищете тренды по стране?** Режим `TOP` показывает популярные публикации
-по вашему запросу. Список популярных тем страны через него получить нельзя.
-В штатных каталогах STDIO, Desktop и HTTP нет инструмента `threads_get_trending_topics`.
-Добавление App Access Token его не включит. Для [проверки трендов США](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8198866950)
-использовали отдельную тестовую сборку.
+Режим `TOP` ранжирует публикации по запросу. Для списка тем по стране см. [Trending Topics](#threads_get_trending_topics).
 
 > Что сейчас пишут про Spring AI в Threads? Покажи пять свежих постов со ссылками.
 

@@ -44,6 +44,8 @@ threads:
     storage-path: ${THREADS_TOKEN_STORAGE_PATH:}
     kind: ${THREADS_TOKEN_KIND:unknown}
     warning-intervals: ${THREADS_TOKEN_WARNING_INTERVALS:P7D,P3D,PT24H}
+  trending-enabled: ${THREADS_TRENDING_ENABLED:false}
+  trending-application: ${THREADS_TRENDING_APPLICATION:default}
   write-enabled: ${THREADS_WRITE_ENABLED:false}
   bootstrap:
     smoke-enabled: false

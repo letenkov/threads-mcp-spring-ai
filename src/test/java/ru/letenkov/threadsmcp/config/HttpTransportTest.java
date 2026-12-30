@@ -232,6 +232,7 @@ class HttpTransportTest {
                         "--threads.token.storage-type=" + (file == null ? "environment" : "file"),
                         "--threads.token.storage-path=" + (file == null ? "" : file),
                         "--threads.write-enabled=false",
+                        "--threads.trending-enabled=true",
                         "--threads.http.issuer=" + ISSUER,
                         "--threads.http.subject=owner",
                         "--threads.http.jwks=" + ISSUER + "/keys",

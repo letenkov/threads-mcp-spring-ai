@@ -2,6 +2,7 @@ package ru.letenkov.threadsmcp.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
@@ -23,6 +24,12 @@ final class TrendingTopicsPayload {
     private TrendingTopicsPayload() {}
 
     record Topic(String trendId, String title, String description) {
+        Map<String, String> fields() {
+            return description == null
+                    ? Map.of("trendId", trendId, "title", title)
+                    : Map.of("trendId", trendId, "title", title, "description", description);
+        }
+
         @Override
         public String toString() {
             return "Topic[redacted]";

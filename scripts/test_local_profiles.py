@@ -89,6 +89,29 @@ class ProfileTest(unittest.TestCase):
         self.private(self.config, '{"userId":"42","tokenMode":"manual","autoRefresh":true}')
         self.reject()
 
+    def test_trends_are_explicit_and_profile_scoped(self):
+        os.environ.update(THREADS_PROFILE_WORK_ACCESS_TOKEN="sample", THREADS_TRENDING_ENABLED="true",
+                          THREADS_TRENDING_APPLICATION="foreign")
+        config = dict(userId="42", tokenMode="manual")
+        self.private(self.config, json.dumps(config))
+        env = self.launch("--profile", "work")
+        self.assertNotIn("THREADS_TRENDING_ENABLED", env)
+        self.assertNotIn("THREADS_TRENDING_APPLICATION", env)
+        for extra, expected in [({}, "work"), ({"application": "studio"}, "studio")]:
+            self.private(self.config, json.dumps(dict(config, trendingEnabled=True, **extra)))
+            env = self.launch("--profile", "work")
+            self.assertEqual("true", env["THREADS_TRENDING_ENABLED"])
+            self.assertEqual(expected, env["THREADS_TRENDING_APPLICATION"])
+        for invalid in ("true", 1, None):
+            self.private(self.config, json.dumps(dict(config, trendingEnabled=invalid)))
+            self.reject()
+
+    def test_trends_env_file(self):
+        self.private(self.root / ".env", "THREADS_ACCESS_TOKEN=sample\nTHREADS_TRENDING_ENABLED=true\n")
+        self.assertEqual("true", self.launch()["THREADS_TRENDING_ENABLED"])
+        self.private(self.root / ".env", "THREADS_ACCESS_TOKEN=sample\nTHREADS_TRENDING_ENABLED=1\n")
+        self.launch(rejected=True)
+
     def test_auto_refresh_import_needs_dates(self):
         self.private(self.config, '{"userId":"42","autoRefresh":true}')
         os.environ["THREADS_PROFILE_WORK_LONG_TOKEN"] = "sample"

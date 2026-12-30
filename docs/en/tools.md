@@ -10,10 +10,10 @@ In Inspector select a tool by name and fill in only the fields inside `arguments
 - Never pass tokens or extra fields. IDs are strings of 1–32 digits.
 - For lists, `limit` is an integer from 1 to 50, default 25. Pass `nextCursor` unchanged as `after` to the same tool. Stop at null. Never pass a URL.
 - The listed permissions apply to the [user token](meta-setup.md). Any call can return `NOT_AUTHORIZED` or `RATE_LIMITED`.
-- Stop on [`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads). This applies to all eight read tools.
+- Stop on [`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads). This applies to all default reads and Trending Topics.
 - Stop on `CONCURRENCY_LIMIT_EXCEEDED` or `CIRCUIT_OPEN`. Reduce parallel calls or wait for the affected tool to recover. [Read limits](configuration.md).
 
-[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
+[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
 
 ## `threads_get_profile`
 
@@ -98,13 +98,25 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 }
 ```
 
+## `threads_get_trending_topics`
+
+> **Warning for experimental builds.** Use Trending Topics at your own risk. [Meta permits](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) displaying trends and related posts only in business apps. Using this feature in consumer apps or transferring or modifying trend data violates [Meta’s rules](https://developers.facebook.com/documentation/threads/trending-topics). App owners must restrict users from transferring or modifying the data. Before use, check where your MCP client sends results, including whether it forwards them to an external model.
+
+Experimental source build only. This feature is absent from v0.12.0.
+[Configure local STDIO or Desktop](configuration.md#trending-topics).
+HTTP never exposes this tool. The list requires a separate App Access Token.
+
+Pass one of `BR`, `JP`, `TW`, `US`, `VN`. The response contains `countryCode`
+and a possibly empty `trends` array. Each entry has a `trendId` and `title`.
+For Japan, `description` may be absent. The server does not fetch posts or additional pages.
+
+~~~json
+{"name":"threads_get_trending_topics","arguments":{"countryCode":"US"}}
+~~~
+
 ## `threads_search_posts`
 
-**Looking for trends by country?** `TOP` ranks posts that match your search.
-It does not list trending topics for a country. Standard STDIO, Desktop and
-HTTP catalogs do not include `threads_get_trending_topics`. Adding an App Access
-Token will not enable it. The [US preview](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8198866950)
-used a separate test build.
+Use `TOP` to rank matching posts. For a country list see [Trending Topics](#threads_get_trending_topics).
 
 > What are people saying about Spring AI on Threads? Show five recent posts with links.
 
