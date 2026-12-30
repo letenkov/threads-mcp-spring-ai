@@ -43,10 +43,14 @@ class DesktopPostTest {
     void setup(@TempDir Path temp) throws Exception {
         home = temp.toRealPath();
         dir = Files.move(ManagedFixture.seedShared(home).getParent(), home.resolve(".threads-mcp"));
+        configure(dir, "42");
+    }
+
+    private static void configure(Path dir, String owner) throws Exception {
         var config = Files.createFile(
                 dir.resolve("config.properties"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
-        Files.writeString(config, "threads.user-id=42\nthreads.publish-enabled=true\n");
+        Files.writeString(config, "threads.user-id=" + owner + "\nthreads.publish-enabled=true\n");
     }
 
     private final class Session implements AutoCloseable {
@@ -58,6 +62,10 @@ class DesktopPostTest {
         private JsonNode form;
 
         Session(String name) throws Exception {
+            this(home, name);
+        }
+
+        Session(Path home, String name) throws Exception {
             log = home.resolve(name + ".log");
             child = ManagedFixture.startDesktop(home, log, true);
             in = new PrintWriter(child.outputWriter(), true);
@@ -103,10 +111,14 @@ class DesktopPostTest {
         }
 
         String readForm() throws Exception {
+            return readForm("before");
+        }
+
+        String readForm(String username) throws Exception {
             form = read();
             assertEquals("elicitation/create", form.path("method").asString(), form::toString);
             var message = form.at("/params/message").asString();
-            assertTrue(message.contains("@before") && message.contains(TEXT));
+            assertTrue(message.contains("@" + username) && message.contains(TEXT));
             assertTrue(message.startsWith("РЕАЛЬНАЯ ПУБЛИКАЦИЯ"));
             assertFalse(message.contains("ничего не отправится"));
             assertEquals(
@@ -162,6 +174,50 @@ class DesktopPostTest {
                         .problem
                         .code()
                         .name());
+    }
+
+    @Test
+    @Timeout(90)
+    void separateAccountsKeepResultsAndConfirmationsPrivateAcrossRestart() throws Exception {
+        var workHome = Files.createDirectory(home.resolve("work"));
+        var workDir =
+                Files.move(ManagedFixture.seedWorkProfile(workHome).getParent(), workHome.resolve(".threads-mcp"));
+        configure(workDir, "84");
+        try (var personalLock = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
+                var workLock = FileChannel.open(workDir.resolve("token.json.lock"), StandardOpenOption.WRITE);
+                var personalWriter = personalLock.lock();
+                var workWriter = workLock.lock();
+                var personal = new Session("personal")) {
+            try (var work = new Session(workHome, "work")) {
+                assertProfile(personal, "42", "before");
+                assertProfile(work, "84", "work");
+                personal.call();
+                work.call();
+                assertFalse(personal.readForm().contains("@work"));
+                assertFalse(work.readForm("work").contains("@before"));
+                work.answer("decline", Map.of(), "DECLINED");
+                assertEquals(
+                        "8001",
+                        personal.answer("accept", Map.of("confirm", true), null)
+                                .path("postId")
+                                .asString());
+            }
+            try (var again = new Session(workHome, "restart")) {
+                assertProfile(again, "84", "work");
+                again.call();
+                assertFalse(again.readForm("work").contains("@before"));
+                again.answer("cancel", Map.of(), "CANCELLED");
+                assertProfile(personal, "42", "before");
+            }
+        }
+        assertEquals(List.of("verify-work", "verify-work"), Files.readAllLines(workDir.resolve("events")));
+    }
+
+    private void assertProfile(Session session, String owner, String username) throws Exception {
+        session.request("tools/call", Map.of("name", "threads_get_profile", "arguments", Map.of()));
+        var result = session.result(null);
+        assertEquals(owner, result.path("id").asString());
+        assertEquals(username, result.path("username").asString());
     }
 
     @Test
