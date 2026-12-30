@@ -39,6 +39,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 /** Keep the real scheduler and provider. Only the upstream transport is simulated. */
 public class ManagedFixture {
+    private static final String WORK = "fixture-secret-work";
     private static final String OLD = "fixture-secret-old";
     private static final String NEW = "fixture-secret-new";
 
@@ -124,14 +125,18 @@ public class ManagedFixture {
     }
 
     public static Path seed(Path temp) throws IOException {
+        return seed(temp, "42", OLD);
+    }
+
+    private static Path seed(Path temp, String owner, String token) throws IOException {
         var dir = Files.createDirectory(
                 temp.toRealPath().resolve("private"),
                 PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         var file = dir.resolve("token.json");
-        try (var store = new FileTokenStore(file, "42")) {
+        try (var store = new FileTokenStore(file, owner)) {
             var now = Instant.now();
             store.save(new TokenState(
-                    OLD,
+                    token,
                     TokenState.Kind.LONG,
                     now.minus(Duration.ofDays(54)),
                     now.plus(Duration.ofDays(6)),
@@ -142,7 +147,14 @@ public class ManagedFixture {
     }
 
     public static Path seedShared(Path temp) throws IOException {
-        var file = seed(temp);
+        return sharedState(seed(temp));
+    }
+
+    public static Path seedWorkProfile(Path temp) throws IOException {
+        return sharedState(seed(temp, "84", WORK));
+    }
+
+    private static Path sharedState(Path file) throws IOException {
         var mapper = tools.jackson.databind.json.JsonMapper.shared();
         var state = (tools.jackson.databind.node.ObjectNode) mapper.readTree(Files.readAllBytes(file));
         state.put("version", 2)
@@ -172,6 +184,7 @@ public class ManagedFixture {
             var uri = request.getURI();
             String auth = request.getHeaders().getFirst("Authorization");
             boolean old = ("Bearer " + OLD).equals(auth);
+            boolean work = ("Bearer " + WORK).equals(auth);
             boolean fresh = ("Bearer " + NEW).equals(auth);
             if (!"https".equals(uri.getScheme()) || !"graph.threads.net".equals(uri.getAuthority())) {
                 throw new AssertionError("Unexpected upstream");
@@ -198,13 +211,23 @@ public class ManagedFixture {
                                 .formatted(NEW);
             } else if (request.getMethod() == HttpMethod.GET
                     && uri.getPath().equals("/debug_token")
-                    && (old || fresh)
-                    && uri.getQuery().equals("input_token=" + (old ? OLD : NEW))) {
+                    && (old || fresh || work)
+                    && uri.getQuery().equals("input_token=" + auth.substring("Bearer ".length()))) {
                 body =
                         """
-                        {"data":{"is_valid":true,"user_id":"42","expires_at":4102444800,"scopes":[
+                        {"data":{"is_valid":true,"user_id":"%s","expires_at":4102444800,"scopes":[
                          "threads_basic","threads_content_publish","threads_read_replies","threads_manage_replies"]}}
-                        """;
+                        """
+                                .formatted(work ? "84" : "42");
+            } else if (work
+                    && request.getMethod() == HttpMethod.GET
+                    && uri.getPath().equals("/v1.0/me")) {
+                if ("fields=id".equals(uri.getQuery())) {
+                    recordEvent(events, "verify-work");
+                    body = "{\"id\":\"84\"}";
+                } else {
+                    body = "{\"id\":\"84\",\"username\":\"work\"}";
+                }
             } else if (request.getMethod() == HttpMethod.GET && uri.getPath().equals("/v1.0/me") && (old || fresh)) {
                 if ("fields=id".equals(uri.getQuery())) {
                     if (probe != null) {

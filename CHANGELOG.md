@@ -4,6 +4,7 @@
 
 ### Added
 
+- Test Desktop account isolation across concurrent confirmation forms and a restart using synthetic credentials (#185).
 - Test concurrent token renewal at the Retry-After boundary and record [offline lifecycle checks](docs/development/v0.15.0-plan.md) (#184).
 
 ### Changed
