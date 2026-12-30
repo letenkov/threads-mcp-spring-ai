@@ -4,13 +4,23 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.13.0](releases/v0.13.0.md)**
+**Current release · Текущая версия — [v0.14.0](releases/v0.14.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.14.0](releases/v0.14.0.md) · Outgoing Replies
+
+Find your own replies across discussions with `threads_get_my_replies` in STDIO and Desktop.
+HTTP retains eight read tools.
+
+В STDIO и Desktop можно найти свои ответы в разных обсуждениях без ID исходного поста.
+Каталог HTTP сохранил восемь инструментов чтения.
+
+[Research #169](research/outgoing-replies.md) · [Implementation #172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) · [Verification](development/v0.14.0-review.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/20)
 
 ### [v0.13.0](releases/v0.13.0.md) · Trending Topics Foundations
 
@@ -179,15 +189,10 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-[Research #169](research/outgoing-replies.md) is complete. Implement and verify the local read tool in #172.
-
-[Исследование #169](research/outgoing-replies.md) завершено. В #172 реализуем и проверяем чтение собственных ответов в локальных клиентах.
-
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/20) | Outgoing Replies | Читать свои ответы в разных обсуждениях |
 | [v0.15.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Security Hardening | Проверить зависимости, образы, токены и изоляцию сессий |
 | [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
@@ -201,7 +206,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | In Progress | v0.14.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
@@ -225,28 +229,6 @@ The client must confirm the account, exact text and target before each write.
 [Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
-
-### v0.14.0 · Outgoing Replies · Собственные ответы
-
-[Research #169](research/outgoing-replies.md) proposes STDIO and Desktop first.
-Review HTTP access separately and verify visibility before release. Read the connected
-user’s replies across discussions via `GET /me/replies` with a user token.
-No original post ID, app token or publishing permission is required by the proposed tool.
-
-**Acceptance.** Verify one bounded page per call, cursor pagination, nested replies,
-missing parents and empty results without per-item lookups. Test access denial,
-throttling, timeouts, redaction and account isolation. Check supported catalogs
-and publish English and Russian usage examples.
-
-В [исследовании #169](research/outgoing-replies.md) предложено начать со STDIO и Desktop.
-Доступ через HTTP согласуем отдельно. До выпуска проверим видимость ответов. Инструмент читает
-свои ответы в разных обсуждениях через `GET /me/replies` по токену пользователя.
-Планируем обойтись без ID исходного поста, токена приложения и права публикации.
-
-**Критерии готовности.** Проверить лимит и курсор одной страницы, вложенные ответы,
-недоступных родителей и пустую выдачу без дополнительных запросов на каждый ответ.
-Проверить отказ в доступе, лимиты, тайм-ауты, защиту секретов и изоляцию аккаунтов.
-Сверить каталоги поддерживаемых режимов и добавить примеры на двух языках.
 
 ### Kubernetes and monitoring · Kubernetes и мониторинг
 
@@ -317,7 +299,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.13.0.
+The [ADR register](development/adr/README.md) records the review against v0.14.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.

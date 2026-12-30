@@ -1,6 +1,6 @@
 # Первый вызов без AI-клиента
 
-[Документация](../README.md) · [English](../en/getting-started.md) · v0.13.0
+[Документация](../README.md) · [English](../en/getting-started.md) · v0.14.0
 
 [Главная](../../README.ru.md) · [Установка](installation.md)
 
@@ -24,7 +24,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
   --threads.write-enabled=false --method tools/list
 ```
 
-В списке должно быть восемь инструментов, включая `threads_get_profile`. Сверьте имена
+В списке должно быть девять инструментов, включая `threads_get_profile`. Сверьте имена
 с [таблицей возможностей](../../README.ru.md#что-можно-делать). Журнал запуска в stderr допустим.
 
 ## 3. Проверьте вызов профиля
