@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Update the roadmap after v0.13.0 and document the proposed [outgoing replies contract and verification plan](docs/research/outgoing-replies.md) (#169).
+
 ## 0.13.0 — 2026-12-30
 
 ### Added
