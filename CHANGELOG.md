@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.13.0 — 2026-12-30
+
 ### Added
 
 - Add [experimental country trends](docs/en/tools.md#threads_get_trending_topics) to local STDIO and Desktop (#64). Explicit opt-in and a private App Access Token file are required. HTTP keeps its eight reads. Review [data restrictions](docs/en/configuration.md#trending-topics) before enabling.
@@ -32,7 +34,7 @@
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
-- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. The [v0.13.0 plan](docs/development/v0.13.0-plan.md) tracks release verification under #64 after completion of the fixture tests and bilingual guides in #79.
+- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. The [v0.13.0 plan](docs/development/v0.13.0-plan.md) covers local activation (#64), fixture tests and bilingual guides (#79).
 
 ## 0.12.0 — 2026-12-29
 

@@ -4,13 +4,23 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.12.0](releases/v0.12.0.md)**
+**Current release · Текущая версия — [v0.13.0](releases/v0.13.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.13.0](releases/v0.13.0.md) · Trending Topics Foundations
+
+Local STDIO and Desktop can opt into country trends with a separate App Access Token.
+HTTP retains eight reads. Named profiles isolate local accounts in separate processes.
+
+В STDIO и Desktop можно включить тренды по стране с отдельным токеном приложения.
+В HTTP остаются восемь инструментов чтения. Именованные профили разделяют аккаунты по процессам.
+
+[Plan](development/v0.13.0-plan.md) · [Verification](development/v0.13.0-review.md) · [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
 
 ### [v0.12.0](releases/v0.12.0.md) · Threads API read resilience
 
@@ -219,39 +229,6 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.13.0 · Trending Topics Foundations · Техническая основа трендов
-
-[Release plan](development/v0.13.0-plan.md) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
-
-[#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) · Done · Fixture tests and both language guides are complete. Release verification continues under #64.
-
-Проверки на фикстурах и инструкции на двух языках готовы. Приёмка релиза продолжается в рамках #64.
-
-The v0.12.0 downloads omit trends. The source build for #64 includes optional
-read-only `threads_get_trending_topics` in standalone STDIO and Desktop using a
-separate App Access Token. Default off. Remote HTTP stays read-only with eight tools.
-Operators must check Meta’s restrictions before enabling the tool. A local process
-can still forward results to a cloud model.
-
-**Acceptance.** Preserve disabled catalogs and reject direct calls without upstream
-requests. Verify both local settings states, profile isolation, safe failures,
-and the HTTP prohibition. Test all five countries, missing descriptions for Japan,
-empty lists, invalid input, throttling and redaction. Document the warning in both languages.
-The [US preview](research/trending-topics.md#внешняя-проверка-v0130) was a separate build.
-
-В релизе v0.12.0 инструмента нет. В исходниках для #64 доступно
-экспериментальное чтение списка тем одной страны через Standalone STDIO и Desktop
-с отдельным App Access Token. По умолчанию выключено. В Remote HTTP остаются
-восемь инструментов чтения. До включения владелец приложения проверяет ограничения
-Meta, включая передачу результатов облачной модели.
-
-**Критерии готовности.** Сохранить каталоги и отказ без запросов к Meta при отключении.
-Проверить оба состояния флага, изоляцию профилей, безопасные отказы и запрет в HTTP.
-Покрыть пять стран, отсутствие описания для Японии, пустые списки, неверный ввод,
-лимиты и защиту секретов. Добавить предупреждение на двух языках.
-[Проверка Java](development/trending-integration-plan.md#проверка-java-с-api-meta)
-подтвердила доступ к API отдельно от MCP.
-
 ### v0.14.0 · Outgoing Replies · Собственные ответы
 
 [Research #169](research/meta-api-access.md#собственные-ответы) must establish permissions,
@@ -343,7 +320,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.12.0.
+The [ADR register](development/adr/README.md) records the review against v0.13.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
