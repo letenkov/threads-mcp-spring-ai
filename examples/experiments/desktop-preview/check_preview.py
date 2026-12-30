@@ -172,7 +172,17 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                 extras.add('threads_reply_to_thread')
             if count >= 11:
                 extras.update((prepare, publish))
+            trending = 'threads.trending-enabled=true' in flags
+            if trending:
+                extras.add(TRENDS)
             listing = check_catalog(receive()['result'], extras, live=live)
+            if trending:
+                # Discovery only. Do not invoke any tool in the full catalog.
+                assert len(listing) == count
+                proc.stdin.close()
+                assert proc.wait(timeout=10) == 0
+                print('PASS Desktop full catalog', count, 'tools, discovery only')
+                return {tool['name'] for tool in listing}
             check_disabled_trends(send, receive)
             tools = {t['name']: t['inputSchema'] for t in listing}
             assert len(tools) == count
@@ -303,6 +313,7 @@ def main():
             public.update(images(root, server, both, 12, live=True))
             public.update(images(root, server, both, 12, forms=False))
             public.update(images(root, server, both, 10, invalid=True))
+            public.update(images(root, server, both + 'threads.trending-enabled=true\n', 13))
             public.update(images(root, server, '', 8))
             journal = store / 'image-simulation.json'
             original = journal.read_bytes()

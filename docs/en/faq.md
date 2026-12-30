@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.12.0
+[Documentation](../README.md) · [Русский](../ru/faq.md) · v0.13.0
 
 ## About the project
 
@@ -116,7 +116,7 @@ The project uses Java 21 and Spring Boot to run and configure the server. Spring
 
 ### How is code quality checked?
 
-In v0.12.0 Maven checks formatting, Java style and package dependencies. Protocol tests check which tools clients see in each mode. The [verification report](../development/v0.12.0-review.md) lists results and limitations.
+In v0.13.0 Maven checks formatting, Java style and package dependencies. Protocol tests check which tools clients see in each mode. The [verification report](../development/v0.13.0-review.md) lists results and limitations.
 
 ### Can I use a hosted version without my own Meta app?
 

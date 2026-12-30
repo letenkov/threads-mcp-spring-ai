@@ -171,6 +171,7 @@ It also calls the same handler directly to check the five countries, JSON parity
 safe errors, shared quota, cooldown and loop protection. The owner and app reads
 are synthetic. See the [integration log](trending-integration-plan.md) for limits.
 
+The Desktop ZIP also checks all 13 tools together using discovery only.
 The JAR and standard Desktop ZIP smoke tests also start an opted-in local process
 with a temporary private app token file. They check the five country codes and
 reject a missing country before network access. The HTTP test sets the flag too
@@ -357,7 +358,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.12.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.13.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -437,12 +438,12 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.12.0 verification report](v0.12.0-review.md) for the JAR, ZIP,
+See the [v0.13.0 verification report](v0.13.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 CI, release documentation checks and plugin packaging share the
 [version rules](../../scripts/release_version.py). A stable release tag
-must match the project version exactly, for example `v0.12.0` for `0.12.0`.
+must match the project version exactly, for example `v0.13.0` for `0.13.0`.
 Local builds also accept a `-SNAPSHOT` suffix.
 
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
@@ -658,7 +659,7 @@ For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-ch
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.12.0.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.13.0.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -710,7 +711,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.12.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.13.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 

@@ -8,7 +8,7 @@
 `threads_get_trending_topics` для Standalone и Desktop через STDIO.
 Явное включение действует только в выбранном локальном процессе.
 По умолчанию инструмент выключен. Remote HTTP исключён независимо от настроек.
-Локальная реализация прошла [проверки на фикстурах](../trending-integration-plan.md). Релиз ещё не опубликован.
+Локальная реализация прошла [проверки на фикстурах](../trending-integration-plan.md). [Отчёт v0.13.0](../v0.13.0-review.md) фиксирует ограничения проверки.
 
 [Meta, Limitations](https://developers.facebook.com/documentation/threads/trending-topics.md)
 ограничивает передачу и изменение данных трендов, в том числе пользователями
