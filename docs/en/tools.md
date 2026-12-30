@@ -100,6 +100,12 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 
 ## `threads_search_posts`
 
+**Looking for trends by country?** `TOP` ranks posts that match your search.
+It does not list trending topics for a country. Standard STDIO, Desktop and
+HTTP catalogs do not include `threads_get_trending_topics`. Adding an App Access
+Token will not enable it. The [US preview](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8198866950)
+used a separate test build.
+
 > What are people saying about Spring AI on Threads? Show five recent posts with links.
 
 [Permissions](meta-setup.md) · `threads_keyword_search`

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Explain the limits of `TOP` search in the [English](docs/en/tools.md#threads_search_posts) and [Russian](docs/ru/tools.md#threads_search_posts) guides. The US Trending Topics preview used a separate build (#79).
 - Document [Meta API findings](docs/research/meta-api-access.md) on Trending Topics eligibility, keyword search permissions and a proposed outgoing replies feed (#64, #155, #169). No changes to the MCP catalog.
 - Add an isolated [HTTPS transport for Trending Topics](docs/development/testing.md#trending-topics-adapter-fixtures-only) with a fixed destination, a bounded response and one GET per attempt (#64). The server does not load an app token or register a new tool.
 - Document the [Java CLI plan for local profiles](docs/development/java-profile-cli.md), including compatibility with the Python launcher and safe deletion (#167).

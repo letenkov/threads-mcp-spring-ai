@@ -100,6 +100,12 @@
 
 ## `threads_search_posts`
 
+**Ищете тренды по стране?** Режим `TOP` показывает популярные публикации
+по вашему запросу. Список популярных тем страны через него получить нельзя.
+В штатных каталогах STDIO, Desktop и HTTP нет инструмента `threads_get_trending_topics`.
+Добавление App Access Token его не включит. Для [проверки трендов США](https://github.com/letenkov/threads-mcp-spring-ai/issues/64#issuecomment-8198866950)
+использовали отдельную тестовую сборку.
+
 > Что сейчас пишут про Spring AI в Threads? Покажи пять свежих постов со ссылками.
 
 [Права доступа](meta-setup.md) · `threads_keyword_search`
