@@ -32,7 +32,7 @@
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
-- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. The [v0.13.0 plan](docs/development/v0.13.0-plan.md) targets opt-in local trends (#64).
+- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. The [v0.13.0 plan](docs/development/v0.13.0-plan.md) tracks release verification under #64 after completion of the fixture tests and bilingual guides in #79.
 
 ## 0.12.0 — 2026-12-29
 
