@@ -4,6 +4,7 @@
 
 ### Added
 
+- Document [Meta API findings](docs/research/meta-api-access.md) on Trending Topics eligibility, keyword search permissions and a proposed outgoing replies feed (#64, #155, #169). No changes to the MCP catalog.
 - Add an isolated [HTTPS transport for Trending Topics](docs/development/testing.md#trending-topics-adapter-fixtures-only) with a fixed destination, a bounded response and one GET per attempt (#64). The server does not load an app token or register a new tool.
 - Document the [Java CLI plan for local profiles](docs/development/java-profile-cli.md), including compatibility with the Python launcher and safe deletion (#167).
 - Launch separate local STDIO accounts with [named profiles](docs/en/configuration.md#named-local-profiles), private JSON settings and isolated user credentials. Running without arguments keeps the project `.env` behavior (#164).
@@ -29,7 +30,7 @@
 - Match the spacing above and below the previous and next links on documentation pages.
 - Track open issues, Project status and milestones in the bilingual roadmap, including the first GitHub Discussion.
 - Link the public GitHub Project views from the roadmap and mark Boosty support (#143) and App Access Token design (#78) complete.
-- Update the [roadmap](docs/ROADMAP.md) to target v0.13.0 for Trending Topics ([#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)) and v0.14.0 for the security and production readiness review.
+- Split the [roadmap](docs/ROADMAP.md) into v0.13.0 Trending Topics Foundations, v0.14.0 Outgoing Replies, v0.15.0 Security Hardening, v0.16.0 Production Readiness and v1.0.0 Stable MCP API. Public access to trends remains unscheduled (#64).
 
 ## 0.12.0 — 2026-12-29
 
