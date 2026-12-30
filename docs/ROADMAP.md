@@ -169,34 +169,44 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-The next priority is read-only access to Threads trending topics.
-Review test results at each milestone before moving on.
+Verify Trending Topics Foundations first. Reading the connected account’s replies is independent of permission to share trends with MCP clients.
 
-Ближайшая задача — добавить чтение популярных тем Threads.
-После каждого этапа проверяем результаты тестов и согласуем следующий шаг.
+Сначала проверяем техническую основу трендов. Чтение собственных ответов не зависит от решения о передаче трендов клиентам MCP.
 
 ### Release targets · Цели релизов
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Read trending topics by country | Получать популярные темы по стране |
+| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Trending Topics Foundations | Проверить адаптер трендов без выдачи тем клиентам MCP |
+| [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/20) | Outgoing Replies | Читать свои ответы в разных обсуждениях |
+| [v0.15.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Security Hardening | Проверить зависимости, образы, токены и изоляцию сессий |
+| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
+| [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 | TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
-| [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Assess security and production readiness | Проверить безопасность и готовность к эксплуатации |
-| [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stabilize the MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Open tasks · Открытые задачи
 
+**WIP = 1.** Keep at most one issue in `In Progress` across all milestones. Before starting another issue, move completed work to `Done` or paused work back to `Todo`.
+
+**WIP = 1.** На всей доске одновременно в работе не больше одной задачи. Перед началом следующей задачи переводим завершённую в `Done`, а отложенную возвращаем в `Todo`.
+
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | In Progress | v0.13.0 |
+| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | — |
 | [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | In Progress | v0.13.0 |
-| [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.14.0 |
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.14.0 |
+| [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/meta-api-access.md#собственные-ответы) | Todo | v0.14.0 |
+| [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | Todo | v0.14.0 |
+| [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
+| [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
+| [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
 | [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | — |
+
+[Meta API findings · Тренды, поиск и собственные ответы](research/meta-api-access.md)
 
 ### Local profiles · Локальные профили
 
@@ -210,7 +220,7 @@ Review test results at each milestone before moving on.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.13.0 · Trending Topics · Популярные темы
+### v0.13.0 · Trending Topics Foundations · Техническая основа трендов
 
 [Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
 `threads_get_trending_topics` for one country at a time. The
@@ -243,16 +253,39 @@ App Access Token без переключения на пользовательс
 В [плане проверок](development/app-token-plan.md) разбираем
 отказы авторизации и утечки секретов. В план входит только список тем.
 
-**Acceptance.** For supported modes, test all five countries, missing descriptions
-for Japan, empty lists, invalid inputs, denied access, rate limits and secret
-redaction on fixtures. Verify the tool catalogs, update both language guides
-and record the reporter’s feedback in #64. The reporter completed the US preview check.
+**Acceptance (#79).** Test five countries, missing descriptions for Japan, empty lists,
+invalid inputs, access denial, throttling and secret redaction on fixtures.
+Verify that STDIO, Desktop and HTTP omit the tool and reject direct calls without
+upstream requests. Document the limits in both languages. Keep #64 open until
+a client mode satisfies ADR 013. The separate US preview does not qualify a mode.
 
-**Критерии готовности.** Для допустимых режимов проверить на фикстурах пять
-стран, отсутствие описания для Японии, пустой список, неверные аргументы,
-отказ в доступе, ограничения запросов и защиту секретов. Сверить каталоги
-инструментов, обновить инструкции на двух языках и зафиксировать отзыв в #64.
-Автор уже проверил тестовую сборку для США.
+**Критерии готовности (#79).** На фикстурах проверить пять стран, отсутствие описания
+для Японии, пустой список, неверные аргументы, отказ в доступе, лимиты и защиту
+секретов. В STDIO, Desktop и HTTP инструмент отсутствует, прямой вызов отклоняется
+без запроса к Meta. Описать ограничения на двух языках. Оставить #64 открытой
+до подтверждения допустимого режима по ADR 013. Проверки сборки для США для этого недостаточно.
+
+### v0.14.0 · Outgoing Replies · Собственные ответы
+
+[Research #169](research/meta-api-access.md#собственные-ответы) must establish permissions,
+visibility and supported clients before implementation in #172. Read the connected
+user’s replies across discussions via `GET /me/replies` with a user token.
+No original post ID, app token or publishing permission is required by the proposed tool.
+
+**Acceptance.** Verify one bounded page per call, cursor pagination, nested replies,
+missing parents and empty results without per-item lookups. Test access denial,
+throttling, timeouts, redaction and account isolation. Check supported catalogs
+and publish English and Russian usage examples.
+
+В [исследовании #169](research/meta-api-access.md#собственные-ответы) уточнить права,
+видимость ответов и допустимые режимы до реализации #172. Инструмент читает
+свои ответы в разных обсуждениях через `GET /me/replies` по токену пользователя.
+Планируем обойтись без ID исходного поста, токена приложения и права публикации.
+
+**Критерии готовности.** Проверить лимит и курсор одной страницы, вложенные ответы,
+недоступных родителей и пустую выдачу без дополнительных запросов на каждый ответ.
+Проверить отказ в доступе, лимиты, тайм-ауты, защиту секретов и изоляцию аккаунтов.
+Сверить каталоги поддерживаемых режимов и добавить примеры на двух языках.
 
 ### Kubernetes and monitoring · Kubernetes и мониторинг
 
@@ -272,23 +305,28 @@ step, verify authenticated reads against fixtures and check the metrics.
 в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
 данных и сверить метрики.
 
-### v0.14.0 · Security and production readiness · Безопасность и эксплуатация
+### v0.15.0 · Security Hardening · Усиление безопасности
 
-Review dependencies, container images, token expiry and renewal, and session
-isolation. Run load tests and simulate Meta and Auth0 outages.
+**Acceptance (#80).** Record dependency and image versions, findings and remediation.
+Test token expiry and renewal with fixtures. Verify session isolation and confirm
+that logs and metrics contain no secrets.
 
-Проверить зависимости, контейнерные образы, истечение срока действия и обновление
-токенов, изоляцию сессий. Провести нагрузочные тесты и смоделировать сбои Meta и Auth0.
+**Критерии готовности (#80).** Зафиксировать версии зависимостей и образов,
+результаты аудита и меры устранения проблем. Проверить истечение и обновление
+токенов на фикстурах, изоляцию сессий и отсутствие секретов в логах и метриках.
 
-**Acceptance.** Record the workload, latency, failures and recovery. Verify that
-sessions cannot access each other's data, secrets stay out of logs and metrics,
-and recovery never replays a write.
+### v0.16.0 · Production Readiness · Готовность к эксплуатации
 
-**Критерий готовности.** Зафиксировать нагрузку, задержки, ошибки и результаты
-восстановления. Подтвердить изоляцию данных сессий, отсутствие секретов в логах
-и метриках и отсутствие повторной записи после сбоя.
+**Acceptance (#81).** Record a reproducible workload, latency, errors and recovery
+time during simulated Meta and Auth0 outages. Verify monitoring detects failures
+and recovery never replays writes, including those with unknown outcomes.
 
-### v1.0.0 · Stable API · Стабильный API
+**Критерии готовности (#81).** Зафиксировать воспроизводимую нагрузку, задержки,
+ошибки и время восстановления при имитации отказов Meta и Auth0. Проверить,
+что мониторинг отражает сбои, а при восстановлении сервер не повторяет запись
+даже при неизвестном результате.
+
+### v1.0.0 · Stable MCP API · Стабильный API MCP
 
 Document supported tools, input and output schemas, error codes and compatibility
 rules. Update the tool reference and examples in both languages.
