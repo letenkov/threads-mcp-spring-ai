@@ -177,7 +177,7 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Trending Topics Foundations | Проверить адаптер трендов без выдачи тем клиентам MCP |
+| [v0.13.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/1) | Trending Topics Foundations | Проверить [локальное включение трендов](ru/configuration.md#trending-topics) в JAR и Desktop ZIP |
 | [v0.14.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/20) | Outgoing Replies | Читать свои ответы в разных обсуждениях |
 | [v0.15.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Security Hardening | Проверить зависимости, образы, токены и изоляцию сессий |
 | [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
@@ -192,7 +192,7 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | — |
+| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | v0.13.0 |
 | [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | In Progress | v0.13.0 |
 | [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/meta-api-access.md#собственные-ответы) | Todo | v0.14.0 |
 | [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | Todo | v0.14.0 |
@@ -222,48 +222,32 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 ### v0.13.0 · Trending Topics Foundations · Техническая основа трендов
 
-[Issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) proposes
-`threads_get_trending_topics` for one country at a time. The
-[API review](research/trending-topics.md) identified two prerequisites.
-Confirm which MCP clients can meet Meta’s data handling restrictions and
-design separate app token handling. [ADR 013](development/adr/013-trending-data.md)
-proposes synthetic tests only until a supported client mode is confirmed.
-The design task [#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78) is complete.
-[ADR 014](development/adr/014-app-access-token.md) selects a dedicated App Access Token for the list endpoint.
-There is no fallback to user credentials. The token reader and list adapter have passed fixture tests. No MCP tool is enabled for trends.
-The reporter [retrieved US trends](research/trending-topics.md#внешняя-проверка-v0130)
-with an existing long-lived user token in a dev/tester app without App Review.
-The [integration plan](development/trending-integration-plan.md) keeps this option experimental.
-[Direct API checks](research/trending-topics.md#проверка-app-access-token-на-api-meta) confirmed Bearer authentication with an App Access Token for all five countries. The [Java transport](development/trending-integration-plan.md#проверка-java-с-api-meta) also passed live checks for all five countries. Server diagnostics and client data handling still need verification. The [test plan](development/app-token-plan.md)
-covers authorization failures and secret redaction. The initial scope is a list of topics only.
+[Release plan](development/v0.13.0-plan.md) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
 
-В [issue #64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64)
-предложили инструмент `threads_get_trending_topics` для одной страны за запрос.
-По итогам [проверки API](research/trending-topics.md) нужно уточнить,
-какие MCP-клиенты могут соблюдать ограничения Meta на передачу и изменение
-данных. В [ADR 013](development/adr/013-trending-data.md)
-предлагаем ограничиться синтетическими тестами до подтверждения допустимого
-режима. Проектирование завершено ([#78](https://github.com/letenkov/threads-mcp-spring-ai/issues/78)).
-[ADR 014](development/adr/014-app-access-token.md) закрепляет выбор отдельного
-App Access Token без переключения на пользовательский токен. Загрузчик и адаптер списка прошли тесты на фиктивных данных. Инструмент трендов выключен.
-В отдельной тестовой сборке STDIO автор issue [получил темы для США](research/trending-topics.md#внешняя-проверка-v0130)
-с долгоживущим пользовательским токеном в режиме dev/tester без App Review.
-В [плане интеграции](development/trending-integration-plan.md) этот вариант остаётся экспериментальным.
-[Прямые запросы к API](research/trending-topics.md#проверка-app-access-token-на-api-meta) подтвердили Bearer с App Access Token для всех пяти стран. [Транспорт Java](development/trending-integration-plan.md#проверка-java-с-api-meta) прошёл проверку с Meta для всех пяти стран. Осталось проверить диагностику сервера и условия обработки данных клиентом.
-В [плане проверок](development/app-token-plan.md) разбираем
-отказы авторизации и утечки секретов. В план входит только список тем.
+The v0.12.0 downloads omit trends. The source build for #64 includes optional
+read-only `threads_get_trending_topics` in standalone STDIO and Desktop using a
+separate App Access Token. Default off. Remote HTTP stays read-only with eight tools.
+Operators must check Meta’s restrictions before enabling the tool. A local process
+can still forward results to a cloud model.
 
-**Acceptance (#79).** Test five countries, missing descriptions for Japan, empty lists,
-invalid inputs, access denial, throttling and secret redaction on fixtures.
-Verify that STDIO, Desktop and HTTP omit the tool and reject direct calls without
-upstream requests. Document the limits in both languages. Keep #64 open until
-a client mode satisfies ADR 013. The separate US preview does not qualify a mode.
+**Acceptance.** Preserve disabled catalogs and reject direct calls without upstream
+requests. Verify both local settings states, profile isolation, safe failures,
+and the HTTP prohibition. Test all five countries, missing descriptions for Japan,
+empty lists, invalid input, throttling and redaction. Document the warning in both languages.
+The [US preview](research/trending-topics.md#внешняя-проверка-v0130) was a separate build.
 
-**Критерии готовности (#79).** На фикстурах проверить пять стран, отсутствие описания
-для Японии, пустой список, неверные аргументы, отказ в доступе, лимиты и защиту
-секретов. В STDIO, Desktop и HTTP инструмент отсутствует, прямой вызов отклоняется
-без запроса к Meta. Описать ограничения на двух языках. Оставить #64 открытой
-до подтверждения допустимого режима по ADR 013. Проверки сборки для США для этого недостаточно.
+В релизе v0.12.0 инструмента нет. В исходниках для #64 доступно
+экспериментальное чтение списка тем одной страны через Standalone STDIO и Desktop
+с отдельным App Access Token. По умолчанию выключено. В Remote HTTP остаются
+восемь инструментов чтения. До включения владелец приложения проверяет ограничения
+Meta, включая передачу результатов облачной модели.
+
+**Критерии готовности.** Сохранить каталоги и отказ без запросов к Meta при отключении.
+Проверить оба состояния флага, изоляцию профилей, безопасные отказы и запрет в HTTP.
+Покрыть пять стран, отсутствие описания для Японии, пустые списки, неверный ввод,
+лимиты и защиту секретов. Добавить предупреждение на двух языках.
+[Проверка Java](development/trending-integration-plan.md#проверка-java-с-api-meta)
+подтвердила доступ к API отдельно от MCP.
 
 ### v0.14.0 · Outgoing Replies · Собственные ответы
 

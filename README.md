@@ -74,6 +74,7 @@ To read account data, start with `threads_basic` and add the [Meta permissions](
 | Verify the connected account | [`threads_get_profile`](docs/en/tools.md#threads_get_profile) | Read |
 | Page through your posts | [`threads_get_threads`](docs/en/tools.md#threads_get_threads) | Read |
 | Search public posts | [`threads_search_posts`](docs/en/tools.md#threads_search_posts) | Read + `threads_keyword_search` |
+| Country trends (source build) | [`threads_get_trending_topics`](docs/en/tools.md#threads_get_trending_topics) | STDIO + App Access Token |
 | List mentions of your profile | [`threads_get_mentions`](docs/en/tools.md#threads_get_mentions) | Read + `threads_manage_mentions` |
 | Look up a post by ID | [`threads_get_thread`](docs/en/tools.md#threads_get_thread) | Read |
 | Get account or post metrics | [`threads_get_insights`](docs/en/tools.md#threads_get_insights) | Read + `threads_manage_insights` |

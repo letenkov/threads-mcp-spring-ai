@@ -20,14 +20,18 @@ public final class AppAccessToken {
     private static final int MAX_BYTES = 8192;
     private final transient byte[] secret;
 
-    record Access(boolean enabled, boolean clientAllowed, boolean transportVerified) {}
+    public record Access(boolean enabled, boolean clientAllowed, boolean transportVerified) {
+        public boolean allowed() {
+            return enabled && clientAllowed && transportVerified;
+        }
+    }
 
     private AppAccessToken(byte[] bytes, int length) {
         secret = Arrays.copyOf(bytes, length);
     }
 
-    static Optional<AppAccessToken> load(Access access, Path file, Path userStore) {
-        if (!access.enabled() || !access.clientAllowed() || !access.transportVerified()) {
+    public static Optional<AppAccessToken> load(Access access, Path file, Path userStore) {
+        if (!access.allowed()) {
             return Optional.empty();
         }
         try {

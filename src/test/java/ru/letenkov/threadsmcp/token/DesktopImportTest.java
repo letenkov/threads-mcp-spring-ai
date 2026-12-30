@@ -98,6 +98,8 @@ class DesktopImportTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
+                "threads.trending-enabled=true",
+                "threads.trending-enabled=false",
                 "threads.publish-enabled=true",
                 "threads.publish-enabled=false",
                 "threads.reply-enabled=false",
@@ -124,6 +126,8 @@ class DesktopImportTest {
                 "threads.reply-enabled=on",
                 "threads.reply-enabled=false ",
                 "threads.publish-enabled=",
+                "threads.trending-enabled=on",
+                "threads.trending-enabled=false\nthreads.trending-enabled=true",
                 "threads.write-enabled=true"
             })
     void invalidPermissionsFailBeforeVerification(String flags) throws Exception {
@@ -133,6 +137,19 @@ class DesktopImportTest {
         assertEquals(input, Files.readString(config));
         assertFalse(Files.exists(file));
         mock.verify();
+    }
+
+    @Test
+    void disablingTrendingRevokesOnlyTrendingUntilRestart() throws Exception {
+        var enabled = OWNER + "threads.publish-enabled=true\nthreads.trending-enabled=true\n";
+        Files.writeString(config, enabled);
+        var permissions = DesktopImport.permissions(config.getParent(), "42");
+        assertTrue(permissions.allowsTrending());
+        Files.writeString(config, OWNER + "threads.publish-enabled=true\n");
+        assertFalse(permissions.allowsTrending());
+        assertTrue(permissions.allows(POST));
+        Files.writeString(config, enabled);
+        assertFalse(permissions.allowsTrending());
     }
 
     @Test

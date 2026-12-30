@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -18,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 
 import ru.letenkov.threadsmcp.client.ReadMetrics;
 import ru.letenkov.threadsmcp.client.ThreadsApiClient;
+import ru.letenkov.threadsmcp.token.AppAccessToken;
 
 @Component
 final class ReadCalls {
@@ -52,6 +54,10 @@ final class ReadCalls {
                     .description("MCP reads rejected locally by loop protection")
                     .register(registry);
         }
+    }
+
+    TrendingCatalog trending(AppAccessToken app, BooleanSupplier allowed) {
+        return new TrendingCatalog(keys, guard, allowed, country -> client.trendingTopics(country, app));
     }
 
     CallToolResult call(McpSyncRequestContext context, Function<ThreadsApiClient, ?> action) {

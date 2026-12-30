@@ -158,18 +158,23 @@ On macOS and Linux, the [isolation suite](../../src/test/java/ru/letenkov/thread
 uses a temporary user store, the profile client and two simulated transports.
 It checks credential separation, the user snapshot and file after app errors,
 the serialized problem, and request counts before and after cooldown.
-The profile callback uses the profile client's own deadline.
+Profile verification and the list request share a deadline.
 The tests cannot establish real Meta access or client eligibility. See the
 [stage log](app-token-plan.md) for what remains before enabling the tool.
 
 ### Trending Topics test catalog
 
-Run `./mvnw -B --no-transfer-progress test -Dtest=TrendingCatalogTest,ReadKeysTest,ReadLoopGuardTest`.
+Run `./mvnw -B --no-transfer-progress test -Dtest=LocalTrendingTest,DesktopImportTest,TrendingCatalogTest,ReadKeysTest,ReadLoopGuardTest`.
 The [catalog suite](../../src/test/java/ru/letenkov/threadsmcp/mcp/TrendingCatalogTest.java)
 uses in-memory STDIO for discovery, a successful read and invalid input.
 It also calls the same handler directly to check the five countries, JSON parity,
 safe errors, shared quota, cooldown and loop protection. The owner and app reads
 are synthetic. See the [integration log](trending-integration-plan.md) for limits.
+
+The JAR and standard Desktop ZIP smoke tests also start an opted-in local process
+with a temporary private app token file. They check the five country codes and
+reject a missing country before network access. The HTTP test sets the flag too
+and still expects only eight reads. Never put real credentials into these tests.
 
 ### Disabled Trending Topics
 

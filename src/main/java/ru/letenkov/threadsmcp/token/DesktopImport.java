@@ -23,6 +23,7 @@ public final class DesktopImport {
     private static final String TOKEN = "threads.access-token=";
     private static final String PUBLISH = "threads.publish-enabled=";
     private static final String REPLY = "threads.reply-enabled=";
+    private static final String TRENDING = "threads.trending-enabled=";
     private static final String CONFIG = "config.properties";
     private static final String FLAG = "--threads.desktop-import=true";
 
@@ -59,11 +60,12 @@ public final class DesktopImport {
         initialize(path, api.expectedUserId(), policy, Clock.systemUTC(), ThreadsApiClient.create(api));
     }
 
-    private record Input(String owner, String token, Boolean publish, Boolean reply, byte[] bytes) {
+    private record Input(String owner, String token, Boolean publish, Boolean reply, Boolean trending, byte[] bytes) {
         byte[] withoutToken() {
             return (OWNER + owner + "\n"
                             + (publish == null ? "" : PUBLISH + publish + "\n")
-                            + (reply == null ? "" : REPLY + reply + "\n"))
+                            + (reply == null ? "" : REPLY + reply + "\n")
+                            + (trending == null ? "" : TRENDING + trending + "\n"))
                     .getBytes(StandardCharsets.US_ASCII);
         }
 
@@ -83,6 +85,7 @@ public final class DesktopImport {
         String token = null;
         Boolean publish = null;
         Boolean reply = null;
+        Boolean trending = null;
         for (String line : new String(bytes, StandardCharsets.US_ASCII).lines().toList()) {
             if (line.isBlank()) {
                 continue;
@@ -95,6 +98,8 @@ public final class DesktopImport {
                 publish = flag(line.substring(PUBLISH.length()));
             } else if (reply == null && line.startsWith(REPLY)) {
                 reply = flag(line.substring(REPLY.length()));
+            } else if (trending == null && line.startsWith(TRENDING)) {
+                trending = flag(line.substring(TRENDING.length()));
             } else {
                 throw invalid();
             }
@@ -105,7 +110,7 @@ public final class DesktopImport {
         if (Boolean.TRUE.equals(reply) && !Boolean.TRUE.equals(publish)) {
             throw invalid();
         }
-        return new Input(owner, token, publish, reply, bytes);
+        return new Input(owner, token, publish, reply, trending, bytes);
     }
 
     private static boolean flag(String value) throws IOException {
@@ -127,12 +132,25 @@ public final class DesktopImport {
         private final String owner;
         private boolean publish;
         private boolean reply;
+        private boolean trending;
 
         private Permissions(Path dir, Input input) {
             this.dir = dir;
             owner = input.owner;
             publish = Boolean.TRUE.equals(input.publish);
             reply = Boolean.TRUE.equals(input.reply);
+            trending = Boolean.TRUE.equals(input.trending);
+        }
+
+        public synchronized boolean allowsTrending() {
+            if (trending) {
+                try {
+                    trending = permissions(dir, owner).trending;
+                } catch (IOException | RuntimeException failure) {
+                    trending = false;
+                }
+            }
+            return trending;
         }
 
         public synchronized ImageSettings images(TokenLifecycleProperties lifecycle) {

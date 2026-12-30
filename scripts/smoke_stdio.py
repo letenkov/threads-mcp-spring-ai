@@ -8,12 +8,15 @@ import os
 import queue
 import subprocess
 import argparse
+import sys
+import tempfile
 import threading
 import time
 
 EOF_MARKER = object()
 EXIT_TIMEOUT = 5
 TRENDS_REQUEST_ID = 79
+TRENDS = "threads_get_trending_topics"
 
 
 READ = {"threads_get_" + suffix for suffix in ("profile", "threads", "thread", "insights", "replies", "conversation", "mentions")}
@@ -45,7 +48,7 @@ def check_metadata(tool, *, live=False):
     title = tool.get("title")
     if not isinstance(title, str) or not title.strip() or title == name or hints.get("title") != title:
         raise AssertionError(f"Invalid display title for {name}")
-    read = name in READ or name == "threads_bootstrap_ping"
+    read = name in READ or name in ("threads_bootstrap_ping", TRENDS)
     image = name in ("threads_prepare_image", "threads_publish_image")
     external = name not in ("threads_bootstrap_ping", "threads_prepare_image")
     if name == "threads_publish_image":
@@ -62,7 +65,7 @@ def check_metadata(tool, *, live=False):
 
 def check_disabled_trends(send, receive):
     """Probe the standard catalog with valid input to rule out argument rejection."""
-    name = "threads_get_trending_topics"
+    name = TRENDS
     send(id=TRENDS_REQUEST_ID, method="tools/call", params={"name": name, "arguments": {"countryCode": "US"}})
     reply = receive()
     error = reply.get("error", {})
@@ -71,7 +74,29 @@ def check_disabled_trends(send, receive):
         raise AssertionError("Expected disabled Trending Topics to return a tool-not-found error")
 
 
-def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> set:
+def prepare_trends(home):
+    directory = home / ".threads-mcp/apps/default"
+    directory.mkdir(mode=0o700, parents=True)
+    file = directory / "app.token"
+    file.write_text("synthetic-app-token")
+    file.chmod(0o600)
+
+
+def check_enabled_trends(tools, send, receive):
+    schema = next(tool["inputSchema"] for tool in tools if tool["name"] == TRENDS)
+    countries = schema["properties"]["countryCode"]["enum"]
+    if schema["required"] != ["countryCode"] or set(countries) != {"BR", "JP", "TW", "US", "VN"}:
+        raise AssertionError("Unexpected country schema")
+    # Never submit a valid country to a running adapter.
+    send(id=TRENDS_REQUEST_ID, method="tools/call", params={"name": TRENDS, "arguments": {}})
+    reply = receive()
+    result = reply.get("result", {})
+    if (reply.get("id") != TRENDS_REQUEST_ID or result.get("isError") is not True
+            or "INVALID_ARGUMENT" not in json.dumps(result.get("content"))):
+        raise AssertionError("Expected local rejection of missing country")
+
+
+def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None, trends_home=None) -> set:
     if not jar.is_file():
         raise FileNotFoundError(f"Build the JAR first: {jar}")
     with ZipFile(jar) as archive:
@@ -83,8 +108,8 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> 
         raise ValueError(f"Expected JAR version {expected_version}")
     messages = queue.Queue()
     child = subprocess.Popen(
-        ["java", "-jar", str(jar.resolve()), "--spring.config.location=classpath:/application.yml"] + (["--threads.bootstrap.smoke-enabled=true"] if ping else []),
-        env={"PATH": os.environ["PATH"], "THREADS_ACCESS_TOKEN": "",
+        ["java"] + ([f"-Duser.home={trends_home}"] if trends_home else []) + ["-jar", str(jar.resolve()), "--spring.config.location=classpath:/application.yml"] + (["--threads.bootstrap.smoke-enabled=true"] if ping else []),
+        env={"PATH": os.environ["PATH"], **({"THREADS_TRENDING_ENABLED": "true"} if trends_home else {}), "THREADS_ACCESS_TOKEN": "",
              "THREADS_WRITE_ENABLED": "true" if writes else "false"},
         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         stderr=None, text=True, encoding="utf-8", bufsize=1,
@@ -157,9 +182,14 @@ def run_smoke(jar: Path, ping=False, writes=False, *, expected_version=None) -> 
         extras = {"threads_create_thread", "threads_reply_to_thread"} if writes else set()
         if ping:
             extras.add("threads_bootstrap_ping")
+        if trends_home:
+            extras.add(TRENDS)
         tools = check_catalog(listing, extras)
         print("tools/list:", sorted(tool["name"] for tool in tools))
-        if expected_version is None:
+        if trends_home:
+            check_enabled_trends(tools, lambda **fields: send(dict(jsonrpc="2.0", **fields)),
+                                 lambda: await_response(TRENDS_REQUEST_ID))
+        elif expected_version is None:
             check_disabled_trends(lambda **fields: send(dict(jsonrpc="2.0", **fields)),
                                   lambda: await_response(TRENDS_REQUEST_ID))
         if ping:
@@ -226,6 +256,11 @@ def main(argv=None):
     public = run_smoke(args.jar)
     run_smoke(args.jar, ping=True)  # The opt-in diagnostic catalog is not public.
     public.update(run_smoke(args.jar, writes=True))
+    if sys.platform in ("darwin", "linux"):
+        with tempfile.TemporaryDirectory() as work:
+            home = Path(work).resolve()
+            prepare_trends(home)
+            public.update(run_smoke(args.jar, trends_home=home))
     save_catalog(args.catalog_out, public)
 
 

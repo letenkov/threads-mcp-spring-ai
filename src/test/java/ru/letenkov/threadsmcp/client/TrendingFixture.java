@@ -46,10 +46,7 @@ public final class TrendingFixture {
         return client
                 .list(country, budget, deadline -> quotas.dispatchThreads(deadline, owners::incrementAndGet))
                 .stream()
-                .map(topic -> topic.description() == null
-                        ? Map.of("trendId", topic.trendId(), "title", topic.title())
-                        : Map.of(
-                                "trendId", topic.trendId(), "title", topic.title(), "description", topic.description()))
+                .map(TrendingTopicsPayload.Topic::fields)
                 .toList();
     }
 }

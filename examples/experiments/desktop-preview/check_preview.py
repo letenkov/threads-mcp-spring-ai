@@ -11,10 +11,10 @@ from zipfile import ZipFile
 
 from package_preview import HERE, SKILL, JAR, NAME, OUTPUT, ROOT, VERSION
 from package_plugins import payload, validate
-from smoke_stdio import check_catalog, check_disabled_trends, save_catalog
+from smoke_stdio import TRENDS, check_catalog, check_disabled_trends, check_enabled_trends, prepare_trends, save_catalog
 
 
-def check(directory, server, flags, writes, version, standard):
+def check(directory, server, flags, writes, version, standard, trending=False):
     store = directory / '.threads-mcp'
     (store / 'config.properties').write_text('threads.user-id=42\n' + flags)
     args = [arg.replace('${PLUGIN_ROOT}', str(directory)) for arg in server['args']]
@@ -40,9 +40,12 @@ def check(directory, server, flags, writes, version, standard):
             assert result(1)['serverInfo']['version'] == version
             send(method='notifications/initialized')
             send(id=2, method='tools/list', params={})
-            tools = check_catalog(result(2), writes)
+            tools = check_catalog(result(2), writes + ([TRENDS] if trending else []))
             if standard:
-                check_disabled_trends(send, receive)
+                if trending:
+                    check_enabled_trends(tools, send, receive)
+                else:
+                    check_disabled_trends(send, receive)
                 insights = next(t for t in tools if t['name'] == 'threads_get_insights')
                 schema = insights['inputSchema']
                 assert set(schema['required']) == {'target', 'metrics'}
@@ -281,6 +284,10 @@ def main():
         for lock in ('token.json.lock', 'token.json.maintenance.lock'):
             (store / lock).touch()
         public = check(root, server, '', [], version, options.standard)
+        if options.standard:
+            prepare_trends(root)
+            public.update(check(root, server, 'threads.trending-enabled=true\n', [], version,
+                                options.standard, trending=True))
         post = 'threads.publish-enabled=true\n'
         public.update(check(root, server, post, ['threads_create_thread'], version, options.standard))
         public.update(check(root, server, post + 'threads.reply-enabled=true\n', ['threads_create_thread', 'threads_reply_to_thread'], version, options.standard))

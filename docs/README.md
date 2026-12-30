@@ -42,6 +42,7 @@
 
 ## Development · Разработка
 
+- [v0.13.0 · Trending Topics Foundations · План и критерии приёмки](development/v0.13.0-plan.md)
 - [ADR 014 · Токен приложения для трендов](development/adr/014-app-access-token.md) · [План и проверки](development/app-token-plan.md)
 - [Исследование Meta API · тренды, поиск и собственные ответы](research/meta-api-access.md)
 - [Популярные темы · проверка API и ограничений Meta](research/trending-topics.md) · [ADR 013 · Доступ MCP-клиентов](development/adr/013-trending-data.md)

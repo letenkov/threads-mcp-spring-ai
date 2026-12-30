@@ -72,3 +72,15 @@ If the app secret leaks, replace it in the app settings. After revoking a token,
 Отключите трассировку HTTP и запись URL в журналы. Параметры запросов при обмене
 и продлении содержат секреты. При утечке секрета приложения замените его в
 настройках приложения. После отзыва токена [создайте новое хранилище](docs/ru/configuration.md#восстановление-и-возврат-к-ручному-режиму).
+
+## Experimental Trending Topics
+
+Keep [local trends](docs/en/configuration.md#trending-topics) disabled unless your business
+application can enforce [Meta’s data restrictions](docs/development/adr/013-trending-data.md).
+STDIO does not prevent the client from forwarding tool results to a remote model.
+The flag records an operator choice. It cannot verify eligibility or restrict downstream reuse.
+
+Store the App Access Token separately from user credentials. Never include it in a plugin,
+profile JSON, MCP request or log. The server reads a startup snapshot. To revoke access,
+disable trends and stop all affected processes, then revoke the credential at the issuer.
+Removing the file alone leaves a running process with its snapshot. HTTP cannot opt in.
