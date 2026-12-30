@@ -1,12 +1,12 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.13.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.14.0
 
-[CLI connection check](images.md#connection-check) · In v0.13.0 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
+[CLI connection check](images.md#connection-check) · In v0.14.0 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
 
 ## Desktop publishing
 
-These codes apply to the [v0.13.0 ZIP](publishing.md). Check the plugin
+These codes apply to the [v0.14.0 ZIP](publishing.md). Check the plugin
 source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
 
 | Result | What to do |
@@ -19,7 +19,7 @@ source first. If you see a duplicate name during import, [update the existing pl
 | `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
 | `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
 
-For a confirmed uncertain operation, run the matching v0.13.0 JAR in a local
+For a confirmed uncertain operation, run the matching v0.14.0 JAR in a local
 terminal with `java -jar threads-mcp-spring-ai.jar --reconcile-publication OPERATION_ID`.
 Use the returned `operationId`, not the form number. Enter `FOUND <postId>`
 with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
@@ -29,7 +29,7 @@ updates the journal locally. A wrong decision can allow a duplicate.
 For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
 Keep tokens and raw responses private.
 
-## Local plugin for v0.13.0
+## Local plugin for v0.14.0
 
 | Symptom | Check |
 |---|---|
@@ -44,7 +44,7 @@ Keep tokens and raw responses private.
 | Server missing or exits immediately | Run `java -version` in the client's environment. Verify Java 21, the absolute path and the [JAR digest](installation.md). Check stderr locally |
 | No prompt after starting Java | STDIO waits for a client. Stop with Ctrl+C and run [Inspector](getting-started.md) |
 | Launcher rejects .env | Check the [file format](configuration.md), owner, permissions 0600 and token source. Manual mode requires a token. Managed mode can reopen an initialized store. Do not print the file |
-| Read-only catalog size | Expect eight by default or nine with local trends enabled. Check the [tool names](tools.md) and server version |
+| Read-only catalog size | Expect nine local reads by default or ten with trends enabled. HTTP exposes eight. Check the [tool names](tools.md) and server version |
 | Unexpected publishing tools | Disable writes in the active configuration, restart all server processes and check that the publishing tools are gone |
 | Inspector exits 5 | Read the tool error below. A rejected call can still mean the connection succeeded |
 
@@ -60,14 +60,14 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 | `NOT_FOUND` | Confirm the ID is current and visible to the account. Use the ID, not a permalink. |
 | `AGENT_LOOP_DETECTED` | Stop retrying. Check the original error and arguments before starting another read. |
 | `RATE_LIMITED` | Pause. Use `retryAfterSeconds` if present. Reassess the quota before another read. |
-| `UPSTREAM_TIMEOUT` | Check connectivity and [read timeouts](configuration.md). In v0.13.0, owner verification and both GET attempts share one time budget. Review the account first if a write was attempted. |
+| `UPSTREAM_TIMEOUT` | Check connectivity and [read timeouts](configuration.md). In v0.14.0, owner verification and both GET attempts share one time budget. Review the account first if a write was attempted. |
 | `UPSTREAM_ERROR` | Check availability. Unexpected IDs or duplicate requested metrics can also cause this error. |
 | `WRITE_DISABLED` | The service blocked a write. In read-only mode the tools normally do not appear at all. |
 | `CONTAINER_NOT_READY` | Readiness was checked once. Publication was not submitted. |
 | `CONTAINER_FAILED` | The container failed or expired. No publication request was sent. |
 | `PUBLISH_OUTCOME_UNKNOWN` | Stop. Inspect your posts or the conversation manually. A replay could create a duplicate. |
 
-In v0.13.0, the client receives a delay in seconds
+In v0.14.0, the client receives a delay in seconds
 even when Meta sends a date in `Retry-After`. A missing, expired or unusable
 delay defaults to 60 seconds. For example, on `retryAfterSeconds: 90`,
 stop the current attempt and wait at least 90 seconds before reading again.
@@ -80,7 +80,7 @@ repeating a read returns `RATE_LIMITED` before the owner check. This saves API
 requests, but repeated tool calls can still cost model tokens. Restarting the
 process clears the local limits. Other processes track their own limits.
 
-In v0.13.0, the server may repeat the main read request
+In v0.14.0, the server may repeat the main read request
 once on HTTP 502, 503 or 504 without a Graph error or a `Retry-After` header.
 The retry counts toward the quota and uses only the remaining read time.
 HTTP 429 returns a cooldown immediately. If the read fails, show the error
@@ -100,7 +100,7 @@ For a potential vulnerability, follow the [security policy](../../SECURITY.md).
 
 ## Repeated reads
 
-The eight read tools track identical calls within one server process.
+The default read tools track identical calls within one server process.
 By default, two consecutive `NOT_FOUND` or two consecutive `INVALID_ARGUMENT`
 responses from the main Meta read within 30 seconds block that call for 60 seconds.
 Local validation errors do not count. The first two errors are unchanged.
@@ -165,11 +165,11 @@ With sharing enabled, `CONCURRENCY_LIMIT_EXCEEDED` can also mean the
 registry or the group is full. Owner checks already sent still count.
 `threads.read.joined` counts callers joining a GET, not saved API calls.
 
-In v0.13.0, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
+In v0.14.0, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
 
-In v0.13.0, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.
+In v0.14.0, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.
 
-## Managed tokens in v0.13.0
+## Managed tokens in v0.14.0
 
 | Symptom | Action |
 |---|---|

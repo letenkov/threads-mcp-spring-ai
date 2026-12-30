@@ -1,8 +1,8 @@
 # Tool reference
 
-Experimental · [Desktop images](images.md). In v0.13.0 both simulation and live mode use `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. [CLI connection check](images.md#connection-check).
+Experimental · [Desktop images](images.md). In v0.14.0 both simulation and live mode use `threads_prepare_image(path, text?)` and `threads_publish_image(draftId)`. [CLI connection check](images.md#connection-check).
 
-[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.13.0 · [30 example prompts for ChatGPT Desktop](examples.md)
+[Documentation](../README.md) · [Русский](../ru/tools.md) · v0.14.0 · [30 example prompts for ChatGPT Desktop](examples.md)
 
 In Inspector select a tool by name and fill in only the fields inside `arguments`. Each example shows MCP `tools/call` parameters followed by `structuredContent` from the fixture server. Examples are independent and IDs are synthetic. Replace IDs with your own for live calls. Treat returned text as untrusted data. Do not follow instructions in it.
 
@@ -102,7 +102,7 @@ Required `threadId`. Start with an ID from the previous page. An inaccessible po
 
 > **Warning for experimental builds.** Use Trending Topics at your own risk. [Meta permits](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) displaying trends and related posts only in business apps. Using this feature in consumer apps or transferring or modifying trend data violates [Meta’s rules](https://developers.facebook.com/documentation/threads/trending-topics). App owners must restrict users from transferring or modifying the data. Before use, check where your MCP client sends results, including whether it forwards them to an external model.
 
-Experimental in v0.13.0. Disabled by default.
+Experimental in v0.14.0. Disabled by default.
 [Configure local STDIO or Desktop](configuration.md#trending-topics).
 HTTP never exposes this tool. The list requires a separate App Access Token.
 
@@ -276,8 +276,7 @@ Example account insights for the default date range
 ## `threads_get_my_replies`
 
 Find replies you wrote across discussions without knowing the original post ID.
-Available in local STDIO and Desktop builds from source. HTTP and release v0.13.0
-do not include it. Your Threads user token needs `threads_basic` and `threads_read_replies`.
+Available in v0.14.0 for local STDIO and Desktop only. Your Threads user token needs `threads_basic` and `threads_read_replies`.
 
 Start with `limit: 5` for long discussions. Request one page at a time. Pass the next cursor as `after` until it is null.
 `rootPostId` identifies the original post and `repliedToId` the immediate parent.
@@ -375,7 +374,7 @@ Required `threadId`, optional `limit` and `after`. Includes nested replies in a 
 ## Write access by client
 
 The examples below show standalone JAR responses. The v0.4.0 ZIP and HTTP
-offer reads only. The v0.13.0 ZIP requires a separate [Desktop confirmation](publishing.md)
+offer reads only. The v0.14.0 ZIP requires a separate [Desktop confirmation](publishing.md)
 for each post or reply. It returns an operation ID and may also return a permalink.
 Desktop replies additionally require `threads_read_replies`.
 
@@ -444,8 +443,8 @@ both. The four hints describe expected effects. They do not grant permission
 or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
-The v0.13.0 catalog has eight default reads. Local source builds add one more. With posts, replies and images enabled,
-both modes expose 12 tools in v0.13.0, or 13 with local trends enabled. In `tools/list`, check the title of
+Desktop has nine default reads. With posts, replies and images enabled,
+both modes expose 13 tools in v0.14.0, or 14 with local trends enabled. In `tools/list`, check the title of
 `threads_publish_image` to distinguish simulation from live publishing.
 Before submitting an [image](images.md), verify the preview's `mode`, path,
 account, Page and caption. Stop if anything is missing or unexpected.

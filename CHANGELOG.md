@@ -2,13 +2,16 @@
 
 ## Unreleased
 
+## 0.14.0 — 2026-12-30
+
 ### Added
 
-- Read your own replies across discussions with [threads_get_my_replies](docs/en/tools.md#threads_get_my_replies) in local STDIO and Desktop builds (#172). HTTP keeps eight reads.
+- Read your own replies across discussions with [threads_get_my_replies](docs/en/tools.md#threads_get_my_replies) in STDIO and Desktop without a parent post ID (#172). HTTP keeps eight reads.
 
 ### Changed
 
-- Update the roadmap after v0.13.0 and document the proposed [outgoing replies contract and verification plan](docs/research/outgoing-replies.md) (#169).
+- Document the [outgoing replies contract and verification plan](docs/research/outgoing-replies.md) (#169).
+- Record [five Desktop checks](docs/development/v0.14.0-review.md#client-checks) on a real account covering pagination, parent lookups and invalid cursor handling (#172).
 
 ## 0.13.0 — 2026-12-30
 
