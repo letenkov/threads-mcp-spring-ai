@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Document the [v0.15.0 security review plan](docs/development/v0.15.0-plan.md) and inventory the v0.14.0 runtime artifacts (#80).
+
 ## 0.14.0 — 2026-12-30
 
 ### Added
