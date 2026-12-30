@@ -53,6 +53,7 @@ public final class ReadKeys {
             }
             case "threads_get_threads",
                     "threads_get_mentions",
+                    "threads_get_my_replies",
                     "threads_get_replies",
                     "threads_get_conversation" -> arguments.putIfAbsent("limit", ReadDefaults.LIMIT);
             case "threads_get_profile", "threads_get_thread", "threads_get_insights", "threads_get_trending_topics" -> {

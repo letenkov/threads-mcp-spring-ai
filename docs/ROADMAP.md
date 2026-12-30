@@ -179,9 +179,9 @@ The client must confirm the account, exact text and target before each write.
 
 ## Release priorities · Приоритеты релизов
 
-Review the outgoing replies proposal in #169 before starting #172.
+[Research #169](research/outgoing-replies.md) is complete. Implement and verify the local read tool in #172.
 
-Сначала согласуем контракт чтения своих ответов в #169. Затем перейдём к реализации в #172.
+[Исследование #169](research/outgoing-replies.md) завершено. В #172 реализуем и проверяем чтение собственных ответов в локальных клиентах.
 
 ### Release targets · Цели релизов
 
@@ -201,8 +201,7 @@ Review the outgoing replies proposal in #169 before starting #172.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/outgoing-replies.md) | In Progress | v0.14.0 |
-| [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | Todo | v0.14.0 |
+| [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | In Progress | v0.14.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |

@@ -13,7 +13,7 @@ In Inspector select a tool by name and fill in only the fields inside `arguments
 - Stop on [`AGENT_LOOP_DETECTED`](troubleshooting.md#repeated-reads). This applies to all default reads and Trending Topics.
 - Stop on `CONCURRENCY_LIMIT_EXCEEDED` or `CIRCUIT_OPEN`. Reduce parallel calls or wait for the affected tool to recover. [Read limits](configuration.md).
 
-[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
+[Profile](#threads_get_profile) · [Recent posts](#threads_get_threads) · [One post](#threads_get_thread) · [Search](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Mentions](#threads_get_mentions) · [Insights](#threads_get_insights) · [My replies](#threads_get_my_replies) · [Direct replies](#threads_get_replies) · [Conversation](#threads_get_conversation) · [Create a text post](#threads_create_thread) · [Send a reply](#threads_reply_to_thread)
 
 ## `threads_get_profile`
 
@@ -273,6 +273,36 @@ Example account insights for the default date range
 }
 ```
 
+## `threads_get_my_replies`
+
+Find replies you wrote across discussions without knowing the original post ID.
+Available in local STDIO and Desktop builds from source. HTTP and release v0.13.0
+do not include it. Your Threads user token needs `threads_basic` and `threads_read_replies`.
+
+Start with `limit: 5` for long discussions. Request one page at a time. Pass the next cursor as `after` until it is null.
+`rootPostId` identifies the original post and `repliedToId` the immediate parent.
+Either ID, text or permalink may be null. The tool preserves API order and makes
+no parent lookups. Meta may omit replies.
+
+```json
+{"name":"threads_get_my_replies","arguments":{"limit":5}}
+```
+
+```json
+{
+  "items": [{
+    "id": "103",
+    "text": "Thanks!",
+    "timestamp": "2026-12-01T10:00:00+0000",
+    "permalink": null,
+    "mediaType": "TEXT_POST",
+    "rootPostId": "101",
+    "repliedToId": "102"
+  }],
+  "nextCursor": null
+}
+```
+
 ## `threads_get_replies`
 
 **Direct replies** · **Read** · `threads_basic` + `threads_read_replies`
@@ -414,7 +444,7 @@ both. The four hints describe expected effects. They do not grant permission
 or confirm that the user approved a call. A new text post adds content, so
 `destructiveHint=false` can still mean a real public post.
 
-The default catalog has eight read tools. With posts, replies and images enabled,
+The v0.13.0 catalog has eight default reads. Local source builds add one more. With posts, replies and images enabled,
 both modes expose 12 tools in v0.13.0, or 13 with local trends enabled. In `tools/list`, check the title of
 `threads_publish_image` to distinguish simulation from live publishing.
 Before submitting an [image](images.md), verify the preview's `mode`, path,

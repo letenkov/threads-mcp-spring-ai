@@ -66,12 +66,14 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## Что можно делать
 
-По умолчанию доступны **8 инструментов чтения**. По HTTP доступны только они. Если включить посты, ответы и изображения, в плагине Desktop будет **12 инструментов**.
+В v0.13.0 по умолчанию доступны **8 инструментов чтения**. По HTTP доступны только они. Если включить посты, ответы и изображения, в плагине Desktop будет **12 инструментов**.
 [Тренды](docs/ru/configuration.md#trending-topics) добавляют ещё один локальный инструмент чтения. Всего доступно до **13 инструментов**.
 Для трендов нужен отдельный токен приложения. Включайте их только в бизнес-приложении, которое соблюдает ограничения Meta на использование данных.
 [Именованные профили](docs/ru/configuration.md#именованные-локальные-профили) позволяют запускать отдельные процессы STDIO для разных аккаунтов.
 
 Для чтения данных аккаунта нужны `threads_basic` и [дополнительные права Meta](docs/ru/meta-setup.md), указанные для конкретной задачи.
+
+В сборке из исходников появился девятый локальный инструмент чтения `threads_get_my_replies`. По HTTP по-прежнему доступны восемь.
 
 | Задача | Инструмент | Доступ |
 |---|---|---|
@@ -82,6 +84,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 | Посмотреть упоминания своего профиля | [`threads_get_mentions`](docs/ru/tools.md#threads_get_mentions) | Чтение + `threads_manage_mentions` |
 | Найти пост по ID | [`threads_get_thread`](docs/ru/tools.md#threads_get_thread) | Чтение |
 | Получить метрики аккаунта или поста | [`threads_get_insights`](docs/ru/tools.md#threads_get_insights) | Чтение + `threads_manage_insights` |
+| Найти свои ответы в обсуждениях (локальная сборка из исходников) | [`threads_get_my_replies`](docs/ru/tools.md#threads_get_my_replies) | Чтение + `threads_read_replies` |
 | Прочитать прямые ответы | [`threads_get_replies`](docs/ru/tools.md#threads_get_replies) | Чтение + `threads_read_replies` |
 | Получить обсуждение с вложенными ответами одним списком | [`threads_get_conversation`](docs/ru/tools.md#threads_get_conversation) | Чтение + `threads_read_replies` |
 | Опубликовать текстовый пост | [`threads_create_thread`](docs/ru/tools.md#threads_create_thread) | Включить публикацию постов |

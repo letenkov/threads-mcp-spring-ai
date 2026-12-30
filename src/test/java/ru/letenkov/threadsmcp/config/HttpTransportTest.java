@@ -454,6 +454,15 @@ class HttpTransportTest {
                     {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{
                       "name":"threads_get_trending_topics","arguments":{"countryCode":"US"}}}
                     """;
+            var outgoing = rpc(
+                    """
+                    {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{
+                      "name":"threads_get_my_replies","arguments":{}}}
+                    """,
+                    owner);
+            assertFalse(outgoing.has("result"));
+            assertEquals(-32602, outgoing.at("/error/code").asInt());
+            assertTrue(outgoing.at("/error/message").asString().startsWith("Unknown tool:"));
             var denied = rpc(call, owner);
             assertFalse(denied.has("result"));
             assertEquals(-32602, denied.at("/error/code").asInt());

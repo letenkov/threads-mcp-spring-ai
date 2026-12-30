@@ -39,6 +39,13 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
 class ThreadsApiClientTest {
     static final String BASE = "https://graph.threads.net/v1.0/";
     static final String TOKEN = "fixture-secret";
+    private static final String OUTGOING = "me/replies?fields=id,text,timestamp,permalink,media_type,"
+            + "root_post,replied_to,is_reply,is_reply_owned_by_me&limit=";
+    private static final String OWN =
+            """
+            {"id":"101","is_reply":true,"is_reply_owned_by_me":true}
+            """;
+
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer mock = MockRestServiceServer.bindTo(builder).build();
     final ThreadsApiClient api = client(TOKEN, "");
@@ -54,6 +61,139 @@ class ThreadsApiClientTest {
                 .andExpect(header("Authorization", "Bearer " + TOKEN))
                 .andRespond(
                         withSuccess(new ClassPathResource("fixtures/" + name + ".json"), MediaType.APPLICATION_JSON));
+    }
+
+    @Test
+    void outgoingPagesPreserveOrderAndOnlyExposeCursor() {
+        mock.expect(requestTo(BASE + OUTGOING + "25"))
+                .andExpect(header("Authorization", "Bearer " + TOKEN))
+                .andRespond(withSuccess(
+                        """
+                        {"data":[
+                          {"id":"103","is_reply":true,"is_reply_owned_by_me":true,
+                           "root_post":{"id":"100"},"replied_to":{"id":"102"},"text":"private-marker",
+                           "timestamp":"2026-12-01T10:00:00+0000",
+                           "permalink":"https://example.org/103","media_type":"TEXT_POST"},
+                          {"id":"104","is_reply":true,"is_reply_owned_by_me":true,
+                           "root_post":{"id":"100"},"replied_to":{"id":"100"},"media_type":"IMAGE"},
+                          {"id":"105","is_reply":true,"is_reply_owned_by_me":true,"root_post":null,"replied_to":{}}],
+                         "paging":{"next":"https://example.org/?access_token=fixture-secret",
+                                   "cursors":{"after":"a+/="}}}
+                        """,
+                        MediaType.APPLICATION_JSON));
+        mock.expect(requestTo(BASE + OUTGOING + "1&after=a%2B%2F%3D"))
+                .andRespond(withSuccess(
+                        """
+                        {"data":[],"paging":{"cursors":{"after":"ignored"}}}
+                        """,
+                        MediaType.APPLICATION_JSON));
+        var page = api.myReplies(null, null);
+        assertEquals("a+/=", page.nextCursor());
+        assertEquals(
+                List.of(
+                        new ThreadsApiClient.OutgoingReply(
+                                "103",
+                                "private-marker",
+                                "2026-12-01T10:00:00+0000",
+                                "https://example.org/103",
+                                "TEXT_POST",
+                                "100",
+                                "102"),
+                        new ThreadsApiClient.OutgoingReply("104", null, null, null, "IMAGE", "100", "100"),
+                        new ThreadsApiClient.OutgoingReply("105", null, null, null, null, null, null)),
+                page.items());
+        assertFalse(page.toString().contains("private-marker"));
+        assertFalse(JsonMapper.shared().writeValueAsString(page).contains(TOKEN));
+        var last = api.myReplies(1, page.nextCursor());
+        assertTrue(last.items().isEmpty());
+        assertNull(last.nextCursor());
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "\"id\":\"101\",\"is_reply\":true",
+                "\"id\":\"101\",\"is_reply\":true,\"is_reply_owned_by_me\":false",
+                "\"id\":\"101\",\"is_reply\":true,\"is_reply_owned_by_me\":\"true\"",
+                "\"id\":\"101\",\"is_reply\":false,\"is_reply_owned_by_me\":true",
+                "\"id\":\"bad\",\"is_reply\":true,\"is_reply_owned_by_me\":true",
+                "\"id\":\"102\",\"is_reply\":true,\"is_reply_owned_by_me\":true,\"replied_to\":{\"id\":\"bad\"}"
+            })
+    void outgoingRejectsWholePageOnUnverifiedItem(String fields) {
+        rejectOutgoing("{\"data\":[" + OWN + ",{" + fields + "}]}");
+    }
+
+    private void rejectOutgoing(String body) {
+        mock.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        assertEquals(
+                Code.UPSTREAM_ERROR,
+                assertThrows(Failure.class, () -> api.myReplies(2, null))
+                        .problem
+                        .code());
+        mock.verify();
+    }
+
+    @Test
+    void outgoingAcceptsMaximumPageWithLongText() {
+        var row = OWN.replace("}", ",\"text\":\"" + "Я".repeat(4096) + "\"}");
+        var body = "{\"data\":[" + String.join(",", java.util.Collections.nCopies(50, row)) + "]}";
+        mock.expect(requestTo(BASE + OUTGOING + "50")).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        assertEquals(50, api.myReplies(50, null).items().size());
+        mock.verify();
+    }
+
+    @Test
+    void outgoingRejectsExcessRows() {
+        rejectOutgoing("{\"data\":[" + OWN + "," + OWN + "," + OWN + "]}");
+    }
+
+    @Test
+    void outgoingRejectsMissingCursor() {
+        rejectOutgoing("{\"data\":[],\"paging\":{\"next\":\"private-marker\"}}");
+    }
+
+    @Test
+    void outgoingRejectsOversizedField() {
+        rejectOutgoing("{\"data\":[" + OWN.replace("}", ",\"text\":\"" + "x".repeat(4097) + "\"}") + "]}");
+    }
+
+    @Test
+    void outgoingRejectsInvalidArgumentsBeforeDispatch() {
+        for (int limit : List.of(0, 51)) {
+            assertEquals(
+                    Code.INVALID_ARGUMENT,
+                    assertThrows(Failure.class, () -> api.myReplies(limit, null))
+                            .problem
+                            .code());
+        }
+        assertEquals(
+                Code.INVALID_ARGUMENT,
+                assertThrows(Failure.class, () -> api.myReplies(1, "//host"))
+                        .problem
+                        .code());
+        mock.verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"403,PERMISSION_DENIED", "429,RATE_LIMITED", "401,NOT_AUTHORIZED"})
+    void outgoingErrorsAreRedacted(int status, Code expected) {
+        mock.expect(requestTo(BASE + OUTGOING + "25"))
+                .andRespond(withRawStatus(status).header("Retry-After", "9").body(TOKEN));
+        var problem = assertThrows(Failure.class, () -> api.myReplies(null, null)).problem;
+        assertEquals(expected, problem.code());
+        assertEquals(status == 429 ? 9 : null, problem.retryAfterSeconds());
+        assertFalse(problem.toString().contains(TOKEN));
+        mock.verify();
+    }
+
+    @Test
+    void outgoingTimeoutDoesNotExposeToken() {
+        mock.expect(anything()).andRespond(withException(new HttpTimeoutException(TOKEN)));
+        var problem = assertThrows(Failure.class, () -> api.myReplies(null, null)).problem;
+        assertEquals(Code.UPSTREAM_TIMEOUT, problem.code());
+        assertFalse(problem.toString().contains(TOKEN));
+        mock.verify();
     }
 
     private static final String DISCOVERY = "fields=id,text,timestamp,permalink,media_type,has_replies,username";

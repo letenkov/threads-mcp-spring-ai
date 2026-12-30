@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "103",
+      "text": "Thanks!",
+      "timestamp": "2026-12-01T10:00:00+0000",
+      "media_type": "TEXT_POST",
+      "root_post": {"id": "101"},
+      "replied_to": {"id": "102"},
+      "is_reply": true,
+      "is_reply_owned_by_me": true
+    }
+  ]
+}

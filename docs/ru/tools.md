@@ -13,7 +13,7 @@
 - При [`AGENT_LOOP_DETECTED`](troubleshooting.md#повторные-чтения) прекратите повторы. Это правило действует для всех инструментов чтения, включая Trending Topics.
 - При `CONCURRENCY_LIMIT_EXCEEDED` или `CIRCUIT_OPEN` остановите вызовы. Уменьшите параллелизм или дождитесь восстановления инструмента. [Настройки чтения](configuration.md).
 
-[Профиль](#threads_get_profile) · [Последние публикации](#threads_get_threads) · [Отдельный пост](#threads_get_thread) · [Поиск](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Упоминания](#threads_get_mentions) · [Статистика](#threads_get_insights) · [Прямые ответы](#threads_get_replies) · [Обсуждение](#threads_get_conversation) · [Создать текстовый пост](#threads_create_thread) · [Отправить ответ](#threads_reply_to_thread)
+[Профиль](#threads_get_profile) · [Последние публикации](#threads_get_threads) · [Отдельный пост](#threads_get_thread) · [Поиск](#threads_search_posts) · [Trending Topics](#threads_get_trending_topics) · [Упоминания](#threads_get_mentions) · [Статистика](#threads_get_insights) · [Свои ответы](#threads_get_my_replies) · [Прямые ответы](#threads_get_replies) · [Обсуждение](#threads_get_conversation) · [Создать текстовый пост](#threads_create_thread) · [Отправить ответ](#threads_reply_to_thread)
 
 ## `threads_get_profile`
 
@@ -274,6 +274,38 @@
 }
 ```
 
+## `threads_get_my_replies`
+
+Найдите свои ответы в разных обсуждениях без ID исходной публикации.
+Инструмент доступен в локальных сборках STDIO и Desktop из исходников.
+В HTTP и релизе v0.13.0 его нет. Нужен пользовательский токен Threads
+с правами `threads_basic` и `threads_read_replies`.
+
+Для длинных обсуждений начните с `limit: 5`. Один вызов возвращает одну страницу. Передавайте `nextCursor` в `after`, пока
+курсор не станет равен `null`. Поле `rootPostId` указывает на исходный пост,
+а `repliedToId` — на непосредственного родителя. Оба ID, текст и ссылка могут
+отсутствовать. Инструмент сохраняет порядок API и не загружает родителей.
+Meta может вернуть неполную историю.
+
+```json
+{"name":"threads_get_my_replies","arguments":{"limit":5}}
+```
+
+```json
+{
+  "items": [{
+    "id": "103",
+    "text": "Thanks!",
+    "timestamp": "2026-12-01T10:00:00+0000",
+    "permalink": null,
+    "mediaType": "TEXT_POST",
+    "rootPostId": "101",
+    "repliedToId": "102"
+  }],
+  "nextCursor": null
+}
+```
+
 ## `threads_get_replies`
 
 **Прямые ответы** · **Чтение** · `threads_basic` + `threads_read_replies`
@@ -415,7 +447,7 @@ ZIP v0.13.0 запрашивает [подтверждение в Desktop](publi
 прав и не подтверждают согласие пользователя. Новый пост добавляет контент,
 поэтому даже при `destructiveHint=false` запись может стать публичной.
 
-По умолчанию доступны восемь инструментов чтения. В v0.13.0 при включённых
+В v0.13.0 по умолчанию доступны восемь инструментов чтения. В локальной сборке из исходников их девять. В v0.13.0 при включённых
 постах, ответах и изображениях в обоих режимах доступны 12 инструментов. С трендами их 13.
 В `tools/list` смотрите на заголовок `threads_publish_image`. Для имитации он
 начинается с **Simulate**, для реальной публикации — с **Publish**.

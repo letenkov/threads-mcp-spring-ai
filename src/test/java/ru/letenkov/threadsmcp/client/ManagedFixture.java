@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -226,6 +227,11 @@ public class ManagedFixture {
                         """
                         {"data":[{"id":"123","username":"fixture_author"}]}
                         """;
+            } else if (request.getMethod() == HttpMethod.GET
+                    && old
+                    && uri.getPath().equals("/v1.0/me/replies")) {
+                body = new ClassPathResource("fixtures/outgoing-replies.json")
+                        .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
             } else if (request.getMethod() == HttpMethod.GET
                     && old
                     && uri.getPath().equals("/v1.0/me/mentions")) {

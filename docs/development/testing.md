@@ -35,6 +35,41 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar
 ```
 
+### Outgoing replies (#172)
+
+Run the full checks above. To focus on the adapter and transport, use
+`./mvnw -B --no-transfer-progress test -Dtest=ThreadsApiClientTest,MetaRequestBaselineTest,StdioTest,HttpTransportTest,ReadKeysTest`.
+See [the contract and test plan](../research/outgoing-replies.md).
+
+- Check that the [fixture](../../src/test/resources/fixtures/outgoing-replies.json)
+  yields distinct root and parent IDs. The baseline counts one page GET and
+  an extra profile GET only when owner verification is enabled.
+- Check empty pages, cursor encoding, missing parents, forged ownership flags,
+  permission failures, rate limits, timeouts and redaction. No parent GET is needed.
+- Local source builds expose nine default reads. Desktop with all features
+  exposes 14 tools. HTTP must reject a direct call before any upstream read.
+
+On 2026-12-30 a local mock with expected owner 99 and returned owner 42
+stopped at the profile check with `PERMISSION_DENIED`. A separate size check
+serialized `ToolResults.call` with both MCP representations, 4096 copies of
+`Я` per reply and no permalink or cursor. Pages of 5, 25 and 50 items measured
+83,608, 417,488 and 834,838 bytes. These are sample sizes, not protocol limits.
+The same local run passed Maven clean verify (955 tests, zero skips), 93 Python
+tests, four JAR smoke scenarios and the Desktop ZIP suite. The combined catalogs
+across configurations contained 12 STDIO, 14 Desktop and 8 HTTP tools. Only the
+two local catalogs included `threads_get_my_replies`. The branch still carries
+the v0.13.0 version string. These checks cover source builds only.
+On 2026-12-30 a local read-only STDIO build at `a082591` passed an owner
+account check with retries disabled. The first call returned five distinct
+replies, including two with different root and parent IDs. A separate session
+read two pages of five via `after` with no overlapping IDs. The cursor advanced.
+Text and structured JSON matched on all three calls. The ownership checks
+accepted the returned rows. No reply content, IDs or cursors were recorded.
+
+The existing token had no local scope inventory. This test does not establish
+the minimum permission set, completeness of the feed or behavior for deleted
+parents. Desktop was tested with fixtures only.
+
 ### Named profile verification (#164)
 
 Run `python3 -B -m unittest discover -s scripts -p 'test_local_profiles.py'`.
@@ -123,10 +158,10 @@ exercise the packaged STDIO server in all three modes.
 | [ThreadsApiClientTest](../../src/test/java/ru/letenkov/threadsmcp/client/ThreadsApiClientTest.java) | URLs, headers, validation, paging, missing metrics and safe error mapping |
 | [InsightsMapperTest](../../src/test/java/ru/letenkov/threadsmcp/client/InsightsMapperTest.java) | Missing and zero counts in series, audience groups and repeated links, invalid numeric types and overflow |
 | [PublishingServiceTest](../../src/test/java/ru/letenkov/threadsmcp/service/PublishingServiceTest.java) | Write gate, text, target, request order, readiness, failures and absence of duplicate POSTs |
-| [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, eight or ten tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
+| [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java) | Child JVM, schema validation, nine or eleven tools and responses through a [mock upstream](../../src/test/java/fixture/FixtureServer.java) |
 | [BootstrapToolsTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/BootstrapToolsTest.java) | Diagnostic ping |
 | [Python tests](../../scripts) | Synthetic private files and environment, version mismatch, process exit, timeout and trailing stdout |
-| [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 8, 9 and 10 tools, calls and clean exit |
+| [JAR smoke test](../../scripts/smoke_stdio.py) | Empty credentials, server and manifest versions, exact catalogs of 9, 10 and 11 tools, calls and clean exit |
 
 ### Isolated app credential snapshot
 
@@ -171,7 +206,7 @@ It also calls the same handler directly to check the five countries, JSON parity
 safe errors, shared quota, cooldown and loop protection. The owner and app reads
 are synthetic. See the [integration log](trending-integration-plan.md) for limits.
 
-The Desktop ZIP also checks all 13 tools together using discovery only.
+The Desktop ZIP also checks all 14 tools together using discovery only.
 The JAR and standard Desktop ZIP smoke tests also start an opted-in local process
 with a temporary private app token file. They check the five country codes and
 reject a missing country before network access. The HTTP test sets the flag too
@@ -370,7 +405,7 @@ The released v0.3.0 server has no shared mode.
 [StdioTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioTest.java)
 starts Spring in child JVMs with a mock upstream. The writer renews once, saves
 generation 2 and reopens it after EOF. In the reader test the parent holds
-the writer lock. The child lists eight read-only tools, reads a synthetic profile
+the writer lock. The child lists nine read-only tools, reads a synthetic profile
 and returns `NOT_AUTHORIZED` when the file becomes unreadable as a v2 record.
 Rejected launches must leave stdout empty and the input file unchanged.
 The HTTP rejection case activates the profile with web startup disabled.
@@ -386,7 +421,7 @@ The fixture uses a private temporary directory and synthetic credentials.
 
 [StdioHandoffTest](../../src/test/java/ru/letenkov/threadsmcp/mcp/StdioHandoffTest.java)
 starts three Spring applications with independent MCP streams and a common
-v2 store. All three list eight read tools and read the synthetic profile before
+v2 store. All three list nine read tools and read the synthetic profile before
 and after a single renewal. Closing the first writer's stdin transfers the role
 to a reader. Killing the second writer transfers it to the last live session.
 The test never restarts either reader.

@@ -16,6 +16,15 @@ owner check shares the deadline and uses the user credential on its own route.
 The list consumes both app and general quota. It has no automatic retries, post search
 or pagination. See [fixtures](testing.md#trending-topics-adapter-fixtures-only).
 
+## Outgoing replies (local source builds)
+
+[Research #169](../research/outgoing-replies.md) describes the user token and verification plan.
+The local tool accepts only `limit` and `after`. Both `is_reply` and `is_reply_owned_by_me`
+must be boolean true on every row. Reject the entire page on an invalid reply ID,
+invalid linked ID or failed ownership check. Missing links map to null. Bound text to
+4096 UTF-16 units, permalink to 2048, timestamp and media type to 64 each.
+These are local output limits. No media or parent content is fetched.
+
 ## Search and mentions
 
 The [v0.7.0 contract](search-and-mentions.md) extends PostTools. Search uses
@@ -48,6 +57,7 @@ validated numeric IDs and encoded query values. Tools never take a URL or token.
 | `threads_get_threads` | GET `/me/threads` | Post fields and pagination |
 | `threads_get_thread` | GET `/{threadId}` | Request post fields plus `username` in one call. Verify the returned ID. Missing, blank or non-string usernames map to `null` |
 | `threads_get_insights` | GET `/me/threads_insights` or `/{threadId}/insights` | Map the metrics array to `metric`. Date bounds only for ACCOUNT without `followers_count` or `follower_demographics`. Send `breakdown` only for a standalone demographics request. Only POST supports `shares`. See [analytics mapping](advanced-analytics.md) |
+| `threads_get_my_replies` | GET `/me/replies` | Local only. One page of verified owner replies with optional root and parent IDs |
 | `threads_get_replies` | GET `/{threadId}/replies` | Direct replies and pagination |
 | `threads_get_conversation` | GET `/{threadId}/conversation` | Flattened discussion and pagination |
 | `threads_create_thread` | POST `/me/threads` | Form with `media_type=TEXT` and `text` |
@@ -65,7 +75,7 @@ check the profile. The Desktop service also rechecks the account and any reply t
 - [ApiErrorMapper](../../src/main/java/ru/letenkov/threadsmcp/client/ApiErrorMapper.java) maps Graph and HTTP failures. For `RATE_LIMITED`, [RetryAfter](../../src/main/java/ru/letenkov/threadsmcp/client/RetryAfter.java) parses decimal seconds or an [HTTP date](https://www.rfc-editor.org/rfc/rfc9110.html#section-5.6.7) using the client clock. Round positive fractions up. Missing, invalid, nonpositive or expired values and delays beyond 2,147,483,647 seconds use a fixed 60-second fallback. In v0.13.0, `CIRCUIT_OPEN` can also carry a delay. See the [error catalog](../en/troubleshooting.md).
 - [MetaQuotas](../../src/main/java/ru/letenkov/threadsmcp/client/MetaQuotas.java) shares three independent cooldowns across sessions and Desktop publishing clients in one server process. Threads API calls also share a local limit of 60 dispatches per rolling minute, including owner checks and failed attempts. Token endpoints and Facebook Page calls use cooldowns only. CDN downloads are outside these counters.
 - Check before owner verification without reserving capacity. Acquire a slot atomically for each dispatch. Respect the later of the quota deadline and the next available slot. Local refusals never extend a cooldown. Restarting clears all counters.
-- [ReadRetry](../../src/main/java/ru/letenkov/threadsmcp/client/ReadRetry.java) allows one extra GET for profile, post, posts, replies, conversation, mentions, insights and search. Only HTTP 502, 503 and 504 without a Graph error field or `Retry-After` qualify. Transport exceptions, quota errors and cancellations never trigger a retry. The retry reuses the token snapshot and acquires its own quota slot.
+- [ReadRetry](../../src/main/java/ru/letenkov/threadsmcp/client/ReadRetry.java) allows one extra GET for profile, post, posts, direct and outgoing replies, conversation, mentions, insights and search. Only HTTP 502, 503 and 504 without a Graph error field or `Retry-After` qualify. Transport exceptions, quota errors and cancellations never trigger a retry. The retry reuses the token snapshot and acquires its own quota slot.
 - Servers can share an in-flight main GET after separate owner checks. Require the same normalized tool call, owner scope and immutable credential generation. Joined callers spend no main GET or retry quota. Completed reads are never cached.
 - In v0.13.0, check the per-tool circuit before owner verification and recheck admission before each dispatch. Count one final outcome per read. HTTP 500/502/503/504 without a Graph error and transport timeouts count as failures. Local deadline expiry, cancellation, quota errors and Graph errors are excluded. Probes never retry.
 - In v0.13.0, up to five automatic retries share a rolling 60-second window per process. The retry and general quota are charged together under the same lock. If only the retry budget is exhausted, return the original failure. Manual tool calls remain separate reads.
