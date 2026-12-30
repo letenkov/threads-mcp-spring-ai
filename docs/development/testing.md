@@ -59,7 +59,16 @@ tests, four JAR smoke scenarios and the Desktop ZIP suite. The combined catalogs
 across configurations contained 12 STDIO, 14 Desktop and 8 HTTP tools. Only the
 two local catalogs included `threads_get_my_replies`. The branch still carries
 the v0.13.0 version string. These checks cover source builds only.
-Live visibility, ownership flags and minimum permissions still need owner verification.
+On 2026-12-30 a local read-only STDIO build at `a082591` passed an owner
+account check with retries disabled. The first call returned five distinct
+replies, including two with different root and parent IDs. A separate session
+read two pages of five via `after` with no overlapping IDs. The cursor advanced.
+Text and structured JSON matched on all three calls. The ownership checks
+accepted the returned rows. No reply content, IDs or cursors were recorded.
+
+The existing token had no local scope inventory. This test does not establish
+the minimum permission set, completeness of the feed or behavior for deleted
+parents. Desktop was tested with fixtures only.
 
 ### Named profile verification (#164)
 
