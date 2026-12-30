@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Record the [runtime version comparison](docs/development/v0.15.0-inventory.md) and compatibility checks planned for #183.
+- Update Jackson to 3.1.10 (core, databind and YAML), Logback to 1.6.10 (classic and core), ANTLR runtime to 4.13.2, Swagger Jakarta annotations to 2.2.56 and JSON Schema Validator to 3.0.9. The validator brings itu 1.17.0. See the [runtime comparison and compatibility checks](docs/development/v0.15.0-inventory.md) (#183).
 - Document the [v0.15.0 security review plan](docs/development/v0.15.0-plan.md) and inventory the v0.14.0 runtime artifacts (#80).
 
 ## 0.14.0 — 2026-12-30
