@@ -173,6 +173,36 @@ class TokenLifecycleServiceTest {
         assertTrue(writes.isEmpty());
         assertEquals(START.plusSeconds(1), service.nextCheck());
         now.set(service.nextCheck());
+        checkConcurrently();
+        assertEquals(1, writes.size());
+        assertEquals(NEW, active.get().accessToken());
+    }
+
+    @Test
+    void concurrentChecksRespectRetryAfterAndRotateOnce() throws Exception {
+        var original = active.get();
+        refresh().andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "120"));
+        candidate();
+        owner(NEW);
+
+        service.check();
+        assertEquals(RETRY, service.diagnostics().phase());
+        assertEquals(START.plusSeconds(120), service.nextCheck());
+        now.set(START.plusSeconds(119));
+        checkConcurrently();
+        assertSame(original, active.get());
+        assertTrue(writes.isEmpty());
+        assertEquals(START.plusSeconds(120), service.nextCheck());
+
+        now.set(START.plusSeconds(120));
+        checkConcurrently();
+        assertEquals(1, writes.size());
+        assertSame(writes.getFirst(), active.get());
+        assertEquals(NEW, active.get().accessToken());
+        assertEquals(WAITING, service.diagnostics().phase());
+    }
+
+    private void checkConcurrently() throws Exception {
         try (var pool = Executors.newFixedThreadPool(8)) {
             var start = new CountDownLatch(1);
             List<Future<?>> tasks = new ArrayList<>();
@@ -188,8 +218,6 @@ class TokenLifecycleServiceTest {
                 task.get(5, TimeUnit.SECONDS);
             }
         }
-        assertEquals(1, writes.size());
-        assertEquals(NEW, active.get().accessToken());
     }
 
     @Test
