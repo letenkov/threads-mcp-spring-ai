@@ -192,8 +192,7 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | Todo | v0.13.0 |
-| [#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) | Test trends and update guides · Проверить популярные темы и обновить инструкции | In Progress | v0.13.0 |
+| [#64](https://github.com/letenkov/threads-mcp-spring-ai/issues/64) | Trending topics by country · Популярные темы по странам | In Progress | v0.13.0 |
 | [#169](https://github.com/letenkov/threads-mcp-spring-ai/issues/169) | [Investigate outgoing replies · Исследовать собственные ответы](research/meta-api-access.md#собственные-ответы) | Todo | v0.14.0 |
 | [#172](https://github.com/letenkov/threads-mcp-spring-ai/issues/172) | Read outgoing replies · Реализовать чтение своих ответов | Todo | v0.14.0 |
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
@@ -223,6 +222,10 @@ Verify Trending Topics Foundations first. Reading the connected account’s repl
 ### v0.13.0 · Trending Topics Foundations · Техническая основа трендов
 
 [Release plan](development/v0.13.0-plan.md) · [ADR 013](development/adr/013-trending-data.md) · [ADR 014](development/adr/014-app-access-token.md)
+
+[#79](https://github.com/letenkov/threads-mcp-spring-ai/issues/79) · Done · Fixture tests and both language guides are complete. Release verification continues under #64.
+
+Проверки на фикстурах и инструкции на двух языках готовы. Приёмка релиза продолжается в рамках #64.
 
 The v0.12.0 downloads omit trends. The source build for #64 includes optional
 read-only `threads_get_trending_topics` in standalone STDIO and Desktop using a
