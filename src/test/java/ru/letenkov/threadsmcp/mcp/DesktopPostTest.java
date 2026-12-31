@@ -165,6 +165,57 @@ class DesktopPostTest {
     }
 
     @Test
+    void distinguishPublishRejectionFromLocalValidation() throws Exception {
+        try (var channel = FileChannel.open(dir.resolve("token.json.lock"), StandardOpenOption.WRITE);
+                var writer = channel.lock();
+                var session = new Session("issue-210")) {
+            session.request(
+                    "tools/call",
+                    Map.of("name", "threads_create_thread", "arguments", Map.of("text", "x".repeat(501))));
+            var local = session.result("INVALID_ARGUMENT");
+            assertFalse(local.hasNonNull("stage"));
+            assertFalse(local.hasNonNull("httpStatus"));
+            assertFalse(Files.exists(dir.resolve("events")));
+            record Rejection(String body, String code, Integer apiCode, Integer subcode) {}
+            String rejected = "PUBLISH_REJECTED";
+            int n = 0;
+            for (var test : List.of(
+                    new Rejection("{\"error\":{\"message\":\"private-marker\"}}", rejected, null, null),
+                    new Rejection("", rejected, null, null),
+                    new Rejection("{broken", rejected, null, null),
+                    new Rejection("{\"error\":{\"code\":100,\"error_subcode\":12345}}", rejected, 100, 12345),
+                    new Rejection("{\"error\":{\"code\":-1,\"error_subcode\":2147483648}}", rejected, null, null),
+                    new Rejection(
+                            "{\"error\":{\"code\":200,\"error_subcode\":\"private-marker\"}}",
+                            "PERMISSION_DENIED",
+                            200,
+                            null))) {
+                Files.writeString(dir.resolve("publish-400.json"), test.body());
+                String text = ++n + "x".repeat(485);
+                session.request(
+                        "tools/call", Map.of("name", "threads_create_thread", "arguments", Map.of("text", text)));
+                session.form = session.read();
+                assertEquals("elicitation/create", session.form.path("method").asString());
+                assertTrue(session.form.at("/params/message").asString().contains(text));
+                var error = session.answer("accept", Map.of("confirm", true), test.code());
+                assertFalse(error.hasNonNull("postId"));
+                assertEquals(JSON.valueToTree(test.apiCode()), error.path("apiErrorCode"));
+                assertEquals(JSON.valueToTree(test.subcode()), error.path("apiErrorSubcode"));
+                assertEquals("PUBLISH_CONTAINER", error.path("stage").asString());
+                assertEquals(400, error.path("httpStatus").asInt());
+                assertFalse(error.toString().contains("private-marker"));
+                assertFalse(error.toString().contains(text));
+                var events = Files.readAllLines(dir.resolve("events"));
+                assertEquals(
+                        n,
+                        events.stream()
+                                .filter("POST /v1.0/me/threads_publish"::equals)
+                                .count());
+            }
+        }
+    }
+
+    @Test
     void deadline() {
         long limit = Duration.ofSeconds(90).toNanos();
         DesktopTools.checkDeadline(limit - 1);

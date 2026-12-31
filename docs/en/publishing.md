@@ -89,6 +89,7 @@ See [example payloads](tools.md) and [text limits](limitations.md). Submit once.
 
 - **Success.** Verify `postId` in your posts or the target discussion. A `containerId` alone does not establish publication.
 - **CONTAINER_NOT_READY or CONTAINER_FAILED.** This call did not submit the publish request. No background job will complete it. Check the context before deciding whether a new attempt is warranted.
+- **PUBLISH_REJECTED (Desktop, v0.16.0).** Threads returned HTTP 400 at `PUBLISH_CONTAINER`. The text passed local validation. The response alone does not establish why Threads rejected the post. Check `apiErrorCode` and `apiErrorSubcode` if present. Do not retry automatically. Local validation errors return `INVALID_ARGUMENT` without an HTTP status.
 - **PUBLISH_OUTCOME_UNKNOWN, timeout or lost connection.** Stop. Check the account and discussion manually for matching text and author. Do not retry automatically or assume the post failed. If you cannot verify it, leave the outcome unknown.
 
 Example of an uncertain result from the test server, shown as `structuredContent` with `isError=true`

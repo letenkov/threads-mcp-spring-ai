@@ -79,7 +79,7 @@ threads.reply-enabled=true
 ## Диагностика ошибок
 
 Если публикация прервалась, попросите показать поля `code`, `stage`,
-`httpStatus`, `apiErrorCode` и `retryable` из уже полученного результата.
+`httpStatus`, `apiErrorCode`, `apiErrorSubcode` и `retryable` из уже полученного результата.
 Не запускайте инструмент повторно для получения диагностики.
 
 | Этап | Что проверял или выполнял сервер |
