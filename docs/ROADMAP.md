@@ -203,9 +203,10 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
-| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
-| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
+| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24) | Local Profiles in Java CLI | Управлять локальными профилями и запускать выбранный аккаунт из JAR без Python |
+| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
+| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
+| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Open tasks · Открытые задачи
@@ -216,28 +217,22 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.16.0 |
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.17.0 |
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.18.0 |
-| [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.18.0 |
-| [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.18.0 |
-| [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.18.0 |
-| [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.18.0 |
+| [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
+| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.19.0 |
+| [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.19.0 |
+| [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.19.0 |
+| [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.19.0 |
+| [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.19.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#195](https://github.com/letenkov/threads-mcp-spring-ai/issues/195) | Investigate shared quotas and loop protection · Изучить общие квоты и защиту от повторов между репликами | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
 | [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
-| [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | — |
 
 [Meta API findings · Тренды, поиск и собственные ответы](research/meta-api-access.md)
-
-### Local profiles · Локальные профили
-
-[Issue #164](https://github.com/letenkov/threads-mcp-spring-ai/issues/164) is closed. The Python launcher supports [named profiles](en/configuration.md#named-local-profiles). Java CLI support is planned separately in [#167](development/java-profile-cli.md).
-
-Задача #164 закрыта. Загрузчик на Python поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили). Управление профилями через Java CLI запланировано отдельно в [#167](development/java-profile-cli.md).
 
 ### Keyword search · Поиск по ключевым словам
 
@@ -245,7 +240,26 @@ The client must confirm the account, exact text and target before each write.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.16.0 · Observability & Monitoring · Мониторинг и оповещения
+### v0.16.0 · Local Profiles in Java CLI · Локальные профили в Java CLI
+
+The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
+[Task #167](development/java-profile-cli.md) adds profile management to the Java 21 JAR.
+Plan for one account per STDIO process, with no account switching during a session.
+
+Загрузчик Python уже поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили).
+В [#167](development/java-profile-cli.md) планируем управление профилями из JAR на Java 21.
+На каждый аккаунт запускается отдельный процесс STDIO без переключения внутри сессии.
+
+**Acceptance (#167).** Test profile create, list, update, confirmed deletion and
+startup with `--profile work` without Python. Verify file compatibility with the
+Python launcher, account isolation and rejection of invalid profiles without fallback.
+
+**Критерии готовности (#167).** Без Python проверить создание, просмотр списка,
+обновление, удаление с подтверждением и запуск с `--profile work`. Проверить
+совместимость файлов с загрузчиком Python, изоляцию аккаунтов и отказ при ошибке
+профиля без подстановки чужих учётных данных.
+
+### v0.17.0 · Observability & Monitoring · Мониторинг и оповещения
 
 Connect existing Micrometer meters to an opt-in Prometheus registry. Protect
 the scrape endpoint on the existing HTTP server. Keep STDIO free of HTTP ports.
@@ -265,7 +279,7 @@ Simulate failures and rate limits to verify alert firing and recovery.
 секретов и идентификаторов сессий. На тестовых данных вызвать ошибки и превышение
 лимитов, проверить срабатывание и снятие оповещений.
 
-### v0.17.0 · Kubernetes & Helm
+### v0.18.0 · Kubernetes & Helm
 
 Deploy the HTTP image from GHCR by digest with a Helm chart on Minikube.
 Use one replica while quotas and loop protection are process-local.
@@ -286,19 +300,19 @@ Test alert firing and recovery in Minikube.
 сверить защищённый сбор метрик и дашборды из #194. Проверить срабатывание
 и снятие оповещений в Minikube.
 
-### v0.18.0 · Production Readiness · Готовность к эксплуатации
+### v0.19.0 · Production Readiness · Готовность к эксплуатации
 
-[Test plan and report template · План и шаблон отчёта](development/v0.18.0-plan.md)
+[Test plan and report template · План и шаблон отчёта](development/v0.19.0-plan.md)
 
 Run one k6 scenario against the standalone Java 21 JAR, Docker and Kubernetes
 on Minikube. Match the JAR checksum, resource limits and fixtures across single
-instances. Use the monitoring from v0.16.0 and the Helm deployment from v0.17.0.
+instances. Use the monitoring from v0.17.0 and the Helm deployment from v0.18.0.
 Compare results and recommend CPU and memory budgets for each environment.
 
 Повторить один сценарий k6 для JAR без Docker, контейнера Docker и Kubernetes
 в Minikube. Сверить SHA-256 JAR, лимиты ресурсов и тестовые данные. В каждом
-окружении запускать один экземпляр. Использовать мониторинг из v0.16.0 и Helm
-из v0.17.0. Сравнить результаты и подобрать CPU и память для каждой среды.
+окружении запускать один экземпляр. Использовать мониторинг из v0.17.0 и Helm
+из v0.18.0. Сравнить результаты и подобрать CPU и память для каждой среды.
 
 **Acceptance (#81).** Record a reproducible workload, throughput, latency, errors and recovery
 time during simulated Meta and Auth0 outages. Verify monitoring detects failures
