@@ -218,6 +218,7 @@ The client must confirm the account, exact text and target before each write.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
+| [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) | Update Python launcher, tests and guides · Обновить загрузчик Python, тесты и инструкции | Todo | v0.16.0 |
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.19.0 |
@@ -249,6 +250,9 @@ Plan for one account per STDIO process, with no account switching during a sessi
 Загрузчик Python уже поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили).
 В [#167](development/java-profile-cli.md) планируем управление профилями из JAR на Java 21.
 На каждый аккаунт запускается отдельный процесс STDIO без переключения внутри сессии.
+
+[#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) covers Python launcher compatibility, fixture tests and both setup guides.
+В #201 обновим загрузчик Python, тесты совместимости и инструкции на обоих языках.
 
 **Acceptance (#167).** Test profile create, list, update, confirmed deletion and
 startup with `--profile work` without Python. Verify file compatibility with the
