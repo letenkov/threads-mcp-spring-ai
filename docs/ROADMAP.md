@@ -203,7 +203,7 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24) | Local Profiles in Java CLI | Управлять локальными профилями и запускать выбранный аккаунт из JAR без Python |
+| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24) | Local Profiles | Управлять локальными профилями и запускать выбранный аккаунт из JAR без Python |
 | [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
 | [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
 | [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
@@ -240,7 +240,7 @@ The client must confirm the account, exact text and target before each write.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.16.0 · Local Profiles in Java CLI · Локальные профили в Java CLI
+### v0.16.0 · Local Profiles · Локальные профили
 
 The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
 [Task #167](development/java-profile-cli.md) adds profile management to the Java 21 JAR.

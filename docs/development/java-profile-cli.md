@@ -2,7 +2,7 @@
 
 30 декабря 2026 года · [Задача #167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) · [Дорожная карта](../ROADMAP.md)
 
-План [v0.16.0 · Local Profiles in Java CLI](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24).
+План [v0.16.0 · Local Profiles](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24).
 
 ## Решение
 
