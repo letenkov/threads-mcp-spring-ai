@@ -218,7 +218,12 @@ The client must confirm the account, exact text and target before each write.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
-| [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) | Update Python launcher, tests and guides · Обновить загрузчик Python, тесты и инструкции | Todo | v0.16.0 |
+| [#202](https://github.com/letenkov/threads-mcp-spring-ai/issues/202) | Profile format and storage · Формат и хранение профилей | Todo | v0.16.0 |
+| [#203](https://github.com/letenkov/threads-mcp-spring-ai/issues/203) | Profile locking · Защита активного профиля | Todo | v0.16.0 |
+| [#204](https://github.com/letenkov/threads-mcp-spring-ai/issues/204) | Java CLI commands · Команды управления профилями | Todo | v0.16.0 |
+| [#205](https://github.com/letenkov/threads-mcp-spring-ai/issues/205) | Isolated STDIO startup · Запуск STDIO с выбранным профилем | Todo | v0.16.0 |
+| [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) | Python compatibility · Совместимость с Python и инструкции | Todo | v0.16.0 |
+| [#206](https://github.com/letenkov/threads-mcp-spring-ai/issues/206) | Release acceptance · Приёмочные проверки и отчёт | Todo | v0.16.0 |
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.19.0 |
@@ -243,8 +248,10 @@ The client must confirm the account, exact text and target before each write.
 
 ### v0.16.0 · Local Profile Management · Управление локальными профилями
 
+[ADR 015 · Accepted](development/adr/015-local-profile-management.md)
+
 The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
-[Task #167](development/java-profile-cli.md) adds profile management to the Java 21 JAR.
+[Task #167](development/java-profile-cli.md) will add profile management to the Java 21 JAR.
 Plan for one account per STDIO process, with no account switching during a session.
 
 Загрузчик Python уже поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили).
