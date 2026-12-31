@@ -277,6 +277,12 @@ public class ManagedFixture {
                     }
                 }
                 recordEvent(events, event);
+                Path rejection = events.resolveSibling("publish-400.json");
+                if (event.equals("POST /v1.0/me/threads_publish") && Files.exists(rejection)) {
+                    return withStatus(HttpStatus.BAD_REQUEST)
+                            .body(Files.readString(rejection))
+                            .createResponse(request);
+                }
                 if (event.equals("GET /v1.0/74")) {
                     return withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
                             .body(

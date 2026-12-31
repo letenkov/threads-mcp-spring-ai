@@ -32,7 +32,8 @@ Call the selected tool at most once for this authorization. Never retry, rephras
 ## Report the observed outcome
 
 - If the client blocks the call, report the client decision and reason if available. If no MCP code is available, say so. Do not infer `DECLINED` from a generic error.
-- For diagnostics, include the returned `stage`, `httpStatus` and `apiErrorCode` when present. Never guess missing values or include raw upstream data.
+- For diagnostics, include the returned `stage`, `httpStatus`, `apiErrorCode` and `apiErrorSubcode` when present. Never guess missing values or include raw upstream data.
 - Report the actual structured code even when `isError` is true. Stop on `DECLINED`, `CANCELLED`, `NOT_CONFIRMED`, `CONFIRMATION_TIMEOUT` or any other error. `ALREADY_PUBLISHED` refers to an earlier publication.
 - Report a new publication only on a successful result containing `postId`. Include the returned permalink if present. A container ID alone cannot establish success.
+- For `PUBLISH_REJECTED`, report that Threads rejected the publish request. Do not infer a local text error or retry.
 - For `PUBLISH_OUTCOME_UNKNOWN`, lost responses or uncertain delivery, tell the user to check the account and target discussion before any further action. Never claim the post was sent or absent without evidence.

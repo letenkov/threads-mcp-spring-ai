@@ -218,7 +218,7 @@ The client must confirm the account, exact text and target before each write.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
-| [#204](https://github.com/letenkov/threads-mcp-spring-ai/issues/204) | Java CLI commands · Команды управления профилями | In Progress | v0.16.0 |
+| [#210](https://github.com/letenkov/threads-mcp-spring-ai/issues/210) | Desktop publish rejection diagnostics · Диагностика отказа Meta при публикации | In Progress | v0.16.0 |
 | [#205](https://github.com/letenkov/threads-mcp-spring-ai/issues/205) | Isolated STDIO startup · Запуск STDIO с выбранным профилем | Todo | v0.16.0 |
 | [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) | Python compatibility · Совместимость с Python и инструкции | Todo | v0.16.0 |
 | [#206](https://github.com/letenkov/threads-mcp-spring-ai/issues/206) | Release acceptance · Приёмочные проверки и отчёт | Todo | v0.16.0 |
@@ -248,14 +248,17 @@ The client must confirm the account, exact text and target before each write.
 
 [ADR 015 · Accepted](development/adr/015-local-profile-management.md)
 
-The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
-Stages [#202 and #203](development/v0.16.0-review.md) added a strict settings reader and per-name process locks.
+Bug fix [#210](https://github.com/letenkov/threads-mcp-spring-ai/issues/210) distinguishes a Desktop publish rejection from a local validation error.
+Исправление #210 позволит отличить отказ Meta при публикации в Desktop от ошибки локальной проверки текста.
 
-[Task #167](development/java-profile-cli.md) will add profile management to the Java 21 JAR.
+The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
+Stages [#202–204](development/v0.16.0-review.md) added a strict settings reader, per-name process locks and Java CLI commands.
+
+[Task #167](development/java-profile-cli.md) tracks profile management in the Java 21 JAR.
 Plan for one account per STDIO process, with no account switching during a session.
 
 Загрузчик Python уже поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили).
-В [#167](development/java-profile-cli.md) планируем управление профилями из JAR на Java 21.
+В рамках [#167](development/java-profile-cli.md) добавили команды управления профилями из JAR на Java 21 (#204).
 На каждый аккаунт запускается отдельный процесс STDIO без переключения внутри сессии.
 
 [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) covers Python launcher compatibility, fixture tests and both setup guides.

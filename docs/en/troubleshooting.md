@@ -26,7 +26,7 @@ with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
 Confirm with the full operation ID. Press Enter to cancel if unsure. The command
 updates the journal locally. A wrong decision can allow a duplicate.
 
-For API errors, record `stage`, `httpStatus` and `apiErrorCode` when present.
+For API errors, record `stage`, `httpStatus`, `apiErrorCode` and `apiErrorSubcode` when present.
 Keep tokens and raw responses private.
 
 ## Local plugin for v0.15.0

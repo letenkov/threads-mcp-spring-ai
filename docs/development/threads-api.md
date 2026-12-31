@@ -37,10 +37,13 @@ cached by Desktop do not determine read access. Meta checks the token per reques
 ## Desktop publishing diagnostics
 
 The standard ZIP shares [diagnostics](../../examples/experiments/desktop-preview/README.md#диагностика-ошибок)
-with the private preview. Both add `stage`, `httpStatus` and `apiErrorCode` to Desktop write failures at the
-API boundary. The last two fields are nullable. The mapper retains the HTTP
-status when mapping an error response and accepts only nonnegative 32-bit
-integer values from `error.code`. Transport failures and local validation
+with the private preview. Desktop write failures at the API boundary include
+`stage`, nullable `httpStatus`, `apiErrorCode` and `apiErrorSubcode`. Only
+nonnegative signed 32-bit integers from `error.code` and `error.error_subcode`
+are retained independently. Missing or invalid values become `null`.
+At `PUBLISH_CONTAINER` an HTTP 400 that would otherwise yield `INVALID_ARGUMENT`
+becomes `PUBLISH_REJECTED` with `retryable=false`. Specific errors such as
+`PERMISSION_DENIED` keep their codes. Transport failures and local validation
 may lack response metadata. Never expose upstream messages, trace IDs,
 headers, tokens or response bodies. Read tools and standalone writes
 continue to return the original error fields.

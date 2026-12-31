@@ -22,6 +22,7 @@ public final class ApiErrorMapper {
         WRITE_DISABLED("Publishing is disabled.", false),
         CONTAINER_FAILED("Container expired or failed. No publish request was sent.", false),
         CONTAINER_NOT_READY("Container is not ready. No publish request was sent.", false),
+        PUBLISH_REJECTED("Threads rejected publication. Check the diagnostic fields.", false),
         PUBLISH_OUTCOME_UNKNOWN("Outcome unknown. Check Threads manually before attempting another write.", false),
         INVALID_DRAFT("Prepare a new image preview.", false),
         IMAGE_UNAVAILABLE("Image unavailable.", false),
@@ -57,7 +58,7 @@ public final class ApiErrorMapper {
     }
 
     /** Only Desktop publishing exposes these fields. Never include upstream messages or payloads. */
-    public record Diagnostic(Stage stage, Integer httpStatus, Integer apiErrorCode) {}
+    public record Diagnostic(Stage stage, Integer httpStatus, Integer apiErrorCode, Integer apiErrorSubcode) {}
 
     /** Internal token diagnostics never cross the MCP boundary. */
     public enum TokenIssue {
@@ -131,11 +132,18 @@ public final class ApiErrorMapper {
         }
 
         Failure response(int status, JsonNode body) {
-            var code = body == null ? null : body.path("error").path("code");
-            Integer graph = code != null && code.isIntegralNumber() && code.canConvertToInt() && code.asInt() >= 0
-                    ? code.asInt()
+            var error = body == null ? null : body.path("error");
+            return new Failure(
+                    problem,
+                    tokenIssue,
+                    new Diagnostic(null, status, numericField(error, "code"), numericField(error, "error_subcode")));
+        }
+
+        private static Integer numericField(JsonNode error, String field) {
+            var value = error == null ? null : error.path(field);
+            return value != null && value.isIntegralNumber() && value.canConvertToInt() && value.asInt() >= 0
+                    ? value.asInt()
                     : null;
-            return new Failure(problem, tokenIssue, new Diagnostic(null, status, graph));
         }
 
         Failure unknownWrite() {
@@ -148,13 +156,22 @@ public final class ApiErrorMapper {
             if (diagnostic != null && diagnostic.stage() != null) {
                 return this;
             }
+            Problem result = problem;
+            if (stage == Stage.PUBLISH_CONTAINER
+                    && problem.code() == Code.INVALID_ARGUMENT
+                    && diagnostic != null
+                    && Integer.valueOf(400).equals(diagnostic.httpStatus())) {
+                Code code = Code.PUBLISH_REJECTED;
+                result = new Problem(code, code.message, false, null, problem.containerId());
+            }
             return new Failure(
-                    problem,
+                    result,
                     tokenIssue,
                     new Diagnostic(
                             stage,
                             diagnostic == null ? null : diagnostic.httpStatus(),
-                            diagnostic == null ? null : diagnostic.apiErrorCode()));
+                            diagnostic == null ? null : diagnostic.apiErrorCode(),
+                            diagnostic == null ? null : diagnostic.apiErrorSubcode()));
         }
 
         public static Failure circuitOpen(Integer seconds) {
