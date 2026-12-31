@@ -2,4 +2,4 @@
 # Replace the absolute project path. The launcher needs Java 21 on PATH.
 [mcp_servers.threads]
 command = "python3"
-args = ["-I", "/absolute/path/to/threads-mcp-spring-ai/scripts/run_local.py"]
+args = ["-I", "/absolute/path/to/threads-mcp-spring-ai/scripts/run_local.py", "--env-file"]

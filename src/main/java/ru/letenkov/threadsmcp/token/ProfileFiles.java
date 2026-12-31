@@ -14,8 +14,14 @@ final class ProfileFiles {
     private ProfileFiles() {}
 
     static Path base(Path home, String name) throws IOException {
-        if (!LocalProfile.validName(name)
-                || home == null
+        if (!LocalProfile.validName(name)) {
+            throw invalid();
+        }
+        return base(home);
+    }
+
+    static Path base(Path home) throws IOException {
+        if (home == null
                 || !home.isAbsolute()
                 || !home.equals(home.normalize())
                 || home.toString().contains("$")
@@ -54,7 +60,10 @@ final class ProfileFiles {
             if (data.length != size || !before.equals(TokenFile.checkedAttributes(config, uid, false))) {
                 throw invalid();
             }
-            LocalProfile profile = LocalProfile.parse(data);
+            LocalProfile profile = name.equals("default") ? LocalProfile.readDefault(data) : LocalProfile.parse(data);
+            if (profile.userId().isEmpty() && !Files.notExists(config.resolveSibling("token.json"), NOFOLLOW_LINKS)) {
+                throw invalid();
+            }
             if (profile.tokenMode().equals("managed")) {
                 checkStore(config.resolveSibling("token.json"), uid);
             }

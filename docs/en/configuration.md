@@ -9,8 +9,9 @@ Images · [Configure images.properties and select a mode](images.md)
 | How you start the server | Where settings come from |
 |---|---|
 | Desktop ZIP | [Private configuration file](plugin-installation.md). The [Desktop plugin](plugin-installation.md#desktop-publishing-permissions) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
-| Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
-| Python launcher without arguments | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
+| v0.16.0 · Local JAR or Python without arguments | [Default profile](#named-local-profiles) |
+| v0.15.0 · Direct JAR | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
+| v0.15.0 · Python launcher without arguments | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
 | Python launcher with `--profile work` | [Private profile](#named-local-profiles) under `~/.threads-mcp/profiles/work/` |
 | Quick start or smoke script | Credentials deliberately disabled. Use a normal [client configuration](clients.md) for live reads |
 
@@ -99,10 +100,17 @@ Use one `KEY=VALUE` per line with no spaces around the equals sign. Simple match
 
 ## Named local profiles
 
-Run one STDIO process per account on macOS or Linux using the source launcher.
-Without arguments the launcher still reads the project
-`.env`. A named profile never reads that file or another profile as a fallback.
-Desktop ZIP settings are separate.
+In the development build for v0.16.0, running the JAR or Python launcher
+without arguments selects `default`. The first run creates a private template
+at `~/.threads-mcp/profiles/default/config.json` and exits. Run
+`java -jar threads-mcp-spring-ai.jar profile update default` and enter
+`{"userId":"42"}` with your own Threads ID. Supply `THREADS_PROFILE_DEFAULT_ACCESS_TOKEN`
+through the process environment and start again. Keep tokens out of JSON.
+
+Use `--profile work` to select another account. A missing credential never
+selects another profile. Use Python `--env-file` to read the project file
+explicitly. With the released v0.15.0 launcher, omit this flag to read `.env`.
+Desktop ZIP and HTTP use separate settings.
 
 Create the following layout outside the checkout. Use a private physical path
 without symlinks. Each profile or application name starts with a lowercase ASCII
@@ -220,7 +228,7 @@ The same JAR supports three local launch modes. HTTP ignores this flag.
 
 | Launch mode | Enable |
 |---|---|
-| Standalone STDIO | Set `THREADS_TRENDING_ENABLED=true`. The Python launcher without a profile also accepts it in `.env`. Set `THREADS_TRENDING_APPLICATION` to select another application directory. |
+| Standalone STDIO | Set `THREADS_TRENDING_ENABLED=true`. In v0.16.0 use `--env-file` for `.env`, or set `trendingEnabled` in the profile JSON. Set `THREADS_TRENDING_APPLICATION` to select another application directory. |
 | Desktop | Add `threads.trending-enabled=true` to `~/.threads-mcp/config.properties`. Desktop always uses `default`. |
 | Named Python profile | Add `"trendingEnabled": true` to `~/.threads-mcp/profiles/<profile>/config.json`. Replace `default` with the profile name or the optional `"application"` value. |
 

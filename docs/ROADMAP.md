@@ -218,9 +218,7 @@ The client must confirm the account, exact text and target before each write.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
-| [#202](https://github.com/letenkov/threads-mcp-spring-ai/issues/202) | Profile format and storage · Формат и хранение профилей | In Progress | v0.16.0 |
-| [#203](https://github.com/letenkov/threads-mcp-spring-ai/issues/203) | Profile locking · Защита активного профиля | Todo | v0.16.0 |
-| [#204](https://github.com/letenkov/threads-mcp-spring-ai/issues/204) | Java CLI commands · Команды управления профилями | Todo | v0.16.0 |
+| [#204](https://github.com/letenkov/threads-mcp-spring-ai/issues/204) | Java CLI commands · Команды управления профилями | In Progress | v0.16.0 |
 | [#205](https://github.com/letenkov/threads-mcp-spring-ai/issues/205) | Isolated STDIO startup · Запуск STDIO с выбранным профилем | Todo | v0.16.0 |
 | [#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) | Python compatibility · Совместимость с Python и инструкции | Todo | v0.16.0 |
 | [#206](https://github.com/letenkov/threads-mcp-spring-ai/issues/206) | Release acceptance · Приёмочные проверки и отчёт | Todo | v0.16.0 |
@@ -251,6 +249,8 @@ The client must confirm the account, exact text and target before each write.
 [ADR 015 · Accepted](development/adr/015-local-profile-management.md)
 
 The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
+Stages [#202 and #203](development/v0.16.0-review.md) added a strict settings reader and per-name process locks.
+
 [Task #167](development/java-profile-cli.md) will add profile management to the Java 21 JAR.
 Plan for one account per STDIO process, with no account switching during a session.
 

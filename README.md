@@ -128,6 +128,8 @@ flowchart LR
 
 These steps use the standalone JAR. For the ZIP, follow the [private file setup](docs/en/plugin-installation.md#prepare-one-file). The plugin starts in read-only mode unless publishing is enabled.
 
+For a source build with local profile management, [configure the default profile](docs/en/configuration.md#named-local-profiles) before starting local STDIO. The setup below applies to the v0.15.0 download.
+
 1. Obtain a Threads user token with `threads_basic` for profile and posts. Add `threads_manage_insights` for metrics and `threads_read_replies` for discussions. See [Meta authorization](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) or the [setup guide](docs/en/meta-setup.md).
 2. In your [client configuration](docs/en/clients.md), use the absolute path to the verified JAR. Pass `THREADS_ACCESS_TOKEN` through the server process environment. Keep secrets out of JSON, TOML, chat and Git. The direct JAR ignores `.env`. The [optional launcher](docs/en/configuration.md#use-a-private-env-file) reads it.
 3. Restart the client. Call `threads_get_profile` with `{}` and verify the username. Set `THREADS_USER_ID` to the expected numeric profile ID for subsequent checks. Restart after changing settings.

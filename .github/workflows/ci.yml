@@ -150,6 +150,8 @@ jobs:
           TZ=UTC build "$GITHUB_WORKSPACE" "$RUNNER_TEMP/first-assets" verify '-Dtest=!StdioTest,!StdioHandoffTest'
           TZ=Europe/Moscow build "$RUNNER_TEMP/second" "$RUNNER_TEMP/second-assets" package -DskipTests
           diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
+      - name: Check packaged profile commands without Python
+        run: bash scripts/smoke_profiles.sh
       - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
       - name: Check Desktop tool catalogs and confirmation with offline fixtures

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Launch STDIO from the project .env or an isolated named profile on POSIX."""
+"""Launch default or an explicit local profile. Use --env-file for legacy .env."""
+from email.parser import BytesHeaderParser
+from zipfile import BadZipFile, ZipFile
 import json
 import os
 from pathlib import Path
@@ -169,19 +171,37 @@ def profile_settings(name):
 
 
 def main():
-    if os.name != "posix" or not (len(sys.argv) == 1 or (len(sys.argv) == 3 and sys.argv[1] == "--profile")):
-        sys.exit("Run on macOS/Linux with optional --profile NAME.")
-    named = len(sys.argv) == 3
+    args = sys.argv[1:]
+    legacy = args == ["--env-file"]
+    if os.name != "posix" or (args and not legacy and not (
+            len(args) == 2 and args[0] == "--profile" and NAME.fullmatch(args[1]))):
+        sys.exit("Run on macOS/Linux with optional --profile NAME or --env-file.")
     jar = ROOT / "target/threads-mcp-spring-ai.jar"
     if not jar.is_file():
         sys.exit("Build the server with ./mvnw clean verify first.")
-    try:
-        settings = profile_settings(sys.argv[2]) if named else read_settings(ROOT / ".env")
-    except (OSError, ValueError, RuntimeError):
-        if named:
-            sys.exit("Check profile name, config.json, private permissions and profile credentials.")
-        sys.exit("Check .env format, ownership and permissions (chmod 600 .env).")
     env = {key: os.environ[key] for key in ("PATH", "JAVA_HOME", "HOME", "LANG") if key in os.environ}
+    if not legacy:
+        try:
+            with ZipFile(jar) as archive:
+                manifest = BytesHeaderParser().parsebytes(archive.read("META-INF/MANIFEST.MF"))
+            if manifest.get_all("Threads-Profile-CLI") != ["1"]:
+                raise ValueError
+        except (BadZipFile, OSError, KeyError, ValueError):
+            sys.exit("Rebuild the JAR with local profile support.")
+        name = args[1] if args else "default"
+        prefix = "THREADS_PROFILE_" + name.upper() + "_"
+        for suffix in ("ACCESS_TOKEN", "LONG_TOKEN", "TOKEN_ISSUED_AT", "TOKEN_EXPIRES_AT"):
+            key = prefix + suffix
+            if key in os.environ:
+                env[key] = os.environ[key]
+        try:
+            return os.execvpe("java", ["java", "-jar", str(jar), "--profile", name], env)
+        except OSError:
+            sys.exit("Cannot start Java. Check JDK 21 and PATH.")
+    try:
+        settings = read_settings(ROOT / ".env")
+    except (OSError, ValueError, RuntimeError):
+        sys.exit("Check .env format, ownership and permissions (chmod 600 .env).")
     env.update(settings)
     # Bootstrap only. The app secret is never read from the token file or .env.
     if (settings.get("THREADS_TOKEN_MANAGEMENT_ENABLED") == "true"
