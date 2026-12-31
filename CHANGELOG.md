@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Update the [roadmap](docs/ROADMAP.md) to plan Kubernetes and Helm for v0.16.0, monitoring for v0.17.0 and production readiness tests for v0.18.0 before the stable v1.0.0 contract.
+
 ## 0.15.0 — 2026-12-31
 
 ### Added

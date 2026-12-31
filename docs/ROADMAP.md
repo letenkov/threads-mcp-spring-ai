@@ -203,9 +203,10 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
+| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
+| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
+| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Измерить задержки и восстановление под нагрузкой при сбоях Meta и Auth0 |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
-| TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
 
 ### Open tasks · Открытые задачи
 
@@ -215,9 +216,11 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.16.0 |
+| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Test dashboards and alerts · Проверить метрики, дашборд и оповещения | Todo | v0.17.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление под нагрузкой при сбоях Meta и Auth0 | Todo | v0.18.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
+| [#195](https://github.com/letenkov/threads-mcp-spring-ai/issues/195) | Investigate shared quotas and loop protection · Изучить общие квоты и защиту от повторов между репликами | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
@@ -238,31 +241,49 @@ The client must confirm the account, exact text and target before each write.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### Kubernetes and monitoring · Kubernetes и мониторинг
+### v0.16.0 · Kubernetes & Helm
 
-Deploy the HTTP image from GHCR to Minikube with a Helm chart. Start with one
-replica because processes do not share quota state. Configure startup, readiness
-and liveness probes. Expose request counts, errors and rate-limit events to Prometheus.
+Deploy the HTTP image from GHCR by digest with a Helm chart on Minikube.
+Use one replica while quotas and loop protection are process-local.
+Keep credentials outside the chart and its values.
 
-Развернуть HTTP-образ из GHCR в Minikube с помощью Helm-чарта. Начать с одной
-реплики, поскольку процессы не разделяют состояние квот. Настроить проверки
-запуска, готовности и работоспособности. Передавать в Prometheus число запросов,
-ошибок и срабатываний ограничителя.
+Развернуть HTTP-образ из GHCR по digest с помощью Helm-чарта в Minikube.
+Начать с одной реплики, пока каждый процесс отдельно учитывает квоты и повторы.
+Хранить секреты вне чарта и его параметров.
 
-**Acceptance.** Install, restart, upgrade and roll back in Minikube. After each
-step, verify authenticated reads against fixtures and check the metrics.
+**Acceptance (#83).** Test install, restart, upgrade and rollback. After each step,
+check startup, readiness and liveness probes and authenticated reads against fixtures.
 
-**Критерий готовности.** Проверить установку, перезапуск, обновление и откат
-в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
-данных и сверить метрики.
+**Критерии готовности (#83).** Проверить установку, перезапуск, обновление и откат.
+После каждого шага проверить пробы запуска, готовности и работоспособности,
+а также чтение с авторизацией на тестовых данных.
 
-### v0.16.0 · Production Readiness · Готовность к эксплуатации
+### v0.17.0 · Observability & Monitoring · Мониторинг и оповещения
 
-**Acceptance (#81).** Record a reproducible workload, latency, errors and recovery
+Use Prometheus to collect request counts, latency, errors and rate-limit events
+in Minikube. Provide a Grafana dashboard and keep secrets and session IDs out of metrics.
+
+В Minikube настроить сбор числа запросов, задержек, ошибок и срабатываний
+ограничителя через Prometheus. Подготовить дашборд Grafana. Исключить секреты
+и идентификаторы сессий из метрик.
+
+**Acceptance (#194).** Trigger and clear alerts with simulated errors and rate limits.
+Check metrics after restart, upgrade and rollback.
+
+**Критерии готовности (#194).** На тестовых данных вызвать ошибки и превышение
+лимитов, проверить срабатывание и снятие оповещений. Сверить метрики после
+перезапуска, обновления и отката.
+
+### v0.18.0 · Production Readiness · Готовность к эксплуатации
+
+Run the tests on the v0.16.0 Minikube deployment with v0.17.0 monitoring.
+Использовать окружение Minikube из v0.16.0 и мониторинг из v0.17.0.
+
+**Acceptance (#81).** Record a reproducible workload, throughput, latency, errors and recovery
 time during simulated Meta and Auth0 outages. Verify monitoring detects failures
 and recovery never replays writes, including those with unknown outcomes.
 
-**Критерии готовности (#81).** Зафиксировать воспроизводимую нагрузку, задержки,
+**Критерии готовности (#81).** Зафиксировать воспроизводимую нагрузку, пропускную способность, задержки,
 ошибки и время восстановления при имитации отказов Meta и Auth0. Проверить,
 что мониторинг отражает сбои, а при восстановлении сервер не повторяет запись
 даже при неизвестном результате.
