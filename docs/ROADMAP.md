@@ -207,8 +207,7 @@ The client must confirm the account, exact text and target before each write.
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
 | [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
-| [#185](https://github.com/letenkov/threads-mcp-spring-ai/issues/185) | Check session isolation · Изоляция сессий и профилей | In Progress | v0.15.0 |
-| [#186](https://github.com/letenkov/threads-mcp-spring-ai/issues/186) | Check redaction · Секреты в логах, ошибках и метриках | Todo | v0.15.0 |
+| [#186](https://github.com/letenkov/threads-mcp-spring-ai/issues/186) | Check redaction · Секреты в логах, ошибках и метриках | In Progress | v0.15.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |

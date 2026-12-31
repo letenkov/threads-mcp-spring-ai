@@ -53,6 +53,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static ru.letenkov.threadsmcp.RedactionAssertions.assertClean;
+import static ru.letenkov.threadsmcp.RedactionAssertions.assertCleanMeters;
 import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.BLOCKED;
 import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.REAUTHORIZE;
 import static ru.letenkov.threadsmcp.token.TokenLifecycleService.Phase.RETRY;
@@ -262,6 +264,37 @@ class TokenLifecycleServiceTest {
                         .lines()
                         .filter(line -> line.contains("available metadata"))
                         .count());
+    }
+
+    @Test
+    void failedRefreshAndExpiryKeepSensitiveValuesOutOfDiagnostics(CapturedOutput output) {
+        String upstream = "private-refresh-response";
+        String[] markers = {OLD, NEW, upstream};
+        var meters = new SimpleMeterRegistry();
+        try {
+            service.bindMetrics(meters);
+            refresh()
+                    .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                            .header("Retry-After", "120")
+                            .body(upstream + OLD + NEW));
+            service.check();
+            assertEquals(RETRY, service.diagnostics().phase());
+            assertEquals(
+                    1,
+                    meters.get("threads_token_refresh_failures_total").counter().count());
+            assertClean("refresh diagnostics", service.diagnostics().toString(), markers);
+            assertCleanMeters(meters, markers);
+
+            now.set(active.get().expiresAt());
+            service.check();
+            assertEquals(REAUTHORIZE, service.diagnostics().phase());
+            assertEquals(1, meters.get("threads_token_refresh_total").counter().count());
+            assertClean("expiry diagnostics", service.diagnostics().toString(), markers);
+            assertCleanMeters(meters, markers);
+        } finally {
+            meters.close();
+        }
+        assertClean("lifecycle logs", output.getAll(), markers);
     }
 
     @Test
