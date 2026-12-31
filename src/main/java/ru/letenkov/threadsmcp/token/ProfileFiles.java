@@ -14,8 +14,14 @@ final class ProfileFiles {
     private ProfileFiles() {}
 
     static Path base(Path home, String name) throws IOException {
-        if (!LocalProfile.validName(name)
-                || home == null
+        if (!LocalProfile.validName(name)) {
+            throw invalid();
+        }
+        return base(home);
+    }
+
+    static Path base(Path home) throws IOException {
+        if (home == null
                 || !home.isAbsolute()
                 || !home.equals(home.normalize())
                 || home.toString().contains("$")

@@ -12,6 +12,7 @@ import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Non-secret settings from an existing named STDIO profile. */
 record LocalProfile(
@@ -35,6 +36,41 @@ record LocalProfile(
     }
 
     static LocalProfile parse(byte[] bytes) throws IOException {
+        return validate(object(bytes));
+    }
+
+    LocalProfile patch(byte[] bytes) throws IOException {
+        var changes = object(bytes);
+        if (changes.isEmpty()) {
+            throw invalid();
+        }
+        var merged = settings();
+        merged.setAll(changes);
+        var updated = validate(merged);
+        if (!userId.equals(updated.userId())) {
+            throw invalid();
+        }
+        return updated;
+    }
+
+    byte[] encode() {
+        return JSON.writeValueAsBytes(settings());
+    }
+
+    private ObjectNode settings() {
+        var result = JSON.createObjectNode();
+        result.put("userId", userId);
+        result.put("tokenMode", tokenMode);
+        if (application != null) {
+            result.put("application", application);
+        }
+        result.put("writeEnabled", writeEnabled);
+        result.put("autoRefresh", autoRefresh);
+        result.put("trendingEnabled", trendingEnabled);
+        return result;
+    }
+
+    private static ObjectNode object(byte[] bytes) throws IOException {
         if (bytes.length > MAX_BYTES) {
             throw invalid();
         }
@@ -44,21 +80,24 @@ record LocalProfile(
             if (root == null || !root.isObject() || !KEYS.containsAll(root.propertyNames())) {
                 throw invalid();
             }
-            String userId = string(root, "userId", "");
-            String mode = string(root, "tokenMode", "managed");
-            String app = string(root, "application", null);
-            boolean refresh = flag(root, "autoRefresh");
-            if (!userId.matches("[0-9]{1,32}")
-                    || (app != null && !validName(app))
-                    || !(mode.equals("managed") || (mode.equals("manual") && !refresh))) {
-                throw invalid();
-            }
-            return new LocalProfile(
-                    userId, mode, app, flag(root, "writeEnabled"), refresh, flag(root, "trendingEnabled"));
+            return (ObjectNode) root;
         } catch (JacksonException | CharacterCodingException ignored) {
             // Parser exceptions may contain arbitrary user-provided text.
             throw invalid();
         }
+    }
+
+    private static LocalProfile validate(JsonNode root) throws IOException {
+        String userId = string(root, "userId", "");
+        String mode = string(root, "tokenMode", "managed");
+        String app = string(root, "application", null);
+        boolean refresh = flag(root, "autoRefresh");
+        if (!userId.matches("[0-9]{1,32}")
+                || (app != null && !validName(app))
+                || !(mode.equals("managed") || (mode.equals("manual") && !refresh))) {
+            throw invalid();
+        }
+        return new LocalProfile(userId, mode, app, flag(root, "writeEnabled"), refresh, flag(root, "trendingEnabled"));
     }
 
     private static String string(JsonNode root, String key, String fallback) throws IOException {
