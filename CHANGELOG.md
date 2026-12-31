@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add per-profile JVM locks for shared reads and exclusive changes. A stable lock outside each profile protects manual and managed profiles independently of token storage (#203).
 - Add an internal Java reader for existing local profile settings with strict JSON and POSIX file checks. Java and Python share 22 configuration fixtures (#202). The CLI is unchanged.
 
 ### Changed

@@ -18,7 +18,7 @@ final class TokenLock implements AutoCloseable {
     // Closing a second descriptor for the same inode can drop POSIX process locks.
     private static final Set<Object> OPEN = ConcurrentHashMap.newKeySet();
 
-    private final TokenFile source;
+    private final long uid;
     private final Path path;
     private final Object key;
     private final FileChannel channel;
@@ -26,9 +26,13 @@ final class TokenLock implements AutoCloseable {
     private boolean closed;
 
     private TokenLock(TokenFile source, String suffix, boolean create) throws IOException {
-        this.source = source;
-        path = source.file.resolveSibling(source.file.getFileName() + suffix);
-        source.checkDirectory();
+        this(source.file.resolveSibling(source.file.getFileName() + suffix), source.uid, create);
+    }
+
+    private TokenLock(Path path, long uid, boolean create) throws IOException {
+        this.uid = uid;
+        this.path = path;
+        TokenFile.checkDirectory(path, uid);
         if (create) {
             try {
                 Files.createFile(path, TokenFile.privateMode());
@@ -36,7 +40,7 @@ final class TokenLock implements AutoCloseable {
                 // Keep the inode stable across restarts.
             }
         }
-        key = TokenFile.checkFile(path, source.uid);
+        key = TokenFile.checkFile(path, uid);
         if (!OPEN.add(key)) {
             throw busy();
         }
@@ -80,7 +84,14 @@ final class TokenLock implements AutoCloseable {
 
     private static TokenLock acquire(TokenFile source, String suffix, boolean shared, boolean create)
             throws IOException {
-        var handle = new TokenLock(source, suffix, create);
+        return acquire(new TokenLock(source, suffix, create), shared);
+    }
+
+    static TokenLock profile(Path path, long uid, boolean shared) throws IOException {
+        return acquire(new TokenLock(path, uid, true), shared);
+    }
+
+    private static TokenLock acquire(TokenLock handle, boolean shared) throws IOException {
         try {
             if (!handle.tryAcquire(shared)) {
                 throw busy();
@@ -103,8 +114,8 @@ final class TokenLock implements AutoCloseable {
     }
 
     void checkIdentity() throws IOException {
-        source.checkDirectory();
-        if (closed || !channel.isOpen() || !key.equals(TokenFile.checkFile(path, source.uid))) {
+        TokenFile.checkDirectory(path, uid);
+        if (closed || !channel.isOpen() || !key.equals(TokenFile.checkFile(path, uid))) {
             throw new IOException("Invalid token lock");
         }
     }

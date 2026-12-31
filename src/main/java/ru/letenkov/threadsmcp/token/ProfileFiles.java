@@ -13,17 +13,32 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 final class ProfileFiles {
     private ProfileFiles() {}
 
-    static LocalProfile read(Path home, String name) throws IOException {
+    static Path base(Path home, String name) throws IOException {
         if (!LocalProfile.validName(name)
+                || home == null
                 || !home.isAbsolute()
                 || !home.equals(home.normalize())
                 || home.toString().contains("$")
                 || !home.getFileSystem().supportedFileAttributeViews().contains("unix")) {
             throw invalid();
         }
+        return home.resolve(".threads-mcp");
+    }
+
+    static LocalProfile read(Path home, String name) throws IOException {
+        try (var lock = ProfileLock.forUse(home, name)) {
+            return lock.read();
+        } catch (IOException ignored) {
+            throw invalid();
+        }
+    }
+
+    static LocalProfile readLocked(ProfileLock lock) throws IOException {
         try {
+            lock.checkHeld();
             long uid = new UnixSystem().getUid();
-            Path base = home.resolve(".threads-mcp");
+            Path base = lock.base();
+            String name = lock.name();
             Path config = base.resolve("profiles").resolve(name).resolve("config.json");
             checkDirectories(base, config, uid);
             var before = TokenFile.checkedAttributes(config, uid, false);
@@ -43,13 +58,14 @@ final class ProfileFiles {
             if (profile.tokenMode().equals("managed")) {
                 checkStore(config.resolveSibling("token.json"), uid);
             }
+            lock.checkHeld();
             return profile;
         } catch (IOException | UnsupportedOperationException | SecurityException ignored) {
             throw invalid();
         }
     }
 
-    private static void checkDirectories(Path base, Path config, long uid) throws IOException {
+    static void checkDirectories(Path base, Path config, long uid) throws IOException {
         // A non-secret config can belong to a profile named "target". Token storage has stricter rules.
         Path dir = base.getRoot();
         while (true) {
