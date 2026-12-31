@@ -203,8 +203,8 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
-| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
+| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
+| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
 | [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 
@@ -216,8 +216,8 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.16.0 |
-| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Test dashboards and alerts · Проверить метрики, дашборд и оповещения | Todo | v0.17.0 |
+| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.16.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.17.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.18.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.18.0 |
 | [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.18.0 |
@@ -245,7 +245,27 @@ The client must confirm the account, exact text and target before each write.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.16.0 · Kubernetes & Helm
+### v0.16.0 · Observability & Monitoring · Мониторинг и оповещения
+
+Connect existing Micrometer meters to an opt-in Prometheus registry. Protect
+the scrape endpoint on the existing HTTP server. Keep STDIO free of HTTP ports.
+Show calls, latency, tool errors, quota and loop rejections in Grafana.
+
+Подключить существующие метрики Micrometer к Prometheus по явной настройке.
+Ограничить доступ к метрикам на существующем HTTP-сервере. В STDIO порты
+не открывать. Отобразить в Grafana вызовы, задержки, ошибки инструментов,
+отказы по квоте и блокировки повторов.
+
+**Acceptance (#194).** Test standalone Java and Docker with export on and off.
+Check access control, bounded labels and absence of secrets and session IDs.
+Simulate failures and rate limits to verify alert firing and recovery.
+
+**Критерии готовности (#194).** Проверить JAR и Docker с включённым и выключенным
+экспортом. Проверить доступ, ограниченный набор значений меток и отсутствие
+секретов и идентификаторов сессий. На тестовых данных вызвать ошибки и превышение
+лимитов, проверить срабатывание и снятие оповещений.
+
+### v0.17.0 · Kubernetes & Helm
 
 Deploy the HTTP image from GHCR by digest with a Helm chart on Minikube.
 Use one replica while quotas and loop protection are process-local.
@@ -257,26 +277,14 @@ Keep credentials outside the chart and its values.
 
 **Acceptance (#83).** Test install, restart, upgrade and rollback. After each step,
 check startup, readiness and liveness probes and authenticated reads against fixtures.
+Verify protected metrics collection and dashboards from #194 after every step.
+Test alert firing and recovery in Minikube.
 
 **Критерии готовности (#83).** Проверить установку, перезапуск, обновление и откат.
 После каждого шага проверить пробы запуска, готовности и работоспособности,
-а также чтение с авторизацией на тестовых данных.
-
-### v0.17.0 · Observability & Monitoring · Мониторинг и оповещения
-
-Use Prometheus to collect request counts, latency, errors and rate-limit events
-in Minikube. Provide a Grafana dashboard and keep secrets and session IDs out of metrics.
-
-В Minikube настроить сбор числа запросов, задержек, ошибок и срабатываний
-ограничителя через Prometheus. Подготовить дашборд Grafana. Исключить секреты
-и идентификаторы сессий из метрик.
-
-**Acceptance (#194).** Trigger and clear alerts with simulated errors and rate limits.
-Check metrics after restart, upgrade and rollback.
-
-**Критерии готовности (#194).** На тестовых данных вызвать ошибки и превышение
-лимитов, проверить срабатывание и снятие оповещений. Сверить метрики после
-перезапуска, обновления и отката.
+а также чтение с авторизацией на тестовых данных. После каждого шага
+сверить защищённый сбор метрик и дашборды из #194. Проверить срабатывание
+и снятие оповещений в Minikube.
 
 ### v0.18.0 · Production Readiness · Готовность к эксплуатации
 
@@ -284,12 +292,12 @@ Check metrics after restart, upgrade and rollback.
 
 Run one k6 scenario against the standalone Java 21 JAR, Docker and Kubernetes
 on Minikube. Match the JAR checksum, resource limits and fixtures across single
-instances. Use the Helm deployment from v0.16.0 and monitoring from v0.17.0.
+instances. Use the monitoring from v0.16.0 and the Helm deployment from v0.17.0.
 Compare results and recommend CPU and memory budgets for each environment.
 
 Повторить один сценарий k6 для JAR без Docker, контейнера Docker и Kubernetes
 в Minikube. Сверить SHA-256 JAR, лимиты ресурсов и тестовые данные. В каждом
-окружении запускать один экземпляр. Использовать Helm из v0.16.0 и мониторинг
+окружении запускать один экземпляр. Использовать мониторинг из v0.16.0 и Helm
 из v0.17.0. Сравнить результаты и подобрать CPU и память для каждой среды.
 
 **Acceptance (#81).** Record a reproducible workload, throughput, latency, errors and recovery

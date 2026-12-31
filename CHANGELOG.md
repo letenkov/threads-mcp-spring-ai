@@ -5,7 +5,7 @@
 ### Changed
 
 - Plan a [k6 comparison](docs/development/v0.18.0-plan.md) of standalone Java, Docker and Kubernetes under load and during simulated outages (#81, #197–200).
-- Update the [roadmap](docs/ROADMAP.md) to plan Kubernetes and Helm for v0.16.0, monitoring for v0.17.0 and production readiness tests for v0.18.0 before the stable v1.0.0 contract.
+- Update the [roadmap](docs/ROADMAP.md) to plan monitoring for v0.16.0, Kubernetes and Helm for v0.17.0 and production readiness tests for v0.18.0 before the stable v1.0.0 contract.
 
 ## 0.15.0 — 2026-12-31
 
