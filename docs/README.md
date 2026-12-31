@@ -51,6 +51,7 @@
 - [R0 · Замеры чтения через MCP](development/api-resilience-baseline.md) · [R9 · Нагрузка](development/api-resilience-load.md) · [ADR 012](development/adr/012-api-resilience.md) · [План защиты чтений](development/api-resilience-plan.md) · [Исследование](research/api-resilience.md)
 - [Engineering case studies · Инженерные разборы](cases/README.md)
 
+- [ADR 015 · Управление локальными профилями · Accepted](development/adr/015-local-profile-management.md)
 - [План v0.16.0 · Управление локальными профилями](development/java-profile-cli.md)
 - [План v0.19.0 · Нагрузочные испытания JAR, Docker и Kubernetes](development/v0.19.0-plan.md)
 - [План v0.15.0 · Усиление безопасности](development/v0.15.0-plan.md)
