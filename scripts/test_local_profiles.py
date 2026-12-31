@@ -132,6 +132,32 @@ class ProfileTest(unittest.TestCase):
         self.config.unlink()
         self.reject()
 
+    def test_shared_java_profile_contract(self):
+        cases = Path(__file__).resolve().parents[1] / "src/test/resources/fixtures/local-profiles.json"
+        # Exclude first-import requirements so this test isolates the settings contract.
+        self.private(self.work / "token.json", "{}")
+        with patch.dict(os.environ, {"THREADS_PROFILE_WORK_ACCESS_TOKEN": "fixture"}):
+            for case in json.loads(cases.read_text(encoding="utf-8")):
+                with self.subTest(case=case["case"]):
+                    self.private(self.config, case["json"])
+                    if "expected" not in case:
+                        with self.assertRaises(ValueError):
+                            run_local.profile_settings("work")
+                        continue
+                    run_local.profile_settings("work")
+                    config = run_local.profile_config(self.work)
+                    self.assertEqual(case["expected"], [
+                        config["userId"], config.get("tokenMode", "managed"), config.get("application"),
+                        config.get("writeEnabled", False), config.get("autoRefresh", False),
+                        config.get("trendingEnabled", False)])
+        for size in (8192, 8193):
+            self.private(self.config, '{"userId":"42"}'.ljust(size))
+            if size == 8192:
+                self.assertEqual("42", run_local.profile_config(self.work)["userId"])
+            else:
+                with self.assertRaises(ValueError):
+                    run_local.profile_config(self.work)
+
     def test_strict_json(self):
         os.environ["THREADS_PROFILE_WORK_LONG_TOKEN"] = "sample"
         for raw in ('[]', '{', '{}', '{"userId":42}', '{"userId":"١"}', '{"userId":"1","userId":"2"}',
