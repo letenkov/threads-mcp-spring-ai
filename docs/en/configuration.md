@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.14.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.15.0
 
 Images · [Configure images.properties and select a mode](images.md)
 
@@ -39,7 +39,7 @@ properties under `threads.resilience.circuit` and restart the server.
 | `failure-rate-percent` | 50 | Pause at or above this percentage, from 1 to 100 |
 | `open-duration` | 30s | Positive pause before one recovery probe |
 
-In v0.14.0, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
+In v0.15.0, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
 
 Servers allow four concurrent outbound MCP reads per process by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer to change the limit. Owner checks and retries share the same slots.
 
@@ -63,7 +63,7 @@ callers) must be positive. Completed results are never cached.
 
 ### Repeated reads
 
-Use the v0.14.0 JAR and matching launcher. Set these options in the process environment or the
+Use the v0.15.0 JAR and matching launcher. Set these options in the process environment or the
 launcher's private `.env` and restart the server.
 
 | Variable | Default | Allowed values |
@@ -79,7 +79,7 @@ the original error. The fourth identical call during the block returns
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.14.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.14.0.zip).
+This optional macOS/Linux setup needs the [v0.15.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.15.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -149,7 +149,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.14.0 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.15.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 
@@ -204,7 +204,7 @@ edits `.env`. Check [troubleshooting](troubleshooting.md) if startup fails.
 
 > **Warning for experimental builds.** Use Trending Topics at your own risk. [Meta permits](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) displaying trends and related posts only in business apps. Using this feature in consumer apps or transferring or modifying trend data violates [Meta’s rules](https://developers.facebook.com/documentation/threads/trending-topics). App owners must restrict users from transferring or modifying the data. Before use, check where your MCP client sends results, including whether it forwards them to an external model.
 
-The [tool](tools.md#threads_get_trending_topics) is off by default in v0.14.0.
+The [tool](tools.md#threads_get_trending_topics) is off by default in v0.15.0.
 The same JAR supports three local launch modes. HTTP ignores this flag.
 
 1. Obtain a Threads App Access Token for your app. Keep it separate from the user

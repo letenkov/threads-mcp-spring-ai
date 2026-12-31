@@ -4,13 +4,23 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.14.0](releases/v0.14.0.md)**
+**Current release · Текущая версия — [v0.15.0](releases/v0.15.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.15.0](releases/v0.15.0.md) · Security Hardening
+
+Updated runtime libraries and tested token renewal, session isolation and secret handling.
+The MCP tool catalog and configuration are unchanged.
+
+Обновили библиотеки и проверили обновление токенов, изоляцию сессий и защиту
+секретов в диагностике. Каталог инструментов и настройки MCP сохранились.
+
+[Plan · План](development/v0.15.0-plan.md) · [Verification · Проверки](development/v0.15.0-review.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2)
 
 ### [v0.14.0](releases/v0.14.0.md) · Outgoing Replies
 
@@ -193,7 +203,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.15.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/2) | Security Hardening | Проверить зависимости, образы, токены и изоляцию сессий |
 | [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Production Readiness | Проверить нагрузку, мониторинг и восстановление |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 | TBD | Test Kubernetes deployment and monitoring | Проверить развёртывание в Kubernetes и мониторинг |
@@ -206,8 +215,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#80](https://github.com/letenkov/threads-mcp-spring-ai/issues/80) | Review dependencies, images and isolation · Проверить зависимости, образы и изоляцию доступа | Todo | v0.15.0 |
-| [#186](https://github.com/letenkov/threads-mcp-spring-ai/issues/186) | Check redaction · Секреты в логах, ошибках и метриках | In Progress | v0.15.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление при нагрузке и сбоях Meta и Auth0 | Todo | v0.16.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Test Helm and Prometheus on Minikube · Проверить Helm и Prometheus в Minikube | Todo | — |
@@ -248,16 +255,6 @@ step, verify authenticated reads against fixtures and check the metrics.
 **Критерий готовности.** Проверить установку, перезапуск, обновление и откат
 в Minikube. После каждого шага проверить чтение с авторизацией на тестовых
 данных и сверить метрики.
-
-### v0.15.0 · Security Hardening · Усиление безопасности
-
-**Acceptance (#80).** Record dependency and image versions, findings and remediation.
-Test token expiry and renewal with fixtures. Verify session isolation and confirm
-that logs and metrics contain no secrets.
-
-**Критерии готовности (#80).** Зафиксировать версии зависимостей и образов,
-результаты аудита и меры устранения проблем. Проверить истечение и обновление
-токенов на фикстурах, изоляцию сессий и отсутствие секретов в логах и метриках.
 
 ### v0.16.0 · Production Readiness · Готовность к эксплуатации
 
@@ -300,7 +297,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.14.0.
+The [ADR register](development/adr/README.md) records the review against v0.15.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
