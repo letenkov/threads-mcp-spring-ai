@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Propose [ADR 015](docs/development/adr/015-local-profile-management.md) for Java CLI profile management and Python launcher compatibility (#167, #201).
+
 - Plan a [k6 comparison](docs/development/v0.19.0-plan.md) of standalone Java, Docker and Kubernetes under load and during simulated outages (#81, #197–200).
 - Update the [roadmap](docs/ROADMAP.md) to plan Java CLI profile management for v0.16.0 (#167), monitoring for v0.17.0, Kubernetes and Helm for v0.18.0 and production readiness tests for v0.19.0 before the stable v1.0.0 contract.
 
