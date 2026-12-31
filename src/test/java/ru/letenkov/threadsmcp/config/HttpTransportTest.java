@@ -62,6 +62,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static ru.letenkov.threadsmcp.RedactionAssertions.assertClean;
+import static ru.letenkov.threadsmcp.RedactionAssertions.assertCleanMeters;
 import static ru.letenkov.threadsmcp.ToolCatalog.assertCatalog;
 
 class HttpTransportTest {
@@ -551,6 +553,64 @@ class HttpTransportTest {
             assertEquals(0, meters.get("threads.read.active").gauge().value());
             upstream.verifyAndReset();
         }
+    }
+
+    @Test
+    @Timeout(35)
+    @ExtendWith(OutputCaptureExtension.class)
+    void credentialsAndSessionStayOutOfReadAndDenialOutputs(CapturedOutput output) throws Exception {
+        String[] markers;
+        try (var app = start("5m", null, QuotaFixture.class)) {
+            var keys = app.getBean(KeyPair.class);
+            var upstream = app.getBean(QuotaFixture.class);
+            var owner = token(keys, "owner", "threads.read", RESOURCE, 300);
+            var expired = token(keys, "owner", "threads.read", RESOURCE, -300);
+            var other = token(keys, "private-other-subject", "threads.read", RESOURCE, 300);
+            session = openSession(owner);
+            markers = new String[] {
+                session, owner, expired, other, "private-other-subject", "fixture-secret", "private-upstream-marker"
+            };
+            String call =
+                    """
+                    {"jsonrpc":"2.0","id":%d,"method":"tools/call",
+                     "params":{"name":"threads_get_profile","arguments":{}}}
+                    """;
+            var meters = app.getBean(SimpleMeterRegistry.class);
+            for (var denial : Map.of(expired, 401, other, 403).entrySet()) {
+                var response = send(call.formatted(7), denial.getKey(), null);
+                assertClean("HTTP denial", response.body() + response.headers().map(), markers);
+                assertEquals(denial.getValue(), response.statusCode());
+                assertCleanMeters(meters, markers);
+            }
+            upstream.expectOwner();
+            var success = send(call.formatted(9), owner, null);
+            assertCleanResponse(success, markers);
+            assertEquals(
+                    "fixture",
+                    message(success).at("/result/structuredContent/username").asString());
+            upstream.verifyAndReset();
+            assertCleanMeters(meters, markers);
+
+            upstream.expectMissing("me");
+            var failure = send(call.formatted(10), owner, null);
+            assertCleanResponse(failure, markers);
+            var result = message(failure).path("result");
+            assertTrue(result.path("isError").asBoolean());
+            assertEquals("NOT_FOUND", result.at("/structuredContent/code").asString());
+            upstream.verifyAndReset();
+            assertEquals(2, dispatches(meters, "threads_get_profile", "main"));
+            assertCleanMeters(meters, markers);
+        }
+        assertClean("HTTP logs", output.getAll(), markers);
+    }
+
+    private void assertCleanResponse(HttpResponse<String> response, String[] markers) {
+        assertEquals(200, response.statusCode());
+        // The MCP transport includes the current session in the SSE event ID.
+        response.body().lines().forEach(line -> {
+            String value = line.startsWith("id:") ? line.replace(session, "") : line;
+            assertClean("MCP response", value, markers);
+        });
     }
 
     @Test
