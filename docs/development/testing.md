@@ -6,6 +6,8 @@ Run commands at the repository root with Java 21 and Python 3. Use a shell witho
 real Threads credentials. Automated checks require no Meta account. Maven may download
 the wrapper distribution and dependencies.
 
+See the [v0.18.0 k6 test plan](v0.18.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
+
 ## Local image recovery
 
 Use a monotonic test clock to finish a 65-second operation with a confirmed

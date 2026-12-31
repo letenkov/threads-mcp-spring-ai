@@ -51,6 +51,7 @@
 - [R0 · Замеры чтения через MCP](development/api-resilience-baseline.md) · [R9 · Нагрузка](development/api-resilience-load.md) · [ADR 012](development/adr/012-api-resilience.md) · [План защиты чтений](development/api-resilience-plan.md) · [Исследование](research/api-resilience.md)
 - [Engineering case studies · Инженерные разборы](cases/README.md)
 
+- [План v0.18.0 · Нагрузочные испытания JAR, Docker и Kubernetes](development/v0.18.0-plan.md)
 - [План v0.15.0 · Усиление безопасности](development/v0.15.0-plan.md)
 - [План v0.11.0 · Защита от циклических вызовов](development/v0.11.0-plan.md) · [ADR 010](development/adr/010-agent-loop-protection.md) · [Проверки](development/v0.11.0-review.md)
 - [План v0.10.0 · Защита квоты Meta API](development/v0.10.0-plan.md) · [Проверки](development/v0.10.0-review.md)

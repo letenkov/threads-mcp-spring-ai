@@ -205,7 +205,7 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|
 | [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
 | [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
-| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Измерить задержки и восстановление под нагрузкой при сбоях Meta и Auth0 |
+| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Open tasks · Открытые задачи
@@ -218,7 +218,11 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|---|
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.16.0 |
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Test dashboards and alerts · Проверить метрики, дашборд и оповещения | Todo | v0.17.0 |
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Test recovery under load · Проверить восстановление под нагрузкой при сбоях Meta и Auth0 | Todo | v0.18.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.18.0 |
+| [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.18.0 |
+| [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.18.0 |
+| [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.18.0 |
+| [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.18.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#195](https://github.com/letenkov/threads-mcp-spring-ai/issues/195) | Investigate shared quotas and loop protection · Изучить общие квоты и защиту от повторов между репликами | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
@@ -276,8 +280,17 @@ Check metrics after restart, upgrade and rollback.
 
 ### v0.18.0 · Production Readiness · Готовность к эксплуатации
 
-Run the tests on the v0.16.0 Minikube deployment with v0.17.0 monitoring.
-Использовать окружение Minikube из v0.16.0 и мониторинг из v0.17.0.
+[Test plan and report template · План и шаблон отчёта](development/v0.18.0-plan.md)
+
+Run one k6 scenario against the standalone Java 21 JAR, Docker and Kubernetes
+on Minikube. Match the JAR checksum, resource limits and fixtures across single
+instances. Use the Helm deployment from v0.16.0 and monitoring from v0.17.0.
+Compare results and recommend CPU and memory budgets for each environment.
+
+Повторить один сценарий k6 для JAR без Docker, контейнера Docker и Kubernetes
+в Minikube. Сверить SHA-256 JAR, лимиты ресурсов и тестовые данные. В каждом
+окружении запускать один экземпляр. Использовать Helm из v0.16.0 и мониторинг
+из v0.17.0. Сравнить результаты и подобрать CPU и память для каждой среды.
 
 **Acceptance (#81).** Record a reproducible workload, throughput, latency, errors and recovery
 time during simulated Meta and Auth0 outages. Verify monitoring detects failures
