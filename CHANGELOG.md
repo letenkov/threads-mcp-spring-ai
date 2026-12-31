@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.0 — 2026-12-31
+
 ### Added
 
 - Check HTTP responses, logs, token diagnostics and meter metadata for synthetic credentials and session IDs (#186).

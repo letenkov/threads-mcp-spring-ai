@@ -24,7 +24,7 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-Release v0.14.0 defaults to local STDIO for one account. For the optional
+Release v0.15.0 defaults to local STDIO for one account. For the optional
 [HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
 or proxy issues privately. Revoke affected OAuth credentials at their issuer.
 Security-sensitive changes include token handling, logging, unintended writes, target validation
@@ -50,7 +50,7 @@ and [publishing safeguards](docs/en/publishing.md).
 аккаунт. Замените токен в [приватной конфигурации](docs/ru/configuration.md),
 запустите сервер с выключенной записью и сверьте профиль.
 
-## Managed tokens in v0.14.0
+## Managed tokens in v0.15.0
 
 Use one private local directory (0700) outside Git and build outputs for each
 account. Use absolute paths without symlinks. The token and lock files require
@@ -61,7 +61,7 @@ exchange and renewal requests contain credentials in query parameters.
 If the app secret leaks, replace it in the app settings. After revoking a token,
 [initialize a new store](docs/en/configuration.md#recovery-and-rollback).
 
-## Защита токена в v0.14.0
+## Защита токена в v0.15.0
 
 Для каждого аккаунта используйте отдельный локальный каталог (0700) вне Git и
 каталогов сборки. Нужен абсолютный путь без символических ссылок. Файл токена
@@ -84,3 +84,12 @@ Store the App Access Token separately from user credentials. Never include it in
 profile JSON, MCP request or log. The server reads a startup snapshot. To revoke access,
 disable trends and stop all affected processes, then revoke the credential at the issuer.
 Removing the file alone leaves a running process with its snapshot. HTTP cannot opt in.
+
+
+## HTTP event streams · Потоки событий HTTP
+
+The SSE event ID can contain the MCP session ID. Keep raw streams, authorization
+headers and request bodies out of logs. [Verification scope](docs/development/v0.15.0-review.md).
+
+ID события SSE может содержать идентификатор сессии MCP. Не записывайте в журналы
+сырые потоки событий, заголовки авторизации и тела запросов.
