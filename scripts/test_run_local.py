@@ -20,7 +20,7 @@ class LauncherTest(unittest.TestCase):
     def test_only_allowed_environment_reaches_java(self):
         (self.root / "target").mkdir()
         (self.root / "target/threads-mcp-spring-ai.jar").touch()
-        with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py"]), \
+        with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py", "--env-file"]), \
                 patch.dict(os.environ, {"JAVA_TOOL_OPTIONS": "untrusted", "THREADS_ACCESS_TOKEN": "other"}), \
                 patch("os.execvpe") as execute:
             run_local.main()
@@ -101,7 +101,7 @@ class LauncherTest(unittest.TestCase):
             self.file.write_text("THREADS_TOKEN_MANAGEMENT_ENABLED=true\nTHREADS_USER_ID=42\n"
                                  "THREADS_TOKEN_STORAGE_TYPE=file\nTHREADS_TOKEN_STORAGE_PATH=/private/token\n"
                                  "THREADS_ACCESS_TOKEN=fixture\nTHREADS_TOKEN_KIND=" + kind + "\n")
-            with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py"]), \
+            with patch.object(run_local, "ROOT", self.root), patch("sys.argv", ["run_local.py", "--env-file"]), \
                     patch.dict(os.environ, {"THREADS_APP_SECRET": "fake-secret"}), patch("os.execvpe") as execute:
                 run_local.main()
             _, args, env = execute.call_args.args

@@ -10,6 +10,8 @@
 
 ### Changed
 
+- Local STDIO now selects `default` when no profile is specified. First launch creates a private manual template and stops for setup. Use `--profile NAME` for another account or Python `--env-file` for the previous project file. No credential fallback (#167).
+
 - Accept [ADR 015](docs/development/adr/015-local-profile-management.md) for Java CLI profile management and Python launcher compatibility (#167, #201).
 
 - Plan a [k6 comparison](docs/development/v0.19.0-plan.md) of standalone Java, Docker and Kubernetes under load and during simulated outages (#81, #197–200).

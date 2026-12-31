@@ -12,7 +12,7 @@ final class OwnerCommands {
     private OwnerCommands() {}
 
     static boolean runIfRequested(String[] args) {
-        if (Arrays.asList(args).contains("profile")) {
+        if (args.length > 0 && args[0].equals("profile")) {
             System.exit(ProfileCommand.run(args));
             return true;
         }

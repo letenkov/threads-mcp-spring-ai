@@ -7,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 from unittest.mock import patch
 
 import run_local
@@ -20,7 +21,9 @@ class ProfileTest(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.root = self.home / "checkout"
         (self.root / "target").mkdir(parents=True)
-        (self.root / "target/threads-mcp-spring-ai.jar").touch()
+        self.jar = self.root / "target/threads-mcp-spring-ai.jar"
+        with ZipFile(self.jar, "w") as archive:
+            archive.writestr("META-INF/MANIFEST.MF", "Threads-Profile-CLI: 1\n")
         self.launcher = self.root / "scripts/run_local.py"
         self.launcher.parent.mkdir()
         shutil.copyfile(run_local.__file__, self.launcher)
@@ -59,30 +62,44 @@ class ProfileTest(unittest.TestCase):
         return execute.call_args.args[2]
 
     def reject(self):
-        self.launch("--profile", "work", rejected=True)
+        with self.assertRaises((ValueError, OSError)):
+            run_local.profile_settings("work")
+
+    def test_default_and_explicit_profiles_delegate_without_global_credentials(self):
+        os.environ.update(THREADS_PROFILE_DEFAULT_ACCESS_TOKEN="first", THREADS_PROFILE_WORK_ACCESS_TOKEN="second")
+        for args, selected in [((), "default"), (("--profile", "work"), "work")]:
+            with patch.object(run_local, "ROOT", self.root), patch("os.execvpe") as execute, \
+                    patch("sys.argv", ["run_local.py", *args]):
+                run_local.main()
+            _, command, env = execute.call_args.args
+            self.assertEqual(["--profile", selected], command[-2:])
+            keys = [k for k in env if k.startswith("THREADS_")]
+            self.assertEqual(["THREADS_PROFILE_" + selected.upper() + "_ACCESS_TOKEN"], keys)
+        self.jar.write_bytes(b"bad")
+        self.launch(rejected=True)
 
     def test_import_and_restart_are_scoped(self):
         self.reject()
         os.environ["THREADS_PROFILE_WORK_LONG_TOKEN"] = "sample"
-        settings = self.launch("--profile", "work")
+        settings = run_local.profile_settings("work")
         self.assertEqual("sample", settings["THREADS_ACCESS_TOKEN"])
         self.assertEqual("long", settings["THREADS_TOKEN_KIND"])
         self.assertEqual("false", settings["THREADS_WRITE_ENABLED"])
         self.assertEqual("false", settings["THREADS_TOKEN_AUTO_REFRESH_ENABLED"])
         self.assertEqual(str(self.work / "token.json"), settings["THREADS_TOKEN_STORAGE_PATH"])
         self.private(self.work / "token.json", "synthetic-store")
-        restart = self.launch("--profile", "work")
+        restart = run_local.profile_settings("work")
         self.assertNotIn("THREADS_ACCESS_TOKEN", restart)
         self.assertNotIn("THREADS_TOKEN_KIND", restart)
         self.assertNotIn("THREADS_APP_SECRET", restart)
-        self.assertEqual("fallback", self.launch()["THREADS_ACCESS_TOKEN"])
+        self.assertEqual("fallback", self.launch("--env-file")["THREADS_ACCESS_TOKEN"])
 
     def test_manual_requires_dedicated_token(self):
         self.private(self.config, '{"userId":"42","tokenMode":"manual","writeEnabled":true,"application":"default"}')
         os.environ["THREADS_PROFILE_PERSONAL_ACCESS_TOKEN"] = "hidden"
         self.reject()
         os.environ["THREADS_PROFILE_WORK_ACCESS_TOKEN"] = "sample"
-        env = self.launch("--profile", "work")
+        env = run_local.profile_settings("work")
         self.assertEqual("sample", env["THREADS_ACCESS_TOKEN"])
         self.assertEqual("true", env["THREADS_WRITE_ENABLED"])
         self.assertFalse(any("PROFILE_" in k or "TRENDS" in k or "STORAGE" in k for k in env))
@@ -94,12 +111,12 @@ class ProfileTest(unittest.TestCase):
                           THREADS_TRENDING_APPLICATION="foreign")
         config = dict(userId="42", tokenMode="manual")
         self.private(self.config, json.dumps(config))
-        env = self.launch("--profile", "work")
+        env = run_local.profile_settings("work")
         self.assertNotIn("THREADS_TRENDING_ENABLED", env)
         self.assertNotIn("THREADS_TRENDING_APPLICATION", env)
         for extra, expected in [({}, "work"), ({"application": "studio"}, "studio")]:
             self.private(self.config, json.dumps(dict(config, trendingEnabled=True, **extra)))
-            env = self.launch("--profile", "work")
+            env = run_local.profile_settings("work")
             self.assertEqual("true", env["THREADS_TRENDING_ENABLED"])
             self.assertEqual(expected, env["THREADS_TRENDING_APPLICATION"])
         for invalid in ("true", 1, None):
@@ -108,9 +125,9 @@ class ProfileTest(unittest.TestCase):
 
     def test_trends_env_file(self):
         self.private(self.root / ".env", "THREADS_ACCESS_TOKEN=sample\nTHREADS_TRENDING_ENABLED=true\n")
-        self.assertEqual("true", self.launch()["THREADS_TRENDING_ENABLED"])
+        self.assertEqual("true", self.launch("--env-file")["THREADS_TRENDING_ENABLED"])
         self.private(self.root / ".env", "THREADS_ACCESS_TOKEN=sample\nTHREADS_TRENDING_ENABLED=1\n")
-        self.launch(rejected=True)
+        self.launch("--env-file", rejected=True)
 
     def test_auto_refresh_import_needs_dates(self):
         self.private(self.config, '{"userId":"42","autoRefresh":true}')
@@ -119,12 +136,12 @@ class ProfileTest(unittest.TestCase):
         os.environ["THREADS_PROFILE_WORK_TOKEN_ISSUED_AT"] = "2026-01-01T00:00:00Z"
         self.reject()
         os.environ["THREADS_PROFILE_WORK_TOKEN_EXPIRES_AT"] = "2026-02-01T00:00:00Z"
-        env = self.launch("--profile", "work")
+        env = run_local.profile_settings("work")
         self.assertEqual("true", env["THREADS_TOKEN_AUTO_REFRESH_ENABLED"])
         self.assertEqual("2026-02-01T00:00:00Z", env["THREADS_TOKEN_EXPIRES_AT"])
 
     def test_missing_and_invalid_profiles_never_fall_back(self):
-        for name in ("", ".", "..", "Work", "hidden/../work", "/hidden", "a" * 33, "missing"):
+        for name in ("", ".", "..", "Work", "hidden/../work", "/hidden", "a" * 33):
             self.launch("--profile", name, rejected=True)
         self.launch("--profile", rejected=True)
         self.launch("--profile", "work", "--write", rejected=True)
@@ -193,7 +210,7 @@ class ProfileTest(unittest.TestCase):
         stub = self.home / "java"
         stub.write_text('#!/bin/sh\n'
                         'test -z "$THREADS_ACCESS_TOKEN$THREADS_APP_SECRET" || exit 1\n'
-                        'echo "$THREADS_USER_ID:$THREADS_TOKEN_STORAGE_PATH"\n'
+                        'echo "$3:$4"\n'
                         'read line\n')
         stub.chmod(0o700)
         env = dict(os.environ, PATH=str(self.home))
@@ -209,7 +226,7 @@ class ProfileTest(unittest.TestCase):
             for child, directory, user in zip(children, (self.work, personal), ("42", "73")):
                 out, err = child.communicate("done\n", timeout=10)
                 self.assertEqual(0, child.returncode, err)
-                self.assertEqual(f"{user}:{directory / 'token.json'}\n", out)
+                self.assertEqual(f"--profile:{directory.name}\n", out)
         finally:
             for child in children:
                 if child.poll() is None:

@@ -22,6 +22,7 @@ record LocalProfile(
         boolean writeEnabled,
         boolean autoRefresh,
         boolean trendingEnabled) {
+    static final LocalProfile DRAFT = new LocalProfile("", "manual", null, false, false, false);
     static final int MAX_BYTES = 8192;
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]{0,31}");
     private static final Set<String> KEYS =
@@ -39,6 +40,11 @@ record LocalProfile(
         return validate(object(bytes));
     }
 
+    static LocalProfile readDefault(byte[] bytes) throws IOException {
+        var root = object(bytes);
+        return root.equals(DRAFT.settings()) ? DRAFT : validate(root);
+    }
+
     LocalProfile patch(byte[] bytes) throws IOException {
         var changes = object(bytes);
         if (changes.isEmpty()) {
@@ -47,7 +53,7 @@ record LocalProfile(
         var merged = settings();
         merged.setAll(changes);
         var updated = validate(merged);
-        if (!userId.equals(updated.userId())) {
+        if (!userId.isEmpty() && !userId.equals(updated.userId())) {
             throw invalid();
         }
         return updated;
