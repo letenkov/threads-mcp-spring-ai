@@ -1,6 +1,6 @@
 # Install Threads MCP
 
-[Documentation](../README.md) · [Русский](../ru/installation.md) · v0.15.0
+[Documentation](../README.md) · [Русский](../ru/installation.md) · v0.16.0
 
 [Quick start](getting-started.md)
 
@@ -34,8 +34,8 @@ setup you can specify the absolute path to the Java 21 executable.
 
 Save both files from the same release in one dedicated folder. Keep their original names.
 
-- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.15.0/threads-mcp-spring-ai.jar)
-- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.15.0/threads-mcp-spring-ai.jar.sha256)
+- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.16.0/threads-mcp-spring-ai.jar)
+- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.16.0/threads-mcp-spring-ai.jar.sha256)
 
 Open a terminal in that folder. Run the command for your platform.
 
@@ -56,9 +56,14 @@ Expect `threads-mcp-spring-ai.jar: OK`. On Windows, compare the result of
 the hash in the checksum file, ignoring letter case. Windows has not been tested.
 
 > [!IMPORTANT]
-> If verification fails, stop. Check that the names and versions match and download both files again from [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.15.0).
+> If verification fails, stop. Check that the names and versions match and download both files again from [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.16.0).
 
 ## Connect a client
+
+For [local profiles](configuration.md#named-local-profiles), use Java 21 and private POSIX storage.
+With the downloaded JAR, replace `target/threads-mcp-spring-ai.jar` in the examples with its actual path.
+For a named account, replace the Spring argument below with two arguments, `--profile` and the profile name.
+Omit all arguments after the JAR path for `default`. Keep the Spring argument for environment-based startup.
 
 Continue to [MCP Inspector](mcp-inspector.md), or copy the [JSON](../../examples/mcp-client.example.json)
 or [Codex TOML](../../examples/codex.example.toml) settings into your client.

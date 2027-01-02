@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.0 — 2027-01-02
+
 ### Added
 
 - Verify two concurrent STDIO profiles in the packaged JAR, including separate tool lists, lock release, failed startup and restart without credential fallback (#205).

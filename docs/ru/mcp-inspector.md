@@ -1,6 +1,6 @@
 # MCP Inspector без AI-клиента
 
-[Документация](../README.md) · [English](../en/mcp-inspector.md) · v0.15.0
+[Документация](../README.md) · [English](../en/mcp-inspector.md) · v0.16.0
 
 [Inspector](https://github.com/modelcontextprotocol/inspector) запускает локальный сервер Java и позволяет вручную вызвать инструмент. Нужен доверенный компьютер с Java 21, Node.js и npx. Команды рассчитаны на терминал macOS/Linux. CLI проверен на macOS. Шаги для браузера приведены как инструкция, отдельно их не проверяли.
 
@@ -28,29 +28,29 @@ npx -y @modelcontextprotocol/inspector@2.20.0 java -jar "$PWD/threads-mcp-spring
 В сборке v0.16.0 для чтения проектного `.env` укажите `--env-file` сразу после `run_local.py`. В загрузчике v0.15.0 этот флаг не нужен.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/list
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/list
 ```
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_threads --tool-arg limit=51
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_threads --tool-arg limit=51
 ```
 
 **Реальное чтение.** Выполняйте только для согласованного доступа к аккаунту. Сначала сверьте `id` и `username`. При несовпадении остановитесь.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_profile
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_profile
 ```
 
 Затем получите до пяти публикаций. Используйте строковый ID одной из них для просмотра [метрик и ответов](tools.md).
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_threads --tool-arg limit=5
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_threads --tool-arg limit=5
 ```
 
 **Вариант для браузера.** Из той же папки запустите Inspector с загрузчиком.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 python3 -I "$PWD/scripts/run_local.py"
+npx -y @modelcontextprotocol/inspector@2.20.0 python3 -I "$PWD/scripts/run_local.py" --env-file
 ```
 
 Повторите шаги подключения. Выберите инструмент по имени и заполните только поля из `arguments`. Для массива, например `metrics`, добавляйте значения по одному. Завершив работу, остановите Inspector.

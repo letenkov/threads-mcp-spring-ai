@@ -1,6 +1,6 @@
 # Установка Threads MCP
 
-[Документация](../README.md) · [English](../en/installation.md) · v0.15.0
+[Документация](../README.md) · [English](../en/installation.md) · v0.16.0
 
 [Главная](../../README.ru.md) · [Быстрый старт](getting-started.md)
 
@@ -35,8 +35,8 @@ Java в архив не входит.
 
 Сохраните оба файла одного релиза в отдельной папке. Оставьте исходные имена.
 
-- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.15.0/threads-mcp-spring-ai.jar)
-- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.15.0/threads-mcp-spring-ai.jar.sha256)
+- [threads-mcp-spring-ai.jar](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.16.0/threads-mcp-spring-ai.jar)
+- [threads-mcp-spring-ai.jar.sha256](https://github.com/letenkov/threads-mcp-spring-ai/releases/download/v0.16.0/threads-mcp-spring-ai.jar.sha256)
 
 Откройте терминал в этой папке. Выполните команду для своей системы.
 
@@ -57,9 +57,14 @@ sha256sum -c threads-mcp-spring-ai.jar.sha256
 хеш с первым значением из файла контрольной суммы без учёта регистра. Windows не проверялась.
 
 > [!IMPORTANT]
-> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.15.0).
+> Если проверка не прошла, остановитесь. Сверьте имена и версии и заново скачайте оба файла из [GitHub Releases](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.16.0).
 
 ## Подключите клиент
+
+Для [локальных профилей](configuration.md#именованные-локальные-профили) нужны Java 21 и приватное хранилище POSIX.
+Вместо `target/threads-mcp-spring-ai.jar` укажите путь к скачанному JAR.
+Для именованного профиля замените аргумент Spring в примерах двумя аргументами, `--profile` и именем профиля.
+Для `default` уберите все аргументы после пути к JAR. Для запуска через окружение оставьте аргумент Spring.
 
 Перейдите к [MCP Inspector](mcp-inspector.md) или перенесите в клиент настройки из
 [JSON](../../examples/mcp-client.example.json) или [TOML для Codex](../../examples/codex.example.toml).

@@ -1,6 +1,6 @@
 # Use MCP Inspector without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.15.0
+[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.16.0
 
 Use [Inspector](https://github.com/modelcontextprotocol/inspector) to start the local Java server and call a tool yourself. Use a trusted machine with Java 21, Node.js and npx. Commands below use a macOS/Linux shell. The CLI was tested on macOS. Browser steps are guidance and have not been independently verified.
 
@@ -28,29 +28,29 @@ Use a [Threads user token](meta-setup.md) and the [private launcher setup](confi
 For the v0.16.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/list
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/list
 ```
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_threads --tool-arg limit=51
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_threads --tool-arg limit=51
 ```
 
 **Live reads.** Run only if you intend to access this account. First verify `id` and `username`. Stop on mismatch.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_profile
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_profile
 ```
 
 Then read up to five posts. Use the string ID of one item to explore [metrics and replies](tools.md).
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/call --tool-name threads_get_threads --tool-arg limit=5
+npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/call --tool-name threads_get_threads --tool-arg limit=5
 ```
 
 **Browser alternative.** Start Inspector with the launcher from the same directory.
 
 ```bash
-npx -y @modelcontextprotocol/inspector@2.20.0 python3 -I "$PWD/scripts/run_local.py"
+npx -y @modelcontextprotocol/inspector@2.20.0 python3 -I "$PWD/scripts/run_local.py" --env-file
 ```
 
 Repeat the connection steps. Select the tool by name and fill in only the fields from its `arguments`. For an array such as `metrics`, enter one value per element. Stop Inspector when finished.
