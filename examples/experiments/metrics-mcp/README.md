@@ -1,8 +1,7 @@
 # Threads metrics lab · Два MCP-клиента для мониторинга
 
-Локальный эксперимент на macOS с Docker Compose, Python 3 и JAR из ветки
-с экспортом метрик (#219). Не использовать для рабочих данных. Сборка v0.16.0
-без изменений #219 для этого стенда не подходит.
+Локальный эксперимент на macOS с Docker Compose, Python 3 и JAR v0.17.0.
+Используйте только тестовые данные. В v0.16.0 нет экспорта метрик.
 
 - [Prometheus MCP 1.6.2](https://github.com/pab1it0/prometheus-mcp-server/tree/v1.6.2)
   читает выделенный Prometheus через `execute_query`.

@@ -2,14 +2,14 @@
 
 [Documentation](../README.md) · [Requirements](requirements.md) · [Architecture decisions](adr/README.md)
 
-The [v0.16.0 server](../releases/v0.16.0.md) uses Spring AI WebMVC with
+The [v0.17.0 server](../releases/v0.17.0.md) uses Spring AI WebMVC with
 `web-application-type=none` by default. The [HTTP profile](../en/streamable-http.md)
 starts a loopback servlet server instead. Spring Security verifies the caller before
 Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read schemas.
 HTTP sessions are in memory. An external proxy terminates TLS and a separate issuer
 provides OAuth access tokens. The diagram below shows the default STDIO path.
 
-In the development build, [ADR 016](adr/016-http-metrics.md) adds an optional
+In v0.17.0, [ADR 016](adr/016-http-metrics.md) adds an optional
 [metrics chain](../../src/main/java/ru/letenkov/threadsmcp/config/MetricsConfiguration.java)
 before the MCP security chain. Its terminal filter serves a local snapshot
 without invoking MCP, OAuth or Meta. The registry admits only fixed names and labels.
@@ -62,7 +62,7 @@ and [acceptance plan](v0.6.0-plan.md) cover the optional Desktop integration.
 
 The [Desktop preview](../en/images.md) connects the local snapshot reader to
 two optional Desktop tools through DesktopImages. They share the text form guard
-and PublishingService caption validation. In v0.16.0 both image modes register the same two tools.
+and PublishingService caption validation. In v0.17.0 both image modes register the same two tools.
 [ImageConnectionCommand](../../src/main/java/ru/letenkov/threadsmcp/token/ImageConnectionCommand.java)
 runs before Spring startup. After terminal consent, it delegates to
 [ImageConnectionCheck](../../src/main/java/ru/letenkov/threadsmcp/client/ImageConnectionCheck.java).
@@ -203,7 +203,7 @@ across sessions in a process. A transient owner failure counts against the
 requested tool. A successful owner check adds no separate outcome. A recovery
 probe can make one main GET without retrying.
 
-In v0.16.0, [ReadDeadline](../../src/main/java/ru/letenkov/threadsmcp/client/ReadDeadline.java)
+In v0.17.0, [ReadDeadline](../../src/main/java/ru/letenkov/threadsmcp/client/ReadDeadline.java)
 starts before the quota check. The owner check and the main read run sequentially
 on separate virtual threads. The main read and its optional retry share a worker,
 a token snapshot and the time left after owner verification. The calling thread
@@ -262,7 +262,7 @@ the [protocol tests](testing.md) and expected catalogs together.
 
 <a id="token-lifecycle-in-v060"></a>
 
-## Token lifecycle in v0.16.0
+## Token lifecycle in v0.17.0
 
 Both transports share a `ThreadsTokenProvider` for one Threads account. A client
 JWT authenticates the HTTP caller only. By default the provider returns a fixed
@@ -305,9 +305,9 @@ remain internal and require exclusive access to both locks.
 
 <a id="threads-mcp-desktop-plugin-for-v060"></a>
 
-### Threads MCP desktop plugin for v0.16.0
+### Threads MCP desktop plugin for v0.17.0
 
-The [release](../releases/v0.16.0.md) includes a local `threads-mcp` plugin.
+The [release](../releases/v0.17.0.md) includes a local `threads-mcp` plugin.
 The client starts the bundled JAR with Java 21 over STDIO. The plugin disables the bootstrap ping. It exposes nine read tools by default.
 The private file can enable posts and, separately, replies. The HTTP profile remains
 a separate deployment option. The ZIP supports a first launch
