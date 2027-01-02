@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Add optional Prometheus export for loopback Streamable HTTP with a separate collector credential. Track MCP HTTP requests and upstream read outcomes separately from tool results (#219).
+
 ### Changed
 
 - Accept [ADR 016](docs/development/adr/016-http-metrics.md) for HTTP metrics, collector access and rollback (#218).

@@ -227,7 +227,7 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|---|
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#218](https://github.com/letenkov/threads-mcp-spring-ai/issues/218) | Metrics contract and access ADR · [Согласовать состав метрик и доступ](development/adr/016-http-metrics.md) | Done | v0.17.0 |
-| [#219](https://github.com/letenkov/threads-mcp-spring-ai/issues/219) | Prometheus export · Подключить экспорт Prometheus | Todo | v0.17.0 |
+| [#219](https://github.com/letenkov/threads-mcp-spring-ai/issues/219) | Prometheus export · Подключить экспорт Prometheus | In Progress | v0.17.0 |
 | [#220](https://github.com/letenkov/threads-mcp-spring-ai/issues/220) | Access and redaction tests · Проверить доступ и состав меток | Todo | v0.17.0 |
 | [#221](https://github.com/letenkov/threads-mcp-spring-ai/issues/221) | Grafana and alerts · Подготовить дашборд и оповещения | Todo | v0.17.0 |
 | [#222](https://github.com/letenkov/threads-mcp-spring-ai/issues/222) | JAR and Docker acceptance · Провести приёмку JAR и Docker | Todo | v0.17.0 |

@@ -1,5 +1,7 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +52,7 @@ public final class ReadMetrics {
             Counter circuit,
             Counter skipped,
             Counter joined,
+            Map<String, Counter> outcomes,
             AtomicInteger active) {}
 
     private ReadMetrics(Meters meters) {
@@ -63,6 +66,10 @@ public final class ReadMetrics {
         var concurrency = registry.counter("threads.read.rejected", "reason", "concurrency");
         var circuit = registry.counter("threads.read.rejected", "reason", "circuit");
         var skipped = registry.counter("threads.read.retry.skipped", "reason", "budget");
+        var outcomes = new HashMap<String, Counter>();
+        for (String result : Set.of("success", "api_error", "rate_limit", "timeout", "transport_error")) {
+            outcomes.put(result, registry.counter("threads.read.upstream", "result", result));
+        }
         var tools = new HashMap<String, ReadMetrics>();
         for (String tool : TOOLS) {
             var meters = new Meters(
@@ -78,6 +85,7 @@ public final class ReadMetrics {
                     circuit,
                     skipped,
                     registry.counter("threads.read.joined", "tool", tool),
+                    outcomes,
                     active);
             tools.put(tool, new ReadMetrics(meters));
         }
@@ -141,9 +149,30 @@ public final class ReadMetrics {
         attempts.increment();
         meters.active.incrementAndGet();
         try {
-            return exchange.get();
+            T result = exchange.get();
+            meters.outcomes.get("success").increment();
+            return result;
+        } catch (RuntimeException error) {
+            meters.outcomes.get(outcome(error)).increment();
+            throw error;
         } finally {
             meters.active.decrementAndGet();
         }
+    }
+
+    private static String outcome(RuntimeException error) {
+        if (error instanceof Failure failure) {
+            if (failure.problem.code() == Code.RATE_LIMITED
+                    || (failure.diagnostic != null && Integer.valueOf(429).equals(failure.diagnostic.httpStatus()))) {
+                return "rate_limit";
+            }
+            return failure.problem.code() == Code.UPSTREAM_TIMEOUT ? "timeout" : "api_error";
+        }
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SocketTimeoutException || cause instanceof HttpTimeoutException) {
+                return "timeout";
+            }
+        }
+        return "transport_error";
     }
 }

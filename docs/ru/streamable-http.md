@@ -108,3 +108,38 @@ curl -sS -i --max-time 10 "$base/mcp"
    вызвать только `threads_get_profile`. Ожидается ошибка инструмента
    `NOT_AUTHORIZED`. Если вместо неё пришёл HTTP 401, проверьте авторизацию MCP.
    До проверки списка инструментов не передавайте серверу токен реального аккаунта.
+
+## Экспорт Prometheus в сборке из исходников
+
+В опубликованной версии v0.16.0 экспорта нет. В новой сборке добавьте две строки
+в приватный файл настроек HTTP и перезапустите процесс.
+
+~~~properties
+threads.metrics.enabled=true
+threads.metrics.token-file=/absolute/private/metrics.token
+~~~
+
+Сгенерируйте отдельный случайный ключ из 32 байт и запишите его в Base64URL
+без дополнения (43 символа, допустим один LF в конце). Укажите абсолютный путь
+без ссылок к обычному файлу в приватном каталоге вне репозитория. Владелец файла
+должен совпадать с пользователем сервера, права 0400 или 0600. При неверном файле
+сервер остановится. Не используйте для сбора токен Threads или JWT клиента MCP.
+
+На том же хосте настройте сбор через `GET http://127.0.0.1:8080/internal/metrics`.
+Для [Prometheus](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+подготовьте отдельную приватную копию ключа. Не открывайте маршрут на внешнем
+прокси. После смены ключа перезапустите сервер. Для отключения уберите обе
+настройки и перезапустите процесс. STDIO не открывает порт.
+См. [ADR 016](../development/adr/016-http-metrics.md).
+
+~~~yaml
+scrape_configs:
+  - job_name: threads-mcp
+    metrics_path: /internal/metrics
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /absolute/collector/metrics.token
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+~~~

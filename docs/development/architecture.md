@@ -9,6 +9,13 @@ Spring AI dispatches a tool. Both modes reuse the same Threads adapter and read 
 HTTP sessions are in memory. An external proxy terminates TLS and a separate issuer
 provides OAuth access tokens. The diagram below shows the default STDIO path.
 
+In the development build, [ADR 016](adr/016-http-metrics.md) adds an optional
+[metrics chain](../../src/main/java/ru/letenkov/threadsmcp/config/MetricsConfiguration.java)
+before the MCP security chain. Its terminal filter serves a local snapshot
+without invoking MCP, OAuth or Meta. The registry admits only fixed names and labels.
+[HTTP observations](../../src/main/java/ru/letenkov/threadsmcp/config/McpRequestMetrics.java)
+count requests before authorization. Read outcomes and dispatches have different denominators.
+
 The server is a single Java 21 Maven module. A local MCP client starts one process
 for one Threads account. Spring Boot provides configuration and dependency injection.
 Spring AI exposes synchronous MCP tools. The server uses no language model or database.

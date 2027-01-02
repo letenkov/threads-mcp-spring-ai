@@ -1,5 +1,7 @@
 package ru.letenkov.threadsmcp.client;
 
+import java.net.SocketTimeoutException;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -22,6 +24,47 @@ class ReadMetricsTest {
     @AfterEach
     void closeRegistry() {
         registry.close();
+    }
+
+    @Test
+    void externalAttemptsAndLocalRejectionsHaveSeparateOutcomes() {
+        var metrics = ReadMetrics.bind(registry).get("threads_get_profile");
+        var limit = new ApiErrorMapper.Failure(ApiErrorMapper.Code.RATE_LIMITED);
+        assertThrows(
+                ApiErrorMapper.Failure.class,
+                () -> metrics.measure(() -> {
+                    throw limit;
+                }));
+        for (var failure : List.of(
+                limit.response(429, null),
+                limit.response(200, null),
+                new ApiErrorMapper.Failure(ApiErrorMapper.Code.UPSTREAM_ERROR).response(502, null),
+                new IllegalStateException(new SocketTimeoutException()),
+                new IllegalStateException())) {
+            assertSame(
+                    failure,
+                    assertThrows(
+                            RuntimeException.class,
+                            () -> metrics.measure(() -> metrics.dispatch(Phase.MAIN, () -> {
+                                throw failure;
+                            }))));
+        }
+        metrics.dispatch(Phase.RETRY, () -> true);
+        metrics.dispatch(Phase.UNTRACKED, () -> true);
+        assertEquals(
+                1,
+                registry.get("threads.read.rejected")
+                        .tag("reason", "quota")
+                        .counter()
+                        .count());
+        for (String result : List.of("success", "api_error", "timeout", "transport_error", "rate_limit")) {
+            assertEquals(
+                    result.equals("rate_limit") ? 2 : 1,
+                    registry.get("threads.read.upstream")
+                            .tag("result", result)
+                            .counter()
+                            .count());
+        }
     }
 
     @Test
