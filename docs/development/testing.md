@@ -8,8 +8,10 @@ the wrapper distribution and dependencies.
 
 See the [v0.17.0 monitoring plan](v0.17.0-plan.md) for existing meter coverage and JAR and Docker checks.
 
-See the [v0.19.0 k6 test plan](v0.19.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
-Use those measurements in the [v0.20.0 production readiness plan](v0.20.0-plan.md) for outage and recovery tests.
+Verify [plain Kubernetes manifests](v0.18.0-plan.md) first, then repeat the same Minikube checks for the [Helm chart](v0.19.0-plan.md).
+
+See the [v0.20.0 k6 test plan](v0.20.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
+Use those measurements in the [v0.21.0 production readiness plan](v0.21.0-plan.md) for outage and recovery tests.
 
 ## HTTP metrics in v0.17.1
 

@@ -227,9 +227,10 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
-| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
-| [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
+| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes Deployment | Развернуть HTTP-сервер в Minikube через kubectl |
+| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/27) | Helm Chart | Проверить Helm-чарт и опубликовать его в OCI-реестре |
+| [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
+| [v0.21.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Open tasks · Открытые задачи
@@ -240,13 +241,14 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.19.0 |
-| [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.19.0 |
-| [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.19.0 |
-| [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.19.0 |
-| [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.19.0 |
-| [#216](https://github.com/letenkov/threads-mcp-spring-ai/issues/216) | Verify recovery and safe operation · Проверить восстановление и безопасность повторов | Todo | v0.20.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with kubectl · Проверить манифесты в Minikube | Todo | v0.18.0 |
+| [#230](https://github.com/letenkov/threads-mcp-spring-ai/issues/230) | Package and test the Helm chart · Проверить и опубликовать Helm-чарт | Todo | v0.19.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.20.0 |
+| [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.20.0 |
+| [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.20.0 |
+| [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.20.0 |
+| [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.20.0 |
+| [#216](https://github.com/letenkov/threads-mcp-spring-ai/issues/216) | Verify recovery and safe operation · Проверить восстановление и безопасность повторов | Todo | v0.21.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#195](https://github.com/letenkov/threads-mcp-spring-ai/issues/195) | Investigate shared quotas and loop protection · Изучить общие квоты и защиту от повторов между репликами | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
@@ -264,15 +266,16 @@ The client must confirm the account, exact text and target before each write.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
 
-### v0.18.0 · Kubernetes & Helm
+### v0.18.0 · Kubernetes Deployment
 
-Deploy the HTTP image from GHCR by digest with a Helm chart on Minikube.
-Use one replica while quotas and loop protection are process-local.
-Keep credentials outside the chart and its values.
+[Deployment plan · План развёртывания](development/v0.18.0-plan.md)
 
-Развернуть HTTP-образ из GHCR по digest с помощью Helm-чарта в Minikube.
-Начать с одной реплики, пока каждый процесс отдельно учитывает квоты и повторы.
-Хранить секреты вне чарта и его параметров.
+Use kubectl and plain manifests on Minikube. Pin the GHCR image by digest.
+Keep one replica while quotas and loop protection are process-local. Reference existing Secrets.
+
+Развернуть HTTP-образ по digest через kubectl в Minikube без Helm.
+Использовать одну реплику, пока квоты и защита от циклов локальны для процесса.
+Указать ссылки на существующие Secret.
 
 **Acceptance (#83).** Test install, restart, upgrade and rollback. After each step,
 check startup, readiness and liveness probes and authenticated reads against fixtures.
@@ -285,19 +288,31 @@ Test alert firing and recovery in Minikube.
 сверить защищённый сбор метрик и дашборды из #194. Проверить срабатывание
 и снятие оповещений в Minikube.
 
-### v0.19.0 · Load Testing · Нагрузочное тестирование
+### v0.19.0 · Helm Chart
 
-[Test plan and report template · План и шаблон отчёта](development/v0.19.0-plan.md)
+[Chart plan · План разработки чарта](development/v0.19.0-plan.md)
+
+**Acceptance (#230).** Validate values and compare rendered manifests with #83 in CI.
+Repeat the Minikube lifecycle and monitoring checks. Publish a versioned OCI chart
+and verify a clean installation from the registry.
+
+**Критерии готовности (#230).** В CI проверить параметры и сравнить результат
+рендеринга с манифестами #83. Повторить все проверки #83 в Minikube.
+Опубликовать чарт в OCI-реестре и проверить чистую установку из него.
+
+### v0.20.0 · Load Testing · Нагрузочное тестирование
+
+[Test plan and report template · План и шаблон отчёта](development/v0.20.0-plan.md)
 
 Run one k6 scenario against the standalone Java 21 JAR, Docker and Kubernetes
 on Minikube. Match the JAR checksum, resource limits and fixtures across single
-instances. Use the monitoring from v0.17.0 and the Helm deployment from v0.18.0.
+instances. Use the monitoring from v0.17.0 and the Helm deployment from v0.19.0.
 Compare results and recommend CPU and memory budgets for each environment.
 
 Повторить один сценарий k6 для JAR без Docker, контейнера Docker и Kubernetes
 в Minikube. Сверить SHA-256 JAR, лимиты ресурсов и тестовые данные. В каждом
 окружении запускать один экземпляр. Использовать мониторинг из v0.17.0 и Helm
-из v0.18.0. Сравнить результаты и подобрать CPU и память для каждой среды.
+из v0.19.0. Сравнить результаты и подобрать CPU и память для каждой среды.
 
 **Acceptance (#81).** Compare throughput, latency, errors, resource use and protection events
 across at least three runs per environment. Report variation and recommended resource budgets.
@@ -306,15 +321,15 @@ across at least three runs per environment. Report variation and recommended res
 потребление ресурсов и срабатывания защиты минимум в трёх прогонах на среду.
 Показать разброс и обосновать рекомендации по CPU и памяти.
 
-### v0.20.0 · Production Readiness · Готовность к эксплуатации
+### v0.21.0 · Production Readiness · Готовность к эксплуатации
 
-[Recovery plan · План проверки восстановления](development/v0.20.0-plan.md)
+[Recovery plan · План проверки восстановления](development/v0.21.0-plan.md)
 
-**Acceptance (#216).** Use the v0.19.0 baseline to measure recovery from separate Meta and Auth0
+**Acceptance (#216).** Use the v0.20.0 baseline to measure recovery from separate Meta and Auth0
 outages. Verify alert firing and clearing, redaction and absence of automatic write replay
 in offline fixtures. Document operating limits and blockers before v1.0.0.
 
-**Критерии готовности (#216).** На основе замеров v0.19.0 проверить восстановление после
+**Критерии готовности (#216).** На основе замеров v0.20.0 проверить восстановление после
 раздельных отказов Meta и Auth0, срабатывание и снятие оповещений, отсутствие секретов
 в отчётах. На изолированных фикстурах исключить автоматический повтор записи.
 Зафиксировать эксплуатационные ограничения и препятствия для v1.0.0.
