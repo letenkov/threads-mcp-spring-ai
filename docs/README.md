@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.18.0 · Release notes · Описание релиза](releases/v0.18.0.md) ·
+[v0.19.0 · Release notes · Описание релиза](releases/v0.19.0.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.18.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.19.0-review.md)
 
 ## Start here · Начало работы
 
@@ -96,6 +96,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.19.0 | [Helm Chart](releases/v0.19.0.md) | [Verification report](development/v0.19.0-review.md) |
 | v0.18.0 | [Kubernetes Deployment](releases/v0.18.0.md) | [Verification report](development/v0.18.0-review.md) |
 | v0.17.1 | [Publishing Error Diagnostics](releases/v0.17.1.md) | [Verification report](development/v0.17.1-review.md) |
 | v0.17.0 | [Observability & Monitoring](releases/v0.17.0.md) | [Verification report](development/v0.17.0-review.md) |

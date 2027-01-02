@@ -7,6 +7,41 @@
 К Java на `127.0.0.1:8080` идут только discovery и `/mcp`. В базовой
 конфигурации нет Ingress, NodePort, сборщика метрик и тестовых ключей.
 
+## Helm
+
+Используйте Helm 3 в отдельном пространстве имён без установки через kubectl. Чарт 0.19.0 фиксирует HTTP-образ 0.17.1 по digest.
+
+`ghcr.io/letenkov/threads-mcp:0.17.1@sha256:5fee7354bd383f9582e2e8962b97a841c163b1601e2ce561535141d9f1b6f352`
+
+Проверьте контекст kubectl. Создайте пространство имён `threads-lab` и оба [необходимых Secret](../../deploy/helm/threads-mcp/README.md#configuration) в нём. Скопируйте [values.yaml](../../deploy/helm/threads-mcp/values.yaml) в `lab.yaml`. Замените домен, issuer, URL ключей JWKS, subject и имена Secret. Не передавайте ключи и токены в параметрах Helm. Скачайте архив без авторизации и сверьте контрольную сумму перед установкой.
+
+```bash
+helm pull oci://ghcr.io/letenkov/charts/threads-mcp --version 0.19.0
+echo "4b0cbb61b92552c6767dc18f443b08e1681c9943271e556fc06d2c2c94bfb427  threads-mcp-0.19.0.tgz" | shasum -a 256 -c -
+```
+
+Устанавливайте только после успешной проверки.
+
+```bash
+helm install threads-mcp ./threads-mcp-0.19.0.tgz -n threads-lab -f lab.yaml --wait
+helm status threads-mcp -n threads-lab
+```
+
+Для ротации создайте новый Secret, измените его имя в `lab.yaml` и сохраните предыдущий Secret для отката. При перезапуске единственного Pod будет перерыв в работе.
+
+```bash
+helm upgrade threads-mcp ./threads-mcp-0.19.0.tgz -n threads-lab -f lab.yaml --wait
+helm history threads-mcp -n threads-lab
+```
+
+Для возврата к начальной конфигурации убедитесь по истории, что вам нужна ревизия 1.
+
+```bash
+helm rollback threads-mcp 1 -n threads-lab --wait
+```
+
+Чтобы удалить релиз, выполните `helm uninstall threads-mcp -n threads-lab --wait`. Внешние Secret останутся. [Результаты испытаний](../development/v0.19.0-plan.md).
+
 ## Проверка на синтетических данных
 
 Нужны Docker Desktop, Minikube, kubectl с Kustomize, Python 3.10+,

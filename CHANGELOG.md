@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+## 0.19.0 — 2027-01-02
+
 ### Added
 
-- Configure the single-replica HTTP deployment with a [local Helm chart](deploy/helm/threads-mcp/README.md). Set the host, resource budgets and existing Secret names in values (#230).
+- Configure the single-replica HTTP deployment with a [Helm chart](docs/en/kubernetes.md#helm) available from GHCR without login. Set the host, resource budgets and existing Secret names in values (#230).
 
 ### Tests
 
