@@ -152,6 +152,9 @@ jobs:
           diff -qr "$RUNNER_TEMP/first-assets" "$RUNNER_TEMP/second-assets"
       - name: Check packaged profile commands without Python
         run: bash scripts/smoke_profiles.sh
+      - name: Check Python launcher with packaged Java profiles
+        timeout-minutes: 5
+        run: bash scripts/smoke_profiles.sh --python
       - name: MCP STDIO smoke test without credentials
         run: python3 scripts/smoke_stdio.py target/threads-mcp-spring-ai.jar --catalog-out target/stdio-tools.txt
       - name: Check Desktop tool catalogs and confirmation with offline fixtures

@@ -103,7 +103,7 @@ Use one `KEY=VALUE` per line with no spaces around the equals sign. Simple match
 In the development build for v0.16.0, running the JAR or Python launcher
 without arguments selects `default`. The first run creates a private template
 at `~/.threads-mcp/profiles/default/config.json` and exits. Run
-`java -jar threads-mcp-spring-ai.jar profile update default` and enter
+`java -jar target/threads-mcp-spring-ai.jar profile update default` and enter
 `{"userId":"42"}` with your own Threads ID. Supply `THREADS_PROFILE_DEFAULT_ACCESS_TOKEN`
 through the process environment and start again. Keep tokens out of JSON.
 
@@ -111,6 +111,31 @@ Use `--profile work` to select another account. A missing credential never
 selects another profile. Use Python `--env-file` to read the project file
 explicitly. With the released v0.15.0 launcher, omit this flag to read `.env`.
 Desktop ZIP and HTTP use separate settings.
+
+### Create in Java and launch through Python
+
+For the v0.16.0 source build, stop older processes and update the JAR and
+launcher together. From the project root, run this once for a **new** profile.
+
+~~~bash
+java -jar target/threads-mcp-spring-ai.jar profile create work
+~~~
+
+At the prompt, enter `{"userId":"123456789","tokenMode":"manual"}` with
+your own Threads ID. Supply `THREADS_PROFILE_WORK_ACCESS_TOKEN` through the
+client's secure environment. Set the client command to
+`python3 -I /absolute/path/to/scripts/run_local.py --profile work`.
+To run without Python, use `java -jar target/threads-mcp-spring-ai.jar --profile work`.
+
+Existing profiles keep their private `config.json` and managed `token.json`.
+Skip creation for those accounts. If the launcher rejects an old or damaged
+JAR, rebuild from the same checkout. Deleting `default` causes the next
+no-argument launch to create a blank template, even if `work` exists.
+
+To keep your private project file, use `python3 -I scripts/run_local.py --env-file`.
+Omit that flag with the v0.15.0 launcher.
+
+### Manual directory setup for v0.15.0
 
 Create the following layout outside the checkout. Use a private physical path
 without symlinks. Each profile or application name starts with a lowercase ASCII
@@ -186,7 +211,7 @@ THREADS_TOKEN_AUTO_REFRESH_ENABLED=false
    renewal. Never guess them. For a short-lived token use `THREADS_TOKEN_KIND=short`,
    omit dates and inject `THREADS_APP_SECRET` into the launcher's process
    environment for this exchange only. Never put the secret in the file.
-4. Start `python3 -I scripts/run_local.py` from your STDIO client. Call
+4. For v0.15.0 run `python3 -I scripts/run_local.py` (add `--env-file` for the v0.16.0 build) from your STDIO client. Call
    `threads_get_profile` with `{}` and verify the account. Stop the process.
    Remove the initial token, kind and dates from the file and unset the app
    secret. Keep the ID and storage settings. Restart and verify the profile again.

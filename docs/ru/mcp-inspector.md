@@ -25,6 +25,8 @@ npx -y @modelcontextprotocol/inspector@2.20.0 java -jar "$PWD/threads-mcp-spring
 
 **Проверки CLI без обращений к API.** Каждая команда запускает новый процесс. Список инструментов доступен даже с просроченным токеном. Вторая команда должна вернуть `INVALID_ARGUMENT` и код выхода 5, так как размер страницы больше 50.
 
+В сборке v0.16.0 для чтения проектного `.env` укажите `--env-file` сразу после `run_local.py`. В загрузчике v0.15.0 этот флаг не нужен.
+
 ```bash
 npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/list
 ```

@@ -2,6 +2,7 @@
 """Launch default or an explicit local profile. Use --env-file for legacy .env."""
 from email.parser import BytesHeaderParser
 from zipfile import BadZipFile, ZipFile
+from zlib import error as ZlibError
 import json
 import os
 from pathlib import Path
@@ -170,6 +171,19 @@ def profile_settings(name):
     return settings
 
 
+def check_profile_jar(jar):
+    # Only the main manifest section declares the launcher contract.
+    with ZipFile(jar) as archive:
+        path = "META-INF/MANIFEST.MF"
+        if archive.namelist().count(path) != 1:
+            raise ValueError
+        manifest = BytesHeaderParser().parsebytes(archive.read(path))
+        if manifest.defects or manifest.get_all("Threads-Profile-CLI") != ["1"]:
+            raise ValueError
+        if archive.testzip() is not None:
+            raise ValueError
+
+
 def main():
     args = sys.argv[1:]
     legacy = args == ["--env-file"]
@@ -182,11 +196,8 @@ def main():
     env = {key: os.environ[key] for key in ("PATH", "JAVA_HOME", "HOME", "LANG") if key in os.environ}
     if not legacy:
         try:
-            with ZipFile(jar) as archive:
-                manifest = BytesHeaderParser().parsebytes(archive.read("META-INF/MANIFEST.MF"))
-            if manifest.get_all("Threads-Profile-CLI") != ["1"]:
-                raise ValueError
-        except (BadZipFile, OSError, KeyError, ValueError):
+            check_profile_jar(jar)
+        except (BadZipFile, OSError, KeyError, ValueError, RuntimeError, EOFError, ZlibError):
             sys.exit("Rebuild the JAR with local profile support.")
         name = args[1] if args else "default"
         prefix = "THREADS_PROFILE_" + name.upper() + "_"

@@ -25,6 +25,8 @@ Use a [Threads user token](meta-setup.md) and the [private launcher setup](confi
 
 **CLI checks without API access.** Each command starts a new process. Listing works even with an expired token. The second command should return `INVALID_ARGUMENT` and exit 5 because the page limit exceeds 50.
 
+For the v0.16.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+
 ```bash
 npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --method tools/list
 ```

@@ -35,6 +35,8 @@ a synthetic owner and the default policy. Replace the ID and absolute physical
 path. Match the stored policy. Remove bootstrap settings and keep the private
 `.env` at 0600. Start [the launcher](../../scripts/run_local.py) through your MCP client.
 
+For the v0.16.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+
 ```dotenv
 THREADS_USER_ID=42
 THREADS_WRITE_ENABLED=false
