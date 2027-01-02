@@ -4,13 +4,21 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.15.0](releases/v0.15.0.md)**
+**Current release · Текущая версия — [v0.16.0](releases/v0.16.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.16.0](releases/v0.16.0.md) · Local Profile Management
+
+Create, list, update and delete local profiles with Java 21. Local STDIO selects `default` without arguments. Desktop distinguishes a rejected publication from invalid input (#210).
+
+Управление локальными профилями доступно в JAR без Python. При запуске STDIO без аргументов выбирается `default`. В Desktop отказ при публикации теперь можно отличить от ошибки ввода (#210).
+
+[Plan · #167](development/java-profile-cli.md) · [Verification · #206](development/v0.16.0-review.md) · [ADR 015](development/adr/015-local-profile-management.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24)
 
 ### [v0.15.0](releases/v0.15.0.md) · Security Hardening
 
@@ -203,7 +211,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.16.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/24) | Local Profile Management | Управлять локальными профилями и запускать выбранный аккаунт из JAR без Python |
 | [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
 | [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
 | [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
@@ -217,8 +224,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#167](https://github.com/letenkov/threads-mcp-spring-ai/issues/167) | [Manage local profiles in Java · Управление профилями и запуск из JAR без Python](development/java-profile-cli.md) | Todo | v0.16.0 |
-| [#206](https://github.com/letenkov/threads-mcp-spring-ai/issues/206) | Release acceptance · Приёмочные проверки и отчёт | In Progress | v0.16.0 |
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.19.0 |
@@ -240,35 +245,6 @@ The client must confirm the account, exact text and target before each write.
 [Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
-
-### v0.16.0 · Local Profile Management · Управление локальными профилями
-
-[ADR 015 · Accepted](development/adr/015-local-profile-management.md)
-
-Bug fix [#210](https://github.com/letenkov/threads-mcp-spring-ai/issues/210) distinguishes a Desktop publish rejection from a local validation error.
-Исправление #210 позволяет отличить отказ Meta при публикации в Desktop от ошибки локальной проверки текста.
-
-The Python launcher already supports [named profiles](en/configuration.md#named-local-profiles).
-Stages [#202–204](development/v0.16.0-review.md) added a strict settings reader, per-name process locks and Java CLI commands.
-
-[Task #167](development/java-profile-cli.md) tracks profile management in the Java 21 JAR.
-Stage [#205](development/v0.16.0-review.md) verified that each STDIO process keeps its selected account throughout the session.
-
-Загрузчик Python уже поддерживает [именованные профили](ru/configuration.md#именованные-локальные-профили).
-В рамках [#167](development/java-profile-cli.md) добавили команды управления профилями из JAR на Java 21 (#204).
-В #205 проверили отдельный процесс STDIO для каждого аккаунта без переключения внутри сессии.
-
-[#201](https://github.com/letenkov/threads-mcp-spring-ai/issues/201) covers Python launcher compatibility, fixture tests and both setup guides.
-В #201 обновили загрузчик Python, тесты совместимости и инструкции на обоих языках.
-
-**Acceptance (#167).** Test profile create, list, update, confirmed deletion and
-startup with `--profile work` without Python. Verify file compatibility with the
-Python launcher, account isolation and rejection of invalid profiles without fallback.
-
-**Критерии готовности (#167).** Без Python проверить создание, просмотр списка,
-обновление, удаление с подтверждением и запуск с `--profile work`. Проверить
-совместимость файлов с загрузчиком Python, изоляцию аккаунтов и отказ при ошибке
-профиля без подстановки чужих учётных данных.
 
 ### v0.17.0 · Observability & Monitoring · Мониторинг и оповещения
 
@@ -364,7 +340,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.15.0.
+The [ADR register](development/adr/README.md) records the review against v0.16.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
