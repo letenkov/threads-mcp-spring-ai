@@ -35,6 +35,11 @@ class MetricsConfiguration {
     }
 
     @Bean
+    RuntimeMetrics runtimeMetrics(PrometheusMeterRegistry registry) {
+        return new RuntimeMetrics(registry);
+    }
+
+    @Bean
     @Order(1)
     SecurityFilterChain metricsSecurity(
             HttpSecurity http,
@@ -72,6 +77,11 @@ class MetricsConfiguration {
                 "threads_search_posts");
 
         @Override
+        public Meter.Id map(Meter.Id id) {
+            return RuntimeMetrics.describe(id);
+        }
+
+        @Override
         public MeterFilterReply accept(Meter.Id id) {
             int size = id.getTags().size();
             String tool = id.getTag("tool");
@@ -83,7 +93,17 @@ class MetricsConfiguration {
                         case "threads.read.dispatches" -> read
                                 && size == 2
                                 && matches(id, "phase", "owner", "main", "retry");
-                        case "threads.read.active" -> size == 0;
+                        case "threads.read.active",
+                                "threads_token_expires_in_seconds",
+                                "process.uptime.seconds",
+                                "process.cpu.usage",
+                                "process.memory.committed.virtual.bytes",
+                                "jvm.heap.used.bytes",
+                                "jvm.heap.committed.bytes",
+                                "jvm.nonheap.used.bytes",
+                                "jvm.threads.live" -> size == 0 && id.getType() == Meter.Type.GAUGE;
+                        case "jvm.gc.collections", "jvm.gc.collection.seconds" -> size == 0
+                                && id.getType() == Meter.Type.COUNTER;
                         case "threads.read.rejected" -> size == 1
                                 && matches(id, "reason", "quota", "loop", "concurrency", "circuit");
                         case "threads.read.retry.skipped" -> size == 1 && matches(id, "reason", "budget");

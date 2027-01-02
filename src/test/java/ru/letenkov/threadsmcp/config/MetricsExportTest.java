@@ -7,11 +7,13 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.security.KeyPair;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import jakarta.servlet.AsyncEvent;
 import org.junit.jupiter.api.Test;
@@ -82,6 +84,43 @@ class MetricsExportTest {
     }
 
     @Test
+    void boundsSeriesAndReplacesUntrustedDescriptions() {
+        var registry = new MetricsConfiguration().metricsRegistry();
+        try {
+            Gauge.builder("threads_token_expires_in_seconds", () -> 42)
+                    .description("private-value")
+                    .register(registry);
+            int before = registry.getMeters().size();
+            for (int i = 0; i < 100; i++) {
+                String value = "private-value-" + i;
+                registry.counter("threads.read.calls", "tool", value, "outcome", "error")
+                        .increment();
+                registry.counter("threads.read.dispatches", "tool", "threads_get_thread", "phase", value)
+                        .increment();
+                registry.counter("threads.mcp.http.requests", "result", value).increment();
+                registry.counter("threads.read.upstream", "result", value).increment();
+                registry.counter("threads.read.rejected", "reason", value).increment();
+                Gauge.builder("process.cpu.usage", () -> 1)
+                        .tag("session", value)
+                        .register(registry);
+                Gauge.builder("threads_token_expires_in_seconds", () -> 1)
+                        .tag("token", value)
+                        .register(registry);
+            }
+            registry.counter("threads_token_refresh_total").increment();
+            assertEquals(1, before);
+            assertEquals(before, registry.getMeters().size());
+            String body = registry.scrape();
+            assertTrue(body.contains("threads_token_expires_in_seconds 42"));
+            assertTrue(body.contains("# HELP threads_token_expires_in_seconds Seconds until"));
+            assertFalse(body.contains("private-value"));
+            assertFalse(body.contains("threads_token_refresh"));
+        } finally {
+            registry.close();
+        }
+    }
+
+    @Test
     void disabledDoesNotLoadKeyOrExposeRegistry() throws Exception {
         try (var app = start(false, Path.of("missing"))) {
             assertTrue(app.getBeansOfType(PrometheusMeterRegistry.class).isEmpty());
@@ -125,6 +164,18 @@ class MetricsExportTest {
                     get(url, "Authorization", auth, "Origin", "https://example.org")
                             .statusCode());
             assertEquals(401, get(base + "/mcp", "Authorization", auth).statusCode());
+            String jwt = HttpTransportTest.token(
+                    app.getBean(KeyPair.class), "owner", "threads.read", "https://mcp.example.org/mcp", 300);
+            assertEquals(401, get(url, "Authorization", "Bearer " + jwt).statusCode());
+            assertFalse(get(url + "/", "Authorization", auth).body().contains("threads_read"));
+            assertFalse(client.send(
+                            HttpRequest.newBuilder(URI.create(url))
+                                    .header("Authorization", auth)
+                                    .POST(HttpRequest.BodyPublishers.noBody())
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString())
+                    .body()
+                    .contains("threads_read"));
             registry.counter("unrelated").increment();
             registry.counter("threads.read.calls", "tool", "unexpected", "outcome", "error")
                     .increment();
@@ -137,10 +188,30 @@ class MetricsExportTest {
             assertEquals(
                     "no-store", response.headers().firstValue("Cache-Control").orElseThrow());
             String body = response.body();
-            for (String forbidden :
-                    List.of("unrelated", "unexpected", SECRET, "threads_get_my_replies", "threads_loop_rejected")) {
+            for (String forbidden : List.of(
+                    "unrelated",
+                    "unexpected",
+                    SECRET,
+                    jwt,
+                    "synthetic",
+                    "threads_get_my_replies",
+                    "threads_loop_rejected")) {
                 assertFalse(body.contains(forbidden), forbidden);
             }
+            var descriptions =
+                    body.lines().filter(line -> line.startsWith("# HELP ")).toList();
+            assertTrue(descriptions.size() >= 16);
+            for (String line : descriptions) {
+                assertTrue(line.matches("# HELP [a-z0-9_]+ [A-Z].+"), line);
+            }
+            assertTrue(body.contains("process_uptime_seconds "));
+            assertTrue(body.contains("jvm_gc_collections_total "));
+            assertTrue(body.contains("jvm_gc_collection_seconds_total "));
+            assertTrue(body.contains("jvm_heap_used_bytes "));
+            assertTrue(body.contains("jvm_heap_committed_bytes "));
+            assertTrue(body.contains("jvm_nonheap_used_bytes "));
+            assertTrue(body.contains("jvm_threads_live "));
+            assertFalse(body.contains("threads_token_expires_in_seconds"));
             assertTrue(body.contains("threads_read_calls_total"));
             assertTrue(body.contains("threads_mcp_http_requests_total{result=\"4xx\"} 1"));
             assertTrue(body.contains("threads_read_upstream_total"));

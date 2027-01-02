@@ -94,7 +94,7 @@ class HttpTransportTest {
         }
     }
 
-    private String token(KeyPair keys, String subject, String scope, String audience, long lifetime) throws Exception {
+    static String token(KeyPair keys, String subject, String scope, String audience, long lifetime) throws Exception {
         var jwt = new SignedJWT(
                 new JWSHeader(JWSAlgorithm.RS256),
                 new JWTClaimsSet.Builder()
