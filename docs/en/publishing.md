@@ -19,6 +19,18 @@ Keep the user ID in the file. Restart all local sessions after edits. Expect
 nine tools for posts or ten for posts and replies. Tool visibility alone
 does not confirm [token permissions](meta-setup.md).
 
+### One publication at a time
+
+Each Desktop plugin process handles one operation at a time across text posts,
+replies, image preparation and image publishing. An open confirmation form
+keeps the process busy. For example, if you try to reply while confirming
+a post, the reply returns `PUBLISH_BUSY`. The plugin does not queue it.
+
+Another session holding the shared journal lock can also cause this error.
+Wait for the first operation to finish and check the result in Threads.
+Do not retry automatically or delete lock files. Each new publication
+requires its own confirmation.
+
 ### Review before sending
 
 1. For a draft, ask “Use `$threads-mcp:publish-to-threads` to draft a greeting.
