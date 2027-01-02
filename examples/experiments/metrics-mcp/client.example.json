@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "threads-lab-prometheus": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABSOLUTE/PATH/compose.yaml", "run", "--rm", "--no-deps", "-T", "prom-agent"]
+    },
+    "threads-lab-grafana": {
+      "command": "docker",
+      "args": ["compose", "-f", "/ABSOLUTE/PATH/compose.yaml", "run", "--rm", "--no-deps", "-T", "grafana-agent"]
+    }
+  }
+}

@@ -8,6 +8,8 @@
 
 ### Changed
 
+- Document the [isolated Prometheus MCP and Grafana MCP lab](examples/experiments/metrics-mcp/README.md) and its read-only counter check.
+
 - Accept [ADR 016](docs/development/adr/016-http-metrics.md) for HTTP metrics, collector access and rollback (#218).
 - Document the [v0.17.0 monitoring plan](docs/development/v0.17.0-plan.md), existing Micrometer coverage and acceptance checks for Java and Docker (#194).
 - Split the roadmap into [v0.19.0 Load Testing](docs/development/v0.19.0-plan.md) and [v0.20.0 Production Readiness](docs/development/v0.20.0-plan.md) (#81, #216).

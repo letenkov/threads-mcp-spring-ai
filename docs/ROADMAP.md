@@ -245,6 +245,8 @@ The client must confirm the account, exact text and target before each write.
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
 | [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
 
+[Research backlog · Доступ агента к метрикам через отдельный Prometheus MCP](research/prometheus-mcp.md)
+
 [Meta API findings · Тренды, поиск и собственные ответы](research/meta-api-access.md)
 
 ### Keyword search · Поиск по ключевым словам
