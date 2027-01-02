@@ -1,6 +1,6 @@
 # MCP Inspector без AI-клиента
 
-[Документация](../README.md) · [English](../en/mcp-inspector.md) · v0.17.1
+[Документация](../README.md) · [English](../en/mcp-inspector.md) · v0.18.0
 
 [Inspector](https://github.com/modelcontextprotocol/inspector) запускает локальный сервер Java и позволяет вручную вызвать инструмент. Нужен доверенный компьютер с Java 21, Node.js и npx. Команды рассчитаны на терминал macOS/Linux. CLI проверен на macOS. Шаги для браузера приведены как инструкция, отдельно их не проверяли.
 
@@ -25,7 +25,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 java -jar "$PWD/threads-mcp-spring
 
 **Проверки CLI без обращений к API.** Каждая команда запускает новый процесс. Список инструментов доступен даже с просроченным токеном. Вторая команда должна вернуть `INVALID_ARGUMENT` и код выхода 5, так как размер страницы больше 50.
 
-В сборке v0.17.1 для чтения проектного `.env` укажите `--env-file` сразу после `run_local.py`. В загрузчике v0.15.0 этот флаг не нужен.
+В сборке v0.18.0 для чтения проектного `.env` укажите `--env-file` сразу после `run_local.py`. В загрузчике v0.15.0 этот флаг не нужен.
 
 ```bash
 npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/list

@@ -4,7 +4,7 @@
 
 [Русский](../ru/shared-stdio.md) · [Configuration](configuration.md) · [T9 checks](../research/codex-desktop-shared-stdio.md)
 
-**v0.17.1.** The standalone JAR uses an exclusive v1 store by default
+**v0.18.0.** The standalone JAR uses an exclusive v1 store by default
 when token management is enabled. Shared mode requires v2. The plugin
 enables it automatically. Linux installation is unverified.
 
@@ -35,7 +35,7 @@ a synthetic owner and the default policy. Replace the ID and absolute physical
 path. Match the stored policy. Remove bootstrap settings and keep the private
 `.env` at 0600. Start [the launcher](../../scripts/run_local.py) through your MCP client.
 
-For the v0.17.1 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+For the v0.18.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
 
 ```dotenv
 THREADS_USER_ID=42

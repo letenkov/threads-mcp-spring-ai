@@ -2,7 +2,9 @@
 
 English · [Русский](README.ru.md)
 
-**v0.17.1** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+**v0.18.0** · [Documentation Website](https://letenkov.github.io/threads-mcp-spring-ai/en/) · [Local Threads MCP plugin](docs/en/plugin-installation.md)
+
+[Run the read-only HTTP server in Minikube](docs/en/kubernetes.md) with kubectl.
 
 [Monitor Streamable HTTP with Prometheus and Grafana](docs/en/streamable-http.md#optional-prometheus-export). Export is off by default.
 
@@ -33,13 +35,13 @@ when the same owner opens a new HTTP session on this server.
 
 **Choose a connection**
 
-- [v0.17.1 JAR](docs/en/installation.md) for standalone MCP clients.
-- [Local plugin for v0.17.1](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Nine read tools by default in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
+- [v0.18.0 JAR](docs/en/installation.md) for standalone MCP clients.
+- [Local plugin for v0.18.0](docs/en/plugin-installation.md#2-first-launch-of-the-private-zip). Nine read tools by default in local Codex sessions, no tunnel. [30 example prompts](docs/en/examples.md).
 - [Self-hosted ChatGPT Web](docs/en/http-deployment.md) with Docker Compose, HTTPS and OAuth for one owner. Eight read tools.
 - [ChatGPT via OpenAI Tunnel](docs/en/openai-tunnel.md) for a separate HTTP connection.
 
 [![CI](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.17.1-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.17.1)
+[![Release](https://img.shields.io/badge/release-v0.18.0-blue)](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.18.0)
 [![Java 21](https://img.shields.io/badge/Java-21-orange)](docs/en/installation.md)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/letenkov/threads-mcp-spring-ai)](https://m8ven.ai/mcp/letenkov/threads-mcp-spring-ai?s=readme)
@@ -48,9 +50,9 @@ Read posts, inspect discussions and check metrics for one Threads account from a
 Model Context Protocol (MCP) client. Text publishing and replies are optional.
 You can try the server with MCP Inspector without an AI account or model API key.
 
-**[Download v0.17.1](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.17.1)** ·
-[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.17.1.md) ·
-[Verification report](docs/development/v0.17.1-review.md)
+**[Download v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/releases/tag/v0.18.0)** ·
+[Quick start](docs/en/getting-started.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/v0.18.0.md) ·
+[Verification report](docs/development/v0.18.0-review.md)
 
 ## Quick start without a Threads account
 
@@ -67,7 +69,7 @@ npx -y @modelcontextprotocol/inspector@2.20.0 --cli java -jar "$PWD/threads-mcp-
 
 ## What can I do?
 
-In v0.17.1, STDIO and Desktop offer **9 reads** by default. HTTP keeps eight. Desktop offers **13 tools** with posts, replies and images enabled.
+In v0.18.0, STDIO and Desktop offer **9 reads** by default. HTTP keeps eight. Desktop offers **13 tools** with posts, replies and images enabled.
 [Trending Topics](docs/en/configuration.md#trending-topics) adds one local read, bringing the maximum to **14 tools**.
 It requires a separate app token and a business application that can enforce Meta’s data restrictions.
 [Named profiles](docs/en/configuration.md#named-local-profiles) let you run separate STDIO processes for different accounts.
@@ -105,11 +107,11 @@ Image posts default to [offline simulation](docs/en/images.md#try-the-simulation
 
 STDIO is the default. [Streamable HTTP](docs/en/streamable-http.md) supports read-only access.
 
-For ChatGPT Web, use the [prebuilt GHCR image](docs/en/http-deployment.md#ghcr)
+After the v0.18.0 image is published, use the [prebuilt GHCR image](docs/en/http-deployment.md#ghcr)
 for Linux AMD64 or ARM64. Java is included. STDIO works without Docker.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.17.1
+docker pull ghcr.io/letenkov/threads-mcp:0.18.0
 ```
 
 ```mermaid
@@ -118,12 +120,12 @@ flowchart LR
     B -->|HTTPS| C["Meta Threads API"]
 ```
 
-| Client | Support and [verification scope](docs/development/v0.17.1-review.md#client-checks) |
+| Client | Support and [verification scope](docs/development/v0.18.0-review.md#client-checks) |
 |---|---|
 | MCP Inspector | CLI discovery and a credential-free call verified. [Inspector guide](docs/en/mcp-inspector.md) |
 | Codex CLI | Tool discovery verified. [Direct JAR](examples/codex.example.toml) or [POSIX launcher](examples/codex-posix.example.toml). Interactive write approval unverified |
 | Other local STDIO clients | [Example for clients using mcpServers](examples/mcp-client.example.json). Check client-specific support |
-| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.17.1-review.md#client-checks) checked with offline fixtures. Linux installation unverified. No native Windows ZIP support |
+| ChatGPT Desktop · local Codex | [Plugin ZIP](docs/development/v0.18.0-review.md#client-checks) checked with offline fixtures. Linux installation unverified. No native Windows ZIP support |
 | ChatGPT | Read-only via [OpenAI Tunnel](docs/en/openai-tunnel.md). [Self-hosted HTTPS](docs/en/streamable-http.md) verified in Chrome with Auth0 and all eight read tools |
 
 ## Connect your account

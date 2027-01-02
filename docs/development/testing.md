@@ -13,7 +13,7 @@ Verify [plain Kubernetes manifests](v0.18.0-plan.md) first, then repeat the same
 See the [v0.20.0 k6 test plan](v0.20.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
 Use those measurements in the [v0.21.0 production readiness plan](v0.21.0-plan.md) for outage and recovery tests.
 
-## HTTP metrics in v0.17.1
+## HTTP metrics in v0.18.0
 
 Run `./mvnw -B --no-transfer-progress -Dtest=MetricsExportTest,ReadMetricsTest,ArchitectureTest,TokenLifecycleServiceTest test`.
 The tests use a temporary private file and an ephemeral loopback port. Check the
@@ -439,7 +439,7 @@ python3 -m unittest discover -s scripts -p 'test_run_local.py'
 node --test scripts/test_tunnel_settings.mjs
 ```
 
-The v0.17.1 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
+The v0.18.0 server and local launcher accept `THREADS_TOKEN_SHARED_ENABLED=true`
 (default `false`). Shared mode requires an existing private v2 file and both lock
 files on a trusted local POSIX volume. Set management and auto-refresh to true.
 The numeric owner, renewal threshold and check interval must match the store.
@@ -519,12 +519,12 @@ configuration and order expectations so unexpected requests fail the test.
 
 ## CI and release evidence
 
-See the [v0.17.1 verification report](v0.17.1-review.md) for the JAR, ZIP,
+See the [v0.18.0 verification report](v0.18.0-review.md) for the JAR, ZIP,
 client checks and coverage limits.
 
 CI, release documentation checks and plugin packaging share the
 [version rules](../../scripts/release_version.py). A stable release tag
-must match the project version exactly, for example `v0.17.1` for `0.17.1`.
+must match the project version exactly, for example `v0.18.0` for `0.18.0`.
 Local builds also accept a `-SNAPSHOT` suffix.
 
 CI runs on pull requests, pushes to `main`, tags, manual dispatch and
@@ -740,7 +740,7 @@ For a separate manual check see the [client checklist](v0.8.0-plan.md#desktop-ch
 ## Private desktop package
 
 For the current local build, run
-`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.17.1.zip`
+`python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.18.0.zip`
 after packaging. The check uses synthetic credentials and verifies 8, 9 and
 10 tools. Without form support both write tools must return `FORM_UNAVAILABLE`.
 
@@ -792,7 +792,7 @@ A skipped Darwin test on Linux does not count as a macOS result.
 
 ## Desktop image tools
 
-Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.17.1.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
+Run `python3 -B examples/experiments/desktop-preview/check_preview.py --standard target/desktop-import/threads-mcp-0.18.0.zip --images` on a local package built with `scripts/package_plugins.py`. Only simulation grants all three consents. Live fixtures reject each action before network access. The test launches isolated Java processes with synthetic stores and the violet and mint sample. It checks registration, schemas, refusal, cancellation, each negative choice, replay, revocation during both forms and unchanged legacy file contents. Desktop rendering and live Page authorization require separate checks.
 
 ## Offline image publication checks
 
