@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Exercise the packaged owner CLI with no Python, external MCP client or host credentials.
+# Direct JAR by default. Pass --python to exercise the matching launcher with the same fixtures.
 set -Eeuo pipefail
+launcher=direct
+if [[ ${1:-} == --python ]]; then
+    launcher=python
+    shift
+fi
 jar=${1:-target/threads-mcp-spring-ai.jar}
 java_bin=$(command -v java)
 home=$(mktemp -d)
@@ -51,15 +56,30 @@ profile_command 0 delete work <<< 'work'
 [[ ! -e "$dir" && -f "$home/.threads-mcp/profile-locks/work.lock" ]]
 echo "PASS packaged profile commands"
 
+launch_path=/nonexistent
+launch_command=("$java_bin" "-Duser.home=$home" -jar "$jar")
+if [[ $launcher == python ]]; then
+    # The JVM can resolve user.home from the OS account even with a temporary HOME.
+    # Pin it in a private wrapper and keep the checkout's real .env out of reach.
+    mkdir "$home/bin" "$home/scripts" "$home/target"
+    cp scripts/run_local.py "$home/scripts/"
+    cp "$jar" "$home/target/threads-mcp-spring-ai.jar"
+    (umask 077; printf '%s\n' 'THREADS_ACCESS_TOKEN=env-fixture' >"$home/.env")
+    printf '#!/bin/bash\nexec %q %q "$@"\n' "$java_bin" "-Duser.home=$home" >"$home/bin/java"
+    chmod 700 "$home/bin/java"
+    launch_path="$home/bin"
+    launch_command=("$(command -v python3)" -I "$home/scripts/run_local.py")
+fi
+
 # A plain launch creates a draft and refuses even a usable global credential.
 profile_java() {
-    exec env -i HOME="$home" PATH=/nonexistent THREADS_ACCESS_TOKEN=global-fixture THREADS_WRITE_ENABLED=true \
+    exec env -i HOME="$home" PATH="$launch_path" THREADS_ACCESS_TOKEN=global-fixture THREADS_WRITE_ENABLED=true \
         THREADS_PROFILE_DEFAULT_ACCESS_TOKEN="${default_token:-}" THREADS_PROFILE_WORK_ACCESS_TOKEN="$work_token" \
-        SPRING_PROFILES_ACTIVE="$active" "$java_bin" "-Duser.home=$home" -jar "$jar" "$@"
+        SPRING_PROFILES_ACTIVE="$active" "${launch_command[@]}" "$@"
 }
 
 check_output() {
-    if grep -Eq 'global-fixture|default-fixture|work-fixture|store-fixture' "$home/out" "$home/err"; then
+    if grep -Eq 'global-fixture|default-fixture|work-fixture|store-fixture|env-fixture' "$home/out" "$home/err"; then
         exit 1
     fi
 }
@@ -101,7 +121,11 @@ expect_failure --profile ../work
 expect_failure --profile default --profile work
 expect_failure --profile default profile list
 expect_failure --profile default --spring.profiles.active=streamable-http
-active=streamable-http expect_failure --profile default
+if [[ $launcher == direct ]]; then
+    active=streamable-http expect_failure --profile default
+else
+    expect_failure --env-file --profile work
+fi
 expect_failure --profile missing
 [[ ! -e "$home/.threads-mcp/profiles/default" ]]
 expect_failure
@@ -171,7 +195,7 @@ second=
 exec 6<&-
 profile_command 0 delete work <<< 'work'
 expect_failure --profile work
-if grep -Eq 'global-fixture|default-fixture|work-fixture|store-fixture' "$home"/{work,default}.{out,err}; then
+if grep -Eq 'global-fixture|default-fixture|work-fixture|store-fixture|env-fixture' "$home"/{work,default}.{out,err}; then
     exit 1
 fi
 echo "PASS simultaneous profile catalogs, lock lifetime and no fallback"
@@ -186,3 +210,28 @@ profile_command 0 delete work <<< 'work'
 profile_command 0 create work <<< '{"userId":"73","tokenMode":"manual"}'
 check_initialize --profile work
 echo "PASS managed startup failure, redaction and restart"
+
+if [[ $launcher == python ]]; then
+    profile_command 0 delete default <<< 'cancel'
+    grep -q '"userId":"912345"' "$draft"
+    profile_command 0 delete default <<< 'default'
+    check_initialize --env-file
+    [[ ! -e $draft ]]
+    expect_failure
+    grep -q '"userId":""' "$draft"
+    check_initialize --profile work
+
+    # Legacy managed profile, deliberately expired before any owner lookup.
+    legacy="$home/.threads-mcp/profiles/legacy"
+    mkdir -m 700 "$legacy"
+    (umask 077
+     printf '%s\n' '{"userId":"73"}' >"$legacy/config.json"
+     printf '%s\n' '{"version":1,"ownerId":"73","type":"bearer","token":"store-fixture","kind":"LONG","issuedAt":"2020-01-01T00:00:00Z","expiresAt":"2020-02-01T00:00:00Z","lastRefreshedAt":null,"scopes":null}' >"$legacy/token.json")
+    cp "$legacy/config.json" "$home/old-config"
+    cp "$legacy/token.json" "$home/old-token"
+    expect_failure --profile legacy
+    grep -q 'Threads token expired' "$home/err"
+    cmp "$home/old-config" "$legacy/config.json"
+    cmp "$home/old-token" "$legacy/token.json"
+    echo "PASS Python delegation, explicit .env, default recreation and legacy v1 store"
+fi

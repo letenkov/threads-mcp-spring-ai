@@ -96,13 +96,23 @@ are needed. A successful managed login is outside this check.
 Run `python3 -B -m unittest discover -s scripts -p 'test_local_profiles.py'`.
 The [launcher tests](../../scripts/test_local_profiles.py) use temporary homes,
 synthetic credentials and a Java stand-in. Two concurrent processes receive
-distinct IDs and managed store paths. Invalid settings must fail before exec.
+distinct profile names. Invalid arguments and incompatible JARs must fail before exec. Java validates profile files under the profile lock.
 
 On 2026-12-30 two local JAR processes also passed STDIO initialization and
 catalog checks with separate manual profiles, synthetic tokens and write mode
 off (8 tools) or on (10 tools). No tool was called in that check. The standard
 STDIO smoke suite, 912 Java tests and 91 Python tests passed. Real owner
 verification, first import and renewal against Meta were not exercised.
+
+### Python launcher compatibility (#201)
+
+Run `bash scripts/smoke_profiles.sh --python` from the checkout after packaging.
+The test copies the launcher and JAR to a temporary root and pins the JVM home
+there. Java manages the profiles. Python starts both STDIO sessions and
+forwards only the selected account's variables. The test checks explicit
+`--env-file`, cancellation, deletion, a fresh default template and an expired
+v1 fixture. The expired token must fail locally without changing either file.
+The direct JAR check remains independent of Python.
 
 ### HTTP read baseline
 

@@ -11,6 +11,8 @@ Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the f
    - [Python launcher](../../examples/codex-posix.example.toml) for macOS/Linux with a [private .env](configuration.md). Replace the entire script path. Java 21 must be on the client's PATH.
 2. Keep each argument separate. Restart Codex and check the registration privately.
 
+For the v0.16.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+
 ```bash
 codex mcp list
 codex mcp get threads

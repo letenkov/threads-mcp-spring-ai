@@ -78,6 +78,32 @@ class ProfileTest(unittest.TestCase):
         self.jar.write_bytes(b"bad")
         self.launch(rejected=True)
 
+    def test_reject_incompatible_manifest_before_exec(self):
+        for marker in ("", "Threads-Profile-CLI: 2", "Threads-Profile-CLI: 1\nThreads-Profile-CLI: 1",
+                       "Manifest-Version: 1.0\n\nName: file\nThreads-Profile-CLI: 1"):
+            with self.subTest(marker=marker):
+                with ZipFile(self.jar, "w") as archive:
+                    archive.writestr("META-INF/MANIFEST.MF", marker + "\n")
+                self.launch(rejected=True)
+                self.launch("--profile", "work", rejected=True)
+
+    def test_reject_corrupt_entry_even_with_supported_manifest(self):
+        with ZipFile(self.jar, "a") as archive:
+            archive.writestr("fixture.class", b"fixture-data")
+        self.jar.write_bytes(self.jar.read_bytes().replace(b"fixture-data", b"damaged-data"))
+        self.launch("--profile", "work", rejected=True)
+
+    def test_managed_launch_filters_unrelated_environment(self):
+        os.environ.update(THREADS_PROFILE_WORK_LONG_TOKEN="second",
+                          THREADS_PROFILE_WORK_TOKEN_ISSUED_AT="2026-01-01T00:00:00Z",
+                          THREADS_PROFILE_WORK_TOKEN_EXPIRES_AT="2026-02-01T00:00:00Z",
+                          THREADS_PROFILE_WORK_OTHER_LONG_TOKEN="unrelated",
+                          THREADS_PROFILE_DEFAULT_LONG_TOKEN="first",
+                          JAVA_TOOL_OPTIONS="unrelated", SPRING_PROFILES_ACTIVE="streamable-http")
+        env = self.launch("--profile", "work")
+        self.assertEqual({"PATH", "HOME", "THREADS_PROFILE_WORK_LONG_TOKEN",
+                          "THREADS_PROFILE_WORK_TOKEN_ISSUED_AT", "THREADS_PROFILE_WORK_TOKEN_EXPIRES_AT"}, set(env))
+
     def test_import_and_restart_are_scoped(self):
         self.reject()
         os.environ["THREADS_PROFILE_WORK_LONG_TOKEN"] = "sample"

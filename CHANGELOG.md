@@ -12,6 +12,7 @@
 
 ### Changed
 
+- The Python profile launcher checks the JAR manifest and archive integrity before passing credentials to Java. Rebuild the JAR and update the launcher together (#201).
 - Local STDIO now selects `default` when no profile is specified. First launch creates a private manual template and stops for setup. Use `--profile NAME` for another account or Python `--env-file` for the previous project file. No credential fallback (#167).
 
 - Accept [ADR 015](docs/development/adr/015-local-profile-management.md) for Java CLI profile management and Python launcher compatibility (#167, #201).
