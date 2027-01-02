@@ -1,0 +1,107 @@
+{{- if eq .Values.existingSecrets.settings .Values.existingSecrets.tls }}
+{{- fail "Use separate settings and TLS Secrets" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: threads-mcp
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {app: threads-mcp}
+  template:
+    metadata:
+      labels: {app: threads-mcp}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mcp
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:{{ toYaml .Values.resources.mcp | nindent 12 }}
+          envFrom:
+            - configMapRef: {name: threads-http}
+          volumeMounts:
+            - {name: settings, mountPath: /run/threads, readOnly: true}
+            - {name: checks, mountPath: /checks, readOnly: true}
+            - {name: java-tmp, mountPath: /tmp}
+          startupProbe:
+            exec: {command: [/bin/bash, /checks/probe.sh, startup]}
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 40
+          readinessProbe:
+            exec: {command: [/bin/bash, /checks/probe.sh, ready]}
+            periodSeconds: 10
+            timeoutSeconds: 4
+            failureThreshold: 2
+          livenessProbe:
+            exec: {command: [/bin/bash, /checks/probe.sh, live]}
+            periodSeconds: 20
+            timeoutSeconds: 4
+            failureThreshold: 4
+        - name: proxy
+          image: {{ .Values.proxyImage | quote }}
+          command: [nginx, -g, "daemon off;"]
+          ports:
+            - {name: https, containerPort: 8443}
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:{{ toYaml .Values.resources.proxy | nindent 12 }}
+          env:
+            - name: PROBE_HOST
+              valueFrom:
+                configMapKeyRef: {name: threads-http, key: PROBE_HOST}
+          volumeMounts:
+            - {name: tls, mountPath: /run/tls, readOnly: true}
+            - {name: nginx, mountPath: /etc/nginx, readOnly: true}
+            - {name: proxy-tmp, mountPath: /tmp}
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  test "$(curl -sS --noproxy '*' --max-time 3 --cacert /run/tls/ca.pem \
+                    --resolve "$PROBE_HOST:8443:127.0.0.1" -o /dev/null -w '%{http_code}' \
+                    "https://$PROBE_HOST:8443/.well-known/oauth-protected-resource/mcp")" = 200
+            periodSeconds: 10
+            timeoutSeconds: 4
+          livenessProbe:
+            tcpSocket: {port: https}
+            periodSeconds: 20
+      volumes:
+        - name: settings
+          secret: {secretName: {{ .Values.existingSecrets.settings | quote }}, defaultMode: 0440}
+        - name: checks
+          configMap:
+            name: threads-checks
+            items: [{key: probe.sh, path: probe.sh}]
+        - name: nginx
+          configMap: {name: threads-proxy}
+        - name: tls
+          secret: {secretName: {{ .Values.existingSecrets.tls | quote }}, defaultMode: 0440}
+        - name: java-tmp
+          emptyDir: {medium: Memory, sizeLimit: 64Mi}
+        - name: proxy-tmp
+          emptyDir: {medium: Memory, sizeLimit: 16Mi}

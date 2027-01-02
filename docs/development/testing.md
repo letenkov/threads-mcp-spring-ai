@@ -10,6 +10,21 @@ See the [v0.17.0 monitoring plan](v0.17.0-plan.md) for existing meter coverage a
 
 Verify [plain Kubernetes manifests](v0.18.0-plan.md) first, then repeat the same Minikube checks for the [Helm chart](v0.19.0-plan.md).
 
+For the [local Helm chart](../../deploy/helm/threads-mcp/README.md), run
+`python3 -B deploy/helm/check.py` with Helm and kubectl on PATH. It runs strict lint,
+renders the chart and its archive, tests overrides and rejects invalid settings.
+It compares the default resources with `kubectl kustomize deploy/kubernetes`
+after accounting for ConfigMap name suffixes and the Helm Pod checksum.
+No cluster or Meta connection is used.
+
+The full CI job `checks` downloads Helm 3.19.0 and kubectl 1.38.0 for Linux
+AMD64 into a temporary directory. It verifies both SHA-256 checksums before
+extracting or running the tools. Update both the URL and the checksum when
+changing a tool version. Changes under `deploy/helm/` or `deploy/kubernetes/`
+select the full check on pull requests and pushes to main. Documentation-only
+runs and stable tag pushes skip this step. Stable release events run it again
+before asset publication.
+
 See the [v0.20.0 k6 test plan](v0.20.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
 Use those measurements in the [v0.21.0 production readiness plan](v0.21.0-plan.md) for outage and recovery tests.
 

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: threads-mcp
+description: Single-owner read-only Threads MCP over HTTPS
+type: application
+version: 0.19.0
+appVersion: "0.17.1"

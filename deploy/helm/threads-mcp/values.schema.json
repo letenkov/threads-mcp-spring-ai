@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["replicaCount", "image", "proxyImage", "existingSecrets", "http", "resources"],
+  "properties": {
+    "replicaCount": {"type": "integer", "enum": [1]},
+    "image": {
+      "type": "string",
+      "pattern": "^ghcr[.]io/letenkov/threads-mcp(:[0-9]+[.][0-9]+[.][0-9]+)?@sha256:[a-f0-9]{64}$"
+    },
+    "proxyImage": {
+      "type": "string",
+      "pattern": "^docker[.]io/library/nginx@sha256:[a-f0-9]{64}$"
+    },
+    "existingSecrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["settings", "tls"],
+      "properties": {
+        "settings": {"$ref": "#/definitions/dnsName"},
+        "tls": {"$ref": "#/definitions/dnsName"}
+      }
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "issuer", "jwks", "subject"],
+      "properties": {
+        "host": {"$ref": "#/definitions/dnsName"},
+        "issuer": {"$ref": "#/definitions/endpoint"},
+        "jwks": {"$ref": "#/definitions/endpoint"},
+        "subject": {"type": "string", "pattern": "^[^\\s\\x00-\\x1f\\x7f]+$"}
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mcp", "proxy"],
+      "properties": {
+        "mcp": {"$ref": "#/definitions/resources"},
+        "proxy": {"$ref": "#/definitions/resources"}
+      }
+    }
+  },
+  "definitions": {
+    "dnsName": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?([.][a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?)*$"
+    },
+    "endpoint": {
+      "type": "string",
+      "pattern": "^https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(:[0-9]{1,5})?(/[a-zA-Z0-9._~%/-]*)?$"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": {"$ref": "#/definitions/budget"},
+        "limits": {"$ref": "#/definitions/budget"}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory"],
+      "properties": {
+        "cpu": {"type": "string", "pattern": "^[1-9][0-9]*m?$"},
+        "memory": {"type": "string", "pattern": "^[1-9][0-9]*(Ki|Mi|Gi)$"}
+      }
+    }
+  }
+}

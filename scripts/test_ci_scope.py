@@ -32,8 +32,11 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(event=event), patch("ci_scope.subprocess.run") as diff:
                 diff.return_value = subprocess.CompletedProcess([], 0, b"README.md\0")
                 self.assertEqual(scope(event, ref, "abc"), "docs")
-                diff.return_value = subprocess.CompletedProcess([], 0, b"pom.xml\0")
-                self.assertEqual(scope(event, ref, "abc"), "full")
+                for path in (b"pom.xml", b"deploy/helm/threads-mcp/values.yaml",
+                             b"deploy/helm/check.py", b"deploy/kubernetes/deployment.yaml"):
+                    with self.subTest(path=path):
+                        diff.return_value = subprocess.CompletedProcess([], 0, path + b"\0")
+                        self.assertEqual(scope(event, ref, "abc"), "full")
 
     def test_move_out_of_packaged_skills_is_not_docs_only(self):
         with tempfile.TemporaryDirectory() as root:

@@ -69,6 +69,26 @@ jobs:
         run: |
           python3 -B -m unittest discover -s scripts -p 'test_*.py'
           node --test scripts/test_tunnel_settings.mjs
+      - name: Validate Helm chart and compare with kubectl manifests
+        if: steps.scope.outputs.scope == 'full'
+        shell: bash
+        run: |
+          tools=$(mktemp -d)
+          trap 'rm -rf "$tools"' EXIT
+          (
+            cd "$tools"
+            curl --fail --silent --show-error --location --retry 2 --retry-max-time 15 --max-time 100 \
+              -o helm.tar.gz https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz
+            curl --fail --silent --show-error --location --retry 2 --retry-max-time 15 --max-time 100 \
+              -o kubectl https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl
+            sha256sum --check <<'SUMS'
+          a7f81ce08007091b86d8bd696eb4d86b8d0f2e1b9f6c714be62f82f96a594496  helm.tar.gz
+          1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd  kubectl
+          SUMS
+            tar -xzf helm.tar.gz --strip-components=1 linux-amd64/helm
+            chmod +x kubectl
+          )
+          PATH="$tools:$PATH" python3 -B deploy/helm/check.py
       - name: Check pinned HTTP deployment without pulling an image
         if: steps.scope.outputs.scope == 'full'
         shell: bash

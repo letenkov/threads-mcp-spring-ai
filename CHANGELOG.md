@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Configure the single-replica HTTP deployment with a [local Helm chart](deploy/helm/threads-mcp/README.md). Set the host, resource budgets and existing Secret names in values (#230).
+
+### Tests
+
+- Run [Helm checks](deploy/helm/check.py) in full CI builds. Reject invalid settings and differences from the kubectl baseline.
+
 ## 0.18.0 — 2027-01-02
 
 ### Added
