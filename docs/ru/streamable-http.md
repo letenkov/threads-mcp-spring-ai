@@ -1,13 +1,13 @@
 # Streamable HTTP
 
-[Документация](../README.md) · [English](../en/streamable-http.md) · v0.17.0
+[Документация](../README.md) · [English](../en/streamable-http.md) · v0.17.1
 
-[Развёртывание за HTTPS-прокси](http-deployment.md) · [Отчёт о проверках](../development/v0.17.0-review.md) · [Ревизия HTTP](../development/v0.2.0-review.md)
+[Развёртывание за HTTPS-прокси](http-deployment.md) · [Отчёт о проверках](../development/v0.17.1-review.md) · [Ревизия HTTP](../development/v0.2.0-review.md)
 
 [Проверить в ChatGPT через OpenAI Tunnel](openai-tunnel.md)
 
-Используйте [JAR v0.17.0](installation.md) или соберите проект с JDK 21.
-В v0.17.0 по HTTP доступны восемь [инструментов чтения](tools.md) для одного владельца.
+Используйте [JAR v0.17.1](installation.md) или соберите проект с JDK 21.
+В v0.17.1 по HTTP доступны восемь [инструментов чтения](tools.md) для одного владельца.
 В [предыдущих проверках](../development/v0.9.0-review.md) ChatGPT получил данные Threads через OpenAI Tunnel с локально выпущенным JWT.
 На отдельном стенде Ubuntu владелец подключился по HTTPS через Auth0 и проверил все восемь инструментов чтения в ChatGPT Web в Chrome.
 
@@ -103,7 +103,7 @@ curl -sS -i --max-time 10 "$base/mcp"
    Если клиент регистрируется вручную, скопируйте точный Redirect URI из настроек
    подключения в список разрешённых адресов провайдера OAuth для MCP.
    Настройки обратного вызова приложения Meta при этом не меняются.
-4. После входа проверьте число инструментов чтения. В v0.17.0 их восемь. Для проверки без
+4. После входа проверьте число инструментов чтения. В v0.17.1 их восемь. Для проверки без
    данных аккаунта оставьте `THREADS_ACCESS_TOKEN` пустым и попросите ChatGPT
    вызвать только `threads_get_profile`. Ожидается ошибка инструмента
    `NOT_AUTHORIZED`. Если вместо неё пришёл HTTP 401, проверьте авторизацию MCP.

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure;
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.ImageReason;
 import ru.letenkov.threadsmcp.token.ImageJournal;
 import ru.letenkov.threadsmcp.token.ImageSettings;
 
@@ -115,10 +116,30 @@ class LocalImageTest {
                 root + "/x.gif",
                 root + "/a\\b.png",
                 "https://example.org/a.png")) {
-            var failure = assertThrows(IOException.class, () -> reader.prepare(path, p -> fail()));
+            var failure = assertThrows(LocalImage.Rejection.class, () -> reader.prepare(path, p -> fail()));
+            assertEquals(ImageReason.PATH_POLICY, failure.reason);
             assertEquals("IMAGE_UNAVAILABLE", failure.getMessage());
             assertNull(failure.getCause());
         }
+    }
+
+    @Test
+    void reasonOnlyAfterApprovedRead() throws Exception {
+        Files.write(file, picture("png", BufferedImage.TYPE_INT_ARGB));
+        assertEquals(ImageReason.UNSUPPORTED_FORMAT, assertThrows(LocalImage.Rejection.class, this::read).reason);
+        assertEquals(
+                ImageReason.SIZE_LIMIT,
+                assertThrows(LocalImage.Rejection.class, () -> ImageSnapshot.dimensions(4097, 1)).reason);
+        try (var oversized = new RandomAccessFile(file.toFile(), "rw")) {
+            oversized.setLength(LocalImage.LIMIT + 1);
+        }
+        assertEquals(ImageReason.SIZE_LIMIT, assertThrows(LocalImage.Rejection.class, this::read).reason);
+        Files.writeString(file, "private-marker");
+        assertEquals(
+                IOException.class, assertThrows(IOException.class, this::read).getClass());
+        Files.delete(file);
+        assertEquals(
+                IOException.class, assertThrows(IOException.class, this::read).getClass());
     }
 
     @Test

@@ -171,8 +171,12 @@ class DesktopPostTest {
                 var session = new Session("issue-210")) {
             session.request(
                     "tools/call",
-                    Map.of("name", "threads_create_thread", "arguments", Map.of("text", "x".repeat(501))));
-            var local = session.result("INVALID_ARGUMENT");
+                    Map.of("name", "threads_create_thread", "arguments", Map.of("text", "x".repeat(493) + "🚀😁")));
+            var local = session.result("TEXT_TOO_LONG");
+            assertEquals(501, local.get("actualLength").asInt());
+            assertEquals(500, local.get("limit").asInt());
+            assertEquals(1, local.get("exceededBy").asInt());
+            assertFalse(local.get("retryable").asBoolean());
             assertFalse(local.hasNonNull("stage"));
             assertFalse(local.hasNonNull("httpStatus"));
             assertFalse(Files.exists(dir.resolve("events")));

@@ -15,9 +15,9 @@ import ru.letenkov.threadsmcp.token.ImageJournal;
 import ru.letenkov.threadsmcp.token.ImageSettings;
 
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.FORM_UNAVAILABLE;
-import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.IMAGE_UNAVAILABLE;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.INVALID_DRAFT;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.WRITE_DISABLED;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.ImageReason.UNAVAILABLE;
 
 /** The mode and credentials are pinned at startup and checked throughout each operation. */
 public final class DesktopImages implements AutoCloseable {
@@ -113,8 +113,10 @@ public final class DesktopImages implements AutoCloseable {
             } finally {
                 Arrays.fill(snapshot.png(), (byte) 0);
             }
+        } catch (LocalImage.Rejection rejection) {
+            throw Failure.imageUnavailable(rejection.reason);
         } catch (IOException failure) {
-            throw new Failure(IMAGE_UNAVAILABLE);
+            throw Failure.imageUnavailable(UNAVAILABLE);
         }
     }
 

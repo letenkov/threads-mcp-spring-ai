@@ -82,6 +82,8 @@ def check(directory, server, flags, writes, version, standard, trending=False):
 def images(root, server, flags, count, forms=True, invalid=False, repeat=False, rotate=False, live=False):
     import base64
     import re
+    import struct
+    import zlib
     store = root / '.threads-mcp'
     media = root / 'Threads Media'
     media.mkdir(exist_ok=True)
@@ -100,8 +102,8 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
     journal = store / 'image-simulation.json'
     original = journal.read_bytes() if journal.exists() else None
     prepare, publish = 'threads_prepare_image', 'threads_publish_image'
-    with subprocess.Popen(['java', '-Duser.home=' + str(root), *args], cwd=root,
-                          env={'HOME': str(root), 'PATH': os.environ['PATH']},
+    with tempfile.TemporaryFile() as logs, subprocess.Popen(['java', '-Duser.home=' + str(root), *args], cwd=root,
+                          stderr=logs, env={'HOME': str(root), 'PATH': os.environ['PATH']},
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
         def send(**fields):
             print(json.dumps(dict(jsonrpc='2.0', **fields)), file=proc.stdin, flush=True)
@@ -138,6 +140,11 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
             data = out['structuredContent']
             assert data['code'] == expected, str(data)[:250]
             assert 'postId' not in data
+            if expected in ('IMAGE_UNAVAILABLE', 'TEXT_TOO_LONG'):
+                assert out['isError'] and data['retryable'] is False and 'draftId' not in data
+                assert not any(marker in str(out) for marker in (str(root), 'same.png', 'private-marker', 'iVBOR'))
+                assert json.loads(out['content'][0]['text']) == data
+                return data
             if expected == 'SIMULATED_ONLY':
                 simulation = data['simulation']
                 assert simulation['operationId'] == data['operationId']
@@ -205,6 +212,22 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                     call(publish, dict(draftId='bad'), 'FORM_UNAVAILABLE')
                 else:
                     call(prepare, dict(path, url='invalid'), 'INVALID_ARGUMENT')
+                    outside = dict(path=str(root / 'same.png'))
+                    assert call(prepare, outside, 'IMAGE_UNAVAILABLE')['reason'] == 'PATH_POLICY'
+                    caption = call(prepare, dict(path, text='x' * 493 + '🚀😁'), 'TEXT_TOO_LONG')
+                    assert (caption['actualLength'], caption['limit'], caption['exceededBy']) == (501, 500, 1)
+                    def chunk(kind, data):
+                        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+                    rgb = file.read_bytes()
+                    rgba = (rgb[:8] + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 6, 0, 0, 0))
+                            + chunk(b'IDAT', zlib.compress(bytes([0, 10, 20, 30, 255]))) + chunk(b'IEND', b''))
+                    for payload_bytes, reason in [(rgba, 'UNSUPPORTED_FORMAT'), (b'private-marker', 'UNAVAILABLE')]:
+                        file.write_bytes(payload_bytes)
+                        assert call(prepare, path, 'IMAGE_UNAVAILABLE', read)['reason'] == reason
+                    with file.open('wb') as oversized:
+                        oversized.truncate(8_000_001)
+                    assert call(prepare, path, 'IMAGE_UNAVAILABLE', read)['reason'] == 'SIZE_LIMIT'
+                    file.write_bytes(rgb)
                     call(prepare, path, 'DECLINED', read, action='decline')
                     call(prepare, path, 'CANCELLED', read, action='cancel')
                     call(prepare, path, 'NOT_CONFIRMED', dict(read=False))
@@ -238,6 +261,9 @@ def images(root, server, flags, count, forms=True, invalid=False, repeat=False, 
                     call(prepare, path, 'WRITE_DISABLED')
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0
+            logs.seek(0)
+            output = logs.read()
+            assert all(value.encode() not in output for value in (secret, str(file), 'private-marker', 'iVBOR'))
             assert all(p.read_bytes() == value for p, value in before.items())
             assert not (store / 'publish.json').exists()
             if original is not None:

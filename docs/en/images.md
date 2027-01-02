@@ -4,7 +4,7 @@
 
 Enable images separately. **Images default to offline simulation.** Only explicit live mode can send an image to Meta. **Text posts and replies are still live.** Use a synthetic Page credential and a test image. Desktop receives the PNG and may include it in chat context.
 
-Local build — `target/desktop-import/threads-mcp-0.17.0.zip`
+Local build — `target/desktop-import/threads-mcp-0.17.1.zip`
 
 ## Enable the preview
 
@@ -21,7 +21,7 @@ facebook.page-access-token=synthetic-page-credential-123
 
 4. Restart the server and check the tool count for your build. Invalid settings disable images alone. Registration happens at startup. Calls without client forms return `FORM_UNAVAILABLE`.
 
-| Desktop configuration | v0.17.0 |
+| Desktop configuration | v0.17.1 |
 |---|---:|
 | Read only | 9 |
 | Text posts | 10 |
@@ -56,7 +56,7 @@ This reads the existing journal without starting the server. No operation resume
 
 ## Connection check
 
-### From a terminal in v0.17.0
+### From a terminal in v0.17.1
 
 After starting Desktop with publishing enabled and images in `live` mode, open a terminal in the JAR directory.
 
@@ -79,11 +79,11 @@ The command checks Threads first, then Facebook, stopping at the first failure. 
 
 ### Moving from v0.8.0
 
-In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In v0.17.0 the two modes have identical tool names.
+In v0.8.0 the extra diagnostic tool brings the live catalog to 12 tools without replies or 13 with replies. In v0.17.1 the two modes have identical tool names.
 
 Replace saved calls to `threads_check_image_connection` with the terminal check above. From the unpacked plugin root use `java -jar server/threads-mcp-spring-ai.jar --check-image-connection`. The owner confirms in the terminal. Publishing independently checks both IDs again before upload.
 
-If a workflow still requires the old MCP tool, disable v0.17.0, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
+If a workflow still requires the old MCP tool, disable v0.17.1, reinstall the [v0.8.0 plugin](../releases/v0.8.0.md) and restart Desktop. Keep the private settings, tokens and journals intact. Do not retry pending writes.
 
 ## Live image publishing
 
@@ -134,3 +134,12 @@ Local previews do not require a real Page token. See [Meta’s long-lived token 
 ## Disable and roll back
 
 Set `images.enabled=false` or move the file out of the directory. Once detected, including after a form, changed settings or revoked posting permission disable image operations until restart. To roll back, reinstall the v0.5.0 ZIP and restart. Both original file formats remain unchanged.
+
+## Preview errors
+
+For `IMAGE_UNAVAILABLE` check `reason` before preparing a new preview. The server returns `retryable=false`.
+
+- `PATH_POLICY` — use an absolute path to a simple filename such as `photo.png` directly inside the configured directory. The server checks the path before asking to read.
+- `UNSUPPORTED_FORMAT` — export a non-interlaced 8-bit RGB PNG without alpha, even if all pixels are opaque, or a baseline JPEG.
+- `SIZE_LIMIT` — reduce each side to 4096 pixels or less and the total to 16 million pixels. Both the source and converted preview must fit in 8,000,000 bytes each.
+- `UNAVAILABLE` — check access and export a fresh local copy. The server withholds filesystem details.

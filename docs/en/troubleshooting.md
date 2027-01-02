@@ -1,12 +1,12 @@
 # Troubleshooting
 
-[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.17.0
+[Documentation](../README.md) · [Русский](../ru/troubleshooting.md) · v0.17.1
 
-[CLI connection check](images.md#connection-check) · In v0.17.0 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
+[CLI connection check](images.md#connection-check) · In v0.17.1 the owner checks both accounts from the terminal. For [incomplete operations](images.md#live-image-publishing), never repeat a post or deletion.
 
 ## Desktop publishing
 
-These codes apply to the [v0.17.0 ZIP](publishing.md). Check the plugin
+These codes apply to the [v0.17.1 ZIP](publishing.md). Check the plugin
 source first. If you see a duplicate name during import, [update the existing plugin](plugin-installation.md#update-through-plugin-creator).
 
 | Result | What to do |
@@ -19,7 +19,7 @@ source first. If you see a duplicate name during import, [update the existing pl
 | `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
 | `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
 
-For a confirmed uncertain operation, run the matching v0.17.0 JAR in a local
+For a confirmed uncertain operation, run the matching v0.17.1 JAR in a local
 terminal with `java -jar threads-mcp-spring-ai.jar --reconcile-publication OPERATION_ID`.
 Use the returned `operationId`, not the form number. Enter `FOUND <postId>`
 with the actual ID if found, or `NOT_SENT` only if you know it was never sent.
@@ -29,7 +29,7 @@ updates the journal locally. A wrong decision can allow a duplicate.
 For API errors, record `stage`, `httpStatus`, `apiErrorCode` and `apiErrorSubcode` when present.
 Keep tokens and raw responses private.
 
-## Local plugin for v0.17.0
+## Local plugin for v0.17.1
 
 | Symptom | Check |
 |---|---|
@@ -54,20 +54,22 @@ First check `isError`. If true, read `structuredContent.code` when available. Sc
 
 | Code | Action |
 |---|---|
+| `TEXT_TOO_LONG` | Shorten the [text](publishing.md#text-limit) by at least `exceededBy` weighted units. Review the edit before sending. |
+| `IMAGE_UNAVAILABLE` | See the [preview reason](images.md#preview-errors). No draft was created. |
 | `INVALID_ARGUMENT` | Check types, required keys, target and page size. Remove unknown fields. Meta can also reject validly shaped input. |
 | `NOT_AUTHORIZED` | Verify the token source, expiry and restart. This is expected in the no-token quick start. |
 | `PERMISSION_DENIED` | Compare the expected ID with the intended profile. Check tester status and actual token grants. |
 | `NOT_FOUND` | Confirm the ID is current and visible to the account. Use the ID, not a permalink. |
 | `AGENT_LOOP_DETECTED` | Stop retrying. Check the original error and arguments before starting another read. |
 | `RATE_LIMITED` | Pause. Use `retryAfterSeconds` if present. Reassess the quota before another read. |
-| `UPSTREAM_TIMEOUT` | Check connectivity and [read timeouts](configuration.md). In v0.17.0, owner verification and both GET attempts share one time budget. Review the account first if a write was attempted. |
+| `UPSTREAM_TIMEOUT` | Check connectivity and [read timeouts](configuration.md). In v0.17.1, owner verification and both GET attempts share one time budget. Review the account first if a write was attempted. |
 | `UPSTREAM_ERROR` | Check availability. Unexpected IDs or duplicate requested metrics can also cause this error. |
 | `WRITE_DISABLED` | The service blocked a write. In read-only mode the tools normally do not appear at all. |
 | `CONTAINER_NOT_READY` | Readiness was checked once. Publication was not submitted. |
 | `CONTAINER_FAILED` | The container failed or expired. No publication request was sent. |
 | `PUBLISH_OUTCOME_UNKNOWN` | Stop. Inspect your posts or the conversation manually. A replay could create a duplicate. |
 
-In v0.17.0, the client receives a delay in seconds
+In v0.17.1, the client receives a delay in seconds
 even when Meta sends a date in `Retry-After`. A missing, expired or unusable
 delay defaults to 60 seconds. For example, on `retryAfterSeconds: 90`,
 stop the current attempt and wait at least 90 seconds before reading again.
@@ -80,7 +82,7 @@ repeating a read returns `RATE_LIMITED` before the owner check. This saves API
 requests, but repeated tool calls can still cost model tokens. Restarting the
 process clears the local limits. Other processes track their own limits.
 
-In v0.17.0, the server may repeat the main read request
+In v0.17.1, the server may repeat the main read request
 once on HTTP 502, 503 or 504 without a Graph error or a `Retry-After` header.
 The retry counts toward the quota and uses only the remaining read time.
 HTTP 429 returns a cooldown immediately. If the read fails, show the error
@@ -165,11 +167,11 @@ With sharing enabled, `CONCURRENCY_LIMIT_EXCEEDED` can also mean the
 registry or the group is full. Owner checks already sent still count.
 `threads.read.joined` counts callers joining a GET, not saved API calls.
 
-In v0.17.0, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
+In v0.17.1, an exhausted retry budget returns the original error and increments `threads.read.retry.skipped` with reason `budget`. A skipped retry spends no general quota. A new tool call from the agent still counts as a separate read.
 
-In v0.17.0, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.
+In v0.17.1, `CONCURRENCY_LIMIT_EXCEEDED` increments the `concurrency` reason. Stop the current attempt (`retryable=false`, no suggested delay). Reduce parallel calls. The rejected exchange consumes no quota.
 
-## Managed tokens in v0.17.0
+## Managed tokens in v0.17.1
 
 | Symptom | Action |
 |---|---|

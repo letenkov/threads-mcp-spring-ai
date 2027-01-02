@@ -4,13 +4,21 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.17.0](releases/v0.17.0.md)**
+**Current release · Текущая версия — [v0.17.1](releases/v0.17.1.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.17.1](releases/v0.17.1.md) · Publishing Error Diagnostics
+
+Report the weighted length of oversized posts, replies and captions. Explain why a local image preview failed.
+
+Сервер показывает, на сколько превышен лимит текста, и подсказывает, как подготовить изображение для предпросмотра.
+
+[Verification · #227–228](development/v0.17.1-review.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/26)
 
 ### [v0.17.0](releases/v0.17.0.md) · Observability & Monitoring
 
@@ -341,7 +349,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.17.0.
+The [ADR register](development/adr/README.md) records the review against v0.17.1.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.

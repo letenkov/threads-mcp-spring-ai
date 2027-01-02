@@ -1,27 +1,27 @@
 # Deploy Streamable HTTP for a single owner
 
-[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.17.0
+[Documentation](../README.md) · [Русский](../ru/http-deployment.md) · v0.17.1
 
 [Settings and commands](streamable-http.md)
 
-Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.17.0 JAR.
+Local STDIO needs no proxy. Sections 1–5 cover the standalone v0.17.1 JAR.
 
 ## GHCR
 
-The 0.17.0 image includes quota and loop protection and Java for Linux AMD64 and ARM64.
-Use Bash, Docker and Compose with `!reset` support. The exact tag `0.17.0`
+The 0.17.1 image includes quota and loop protection and Java for Linux AMD64 and ARM64.
+Use Bash, Docker and Compose with `!reset` support. The exact tag `0.17.1`
 keeps this version. The `0.17` tag follows the newest published patch in the series.
 
 ```bash
-docker pull ghcr.io/letenkov/threads-mcp:0.17.0
+docker pull ghcr.io/letenkov/threads-mcp:0.17.1
 ```
 
 ### Test without a Meta token
 
-Extract the [v0.17.0 source archive](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.17.0.zip)
+Extract the [v0.17.1 source archive](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.17.1.zip)
 and open its root in Bash. The Desktop plugin ZIP does not include Compose files.
 After the [release workflow](https://github.com/letenkov/threads-mcp-spring-ai/actions/workflows/ci.yml)
-succeeds, copy the full **Pinned reference** for v0.17.0 from its summary.
+succeeds, copy the full **Pinned reference** for v0.17.1 from its summary.
 
 ```bash
 read -r -p 'Pinned reference: ' image
@@ -72,7 +72,7 @@ After checking OAuth, add `threads.api.access-token` and `threads.api.expected-u
 to the private settings file. Recreate both containers with
 `"${dc[@]}" up -d --force-recreate --no-build --wait`. Reconnect and call
 `threads_get_profile`. Stop the project with `"${dc[@]}" down`.
-[Image verification scope](../development/v0.17.0-review.md#ghcr).
+[Image verification scope](../development/v0.17.1-review.md#ghcr).
 
 ## Test a source build
 

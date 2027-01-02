@@ -60,6 +60,7 @@ import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.PUBLISH_STATE_UN
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.RATE_LIMITED;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.TARGET_CHANGED;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.TARGET_UNAVAILABLE;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.TEXT_TOO_LONG;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.UPSTREAM_ERROR;
 import static ru.letenkov.threadsmcp.client.ApiErrorMapper.Code.WRITE_DISABLED;
 
@@ -553,7 +554,7 @@ class DesktopPublishingTest {
         var service = service(NOW);
         for (String invalid : List.of("   ", "a".repeat(501), "👋".repeat(126), "\uD800")) {
             assertEquals(
-                    INVALID_ARGUMENT,
+                    invalid.isBlank() || invalid.equals("\uD800") ? INVALID_ARGUMENT : TEXT_TOO_LONG,
                     assertThrows(Failure.class, () -> service.create(invalid, (u, target, t) -> fail()))
                             .problem
                             .code());

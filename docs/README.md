@@ -6,11 +6,11 @@
 
 [Privacy policy](../PRIVACY.md) · [Политика конфиденциальности](../PRIVACY.ru.md)
 
-[v0.17.0 · Release notes · Описание релиза](releases/v0.17.0.md) ·
+[v0.17.1 · Release notes · Описание релиза](releases/v0.17.1.md) ·
 [Local plugin](en/plugin-installation.md) · [Локальный плагин](ru/plugin-installation.md)
 
 [Desktop publishing](en/publishing.md) · [Публикация в Desktop](ru/publishing.md) ·
-[Verification report · Отчёт о проверках](development/v0.17.0-review.md)
+[Verification report · Отчёт о проверках](development/v0.17.1-review.md)
 
 ## Start here · Начало работы
 
@@ -94,6 +94,7 @@
 
 | Version · Версия | Release notes · Описание релиза | Verification · Проверки |
 |---|---|---|
+| v0.17.1 | [Publishing Error Diagnostics](releases/v0.17.1.md) | [Verification report](development/v0.17.1-review.md) |
 | v0.17.0 | [Observability & Monitoring](releases/v0.17.0.md) | [Verification report](development/v0.17.0-review.md) |
 | v0.16.0 | [Local Profile Management](releases/v0.16.0.md) | [Verification report](development/v0.16.0-review.md) |
 | v0.15.0 | [Security Hardening](releases/v0.15.0.md) | [Verification report](development/v0.15.0-review.md) |
