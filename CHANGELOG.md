@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.17.0 — 2027-01-02
+
 ### Added
 
 - Provision an [18-panel Grafana dashboard and three Prometheus alerts](deploy/monitoring/README.md) with fixture tests for failures, recovery, idle and missing data.

@@ -4,13 +4,21 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.16.0](releases/v0.16.0.md)**
+**Current release · Текущая версия — [v0.17.0](releases/v0.17.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.17.0](releases/v0.17.0.md) · Observability & Monitoring
+
+Enable protected Prometheus collection on the existing HTTP listener. The example dashboard includes 18 panels. Three rules detect scrape failures, upstream errors and rate limits.
+
+Для сбора метрик нужен отдельный ключ. В Grafana доступны 18 панелей. Три правила Prometheus выявляют сбои сбора, ошибки внешнего API и ограничения частоты запросов.
+
+[Plan · #194](development/v0.17.0-plan.md) · [Verification · #218–222](development/v0.17.0-review.md) · [ADR 016](development/adr/016-http-metrics.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21)
 
 ### [v0.16.0](releases/v0.16.0.md) · Local Profile Management
 
@@ -211,7 +219,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
 | [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
 | [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
 | [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
@@ -225,12 +232,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
-| [#218](https://github.com/letenkov/threads-mcp-spring-ai/issues/218) | Metrics contract and access ADR · [Согласовать состав метрик и доступ](development/adr/016-http-metrics.md) | Done | v0.17.0 |
-| [#219](https://github.com/letenkov/threads-mcp-spring-ai/issues/219) | Prometheus export · Подключить экспорт Prometheus | Done | v0.17.0 |
-| [#220](https://github.com/letenkov/threads-mcp-spring-ai/issues/220) | Access and redaction tests · Проверить доступ и состав меток | In Progress | v0.17.0 |
-| [#221](https://github.com/letenkov/threads-mcp-spring-ai/issues/221) | Grafana and alerts · Подготовить дашборд и оповещения | Todo | v0.17.0 |
-| [#222](https://github.com/letenkov/threads-mcp-spring-ai/issues/222) | JAR and Docker acceptance · Провести приёмку JAR и Docker | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.19.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.19.0 |
@@ -254,30 +255,6 @@ The client must confirm the account, exact text and target before each write.
 [Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
-
-### v0.17.0 · Observability & Monitoring · Мониторинг и оповещения
-
-[Meter inventory and acceptance plan · Аудит метрик и план приёмки](development/v0.17.0-plan.md)
-
-Connect existing Micrometer meters to an opt-in Prometheus registry. Protect
-the scrape endpoint on the existing HTTP server. Keep STDIO free of HTTP ports.
-Include English HELP, CPU, JVM memory, GC, live threads, uptime and known managed token lifetime.
-Show calls, latency, tool errors, quota and loop rejections in Grafana.
-
-Подключить существующие метрики Micrometer к Prometheus по явной настройке.
-Ограничить доступ к метрикам на существующем HTTP-сервере. В STDIO порты
-не открывать. Добавить английские описания HELP, CPU, память JVM, сборку мусора,
-потоки, время работы и известный срок действия управляемого токена. Отобразить в Grafana вызовы, задержки, ошибки инструментов,
-отказы по квоте и блокировки повторов.
-
-**Acceptance (#194).** Test standalone Java and Docker with export on and off.
-Check access control, bounded labels and absence of secrets and session IDs.
-Simulate failures and rate limits to verify alert firing and recovery.
-
-**Критерии готовности (#194).** Проверить JAR и Docker с включённым и выключенным
-экспортом. Проверить доступ, ограниченный набор значений меток и отсутствие
-секретов и идентификаторов сессий. На тестовых данных вызвать ошибки и превышение
-лимитов, проверить срабатывание и снятие оповещений.
 
 ### v0.18.0 · Kubernetes & Helm
 
@@ -364,7 +341,7 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.16.0.
+The [ADR register](development/adr/README.md) records the review against v0.17.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.

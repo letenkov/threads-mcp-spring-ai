@@ -1,6 +1,6 @@
 # Configure the server
 
-[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.16.0
+[Documentation](../README.md) · [Русский](../ru/configuration.md) · v0.17.0
 
 Images · [Configure images.properties and select a mode](images.md)
 
@@ -9,7 +9,7 @@ Images · [Configure images.properties and select a mode](images.md)
 | How you start the server | Where settings come from |
 |---|---|
 | Desktop ZIP | [Private configuration file](plugin-installation.md). The [Desktop plugin](plugin-installation.md#desktop-publishing-permissions) uses separate post and reply flags. Environment settings below apply to the standalone JAR |
-| v0.16.0 · Local JAR or Python without arguments | [Default profile](#named-local-profiles) |
+| v0.17.0 · Local JAR or Python without arguments | [Default profile](#named-local-profiles) |
 | JAR with `--spring.config.location=classpath:/application.yml` | Environment of the Java process. A terminal export may be absent from a desktop client. No automatic .env loading |
 | Python with `--env-file` | Private .env for Threads settings. Only a short-token exchange also takes THREADS_APP_SECRET from the environment |
 | Python launcher with `--profile work` | [Private profile](#named-local-profiles) under `~/.threads-mcp/profiles/work/` |
@@ -40,7 +40,7 @@ properties under `threads.resilience.circuit` and restart the server.
 | `failure-rate-percent` | 50 | Pause at or above this percentage, from 1 to 100 |
 | `open-duration` | 30s | Positive pause before one recovery probe |
 
-In v0.16.0, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
+In v0.17.0, `THREADS_MAX_RETRIES_PER_MINUTE` limits automatic retries of the main GET across all sessions in a process. The default is five per rolling 60 seconds. Set zero to disable retries. Negative values prevent startup.
 
 Servers allow four concurrent outbound MCP reads per process by default. Set `THREADS_MAX_CONCURRENT_READS` to a positive integer to change the limit. Owner checks and retries share the same slots.
 
@@ -64,7 +64,7 @@ callers) must be positive. Completed results are never cached.
 
 ### Repeated reads
 
-Use the v0.16.0 JAR and matching launcher. Set these options in the process environment or the
+Use the v0.17.0 JAR and matching launcher. Set these options in the process environment or the
 launcher's private `.env` and restart the server.
 
 | Variable | Default | Allowed values |
@@ -80,7 +80,7 @@ the original error. The fourth identical call during the block returns
 
 ## Use a private .env file
 
-This optional macOS/Linux setup needs the [v0.16.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.16.0.zip).
+This optional macOS/Linux setup needs the [v0.17.0 source files](https://github.com/letenkov/threads-mcp-spring-ai/archive/refs/tags/v0.17.0.zip).
 Extract them, create `target/` at the project root and place the verified JAR there.
 In that root create a private `.env` from [.env.example](../../.env.example) only if it does not exist.
 
@@ -100,7 +100,7 @@ Use one `KEY=VALUE` per line with no spaces around the equals sign. Simple match
 
 ## Named local profiles
 
-In v0.16.0, running the JAR or Python launcher
+In v0.17.0, running the JAR or Python launcher
 without arguments selects `default`. The first run creates a private template
 at `~/.threads-mcp/profiles/default/config.json` and exits. Run
 `java -jar target/threads-mcp-spring-ai.jar profile update default` and enter
@@ -114,7 +114,7 @@ Desktop ZIP and HTTP use separate settings.
 
 ### Create in Java and launch through Python
 
-When upgrading to v0.16.0, stop older processes and update the JAR and
+When upgrading to v0.17.0, stop older processes and update the JAR and
 launcher together. From the project root, run this once for a **new** profile.
 
 ~~~bash
@@ -135,7 +135,7 @@ no-argument launch to create a blank template, even if `work` exists.
 To keep your private project file, use `python3 -I scripts/run_local.py --env-file`.
 Omit that flag with the v0.15.0 launcher.
 
-### Manage an existing profile in the v0.16.0 build
+### Manage an existing profile in the v0.17.0 build
 
 Run these commands from the project root. Stop the selected profile before
 changing or deleting it. Other profiles can stay connected.
@@ -196,7 +196,7 @@ Check the token expiry in Meta. Manual mode leaves renewal to you. If a token le
 
 The steps below cover the single-process v1 store. For multiple local sessions, see [Shared STDIO](shared-stdio.md).
 
-Use the [v0.16.0 JAR](installation.md) and matching launcher, or build the JAR
+Use the [v0.17.0 JAR](installation.md) and matching launcher, or build the JAR
 from the same checkout with `./mvnw -B --no-transfer-progress clean verify`.
 The earlier v0.2.0 JAR supports manual mode only.
 
@@ -251,7 +251,7 @@ edits `.env`. Check [troubleshooting](troubleshooting.md) if startup fails.
 
 > **Warning for experimental builds.** Use Trending Topics at your own risk. [Meta permits](https://developers.facebook.com/documentation/development/features-reference/threads-trending-topics) displaying trends and related posts only in business apps. Using this feature in consumer apps or transferring or modifying trend data violates [Meta’s rules](https://developers.facebook.com/documentation/threads/trending-topics). App owners must restrict users from transferring or modifying the data. Before use, check where your MCP client sends results, including whether it forwards them to an external model.
 
-The [tool](tools.md#threads_get_trending_topics) is off by default in v0.16.0.
+The [tool](tools.md#threads_get_trending_topics) is off by default in v0.17.0.
 The same JAR supports three local launch modes. HTTP ignores this flag.
 
 1. Obtain a Threads App Access Token for your app. Keep it separate from the user
@@ -267,7 +267,7 @@ The same JAR supports three local launch modes. HTTP ignores this flag.
 
 | Launch mode | Enable |
 |---|---|
-| Standalone STDIO | Set `THREADS_TRENDING_ENABLED=true`. In v0.16.0 use `--env-file` for `.env`, or set `trendingEnabled` in the profile JSON. Set `THREADS_TRENDING_APPLICATION` to select another application directory. |
+| Standalone STDIO | Set `THREADS_TRENDING_ENABLED=true`. In v0.17.0 use `--env-file` for `.env`, or set `trendingEnabled` in the profile JSON. Set `THREADS_TRENDING_APPLICATION` to select another application directory. |
 | Desktop | Add `threads.trending-enabled=true` to `~/.threads-mcp/config.properties`. Desktop always uses `default`. |
 | Named Python profile | Add `"trendingEnabled": true` to `~/.threads-mcp/profiles/<profile>/config.json`. Replace `default` with the profile name or the optional `"application"` value. |
 

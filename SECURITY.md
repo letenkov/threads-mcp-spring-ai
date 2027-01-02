@@ -24,7 +24,7 @@ and documentation changes, see [Contributing](CONTRIBUTING.md).
 
 ## Scope
 
-Release v0.16.0 defaults to local STDIO for one account. For the optional
+Release v0.17.0 defaults to local STDIO for one account. For the optional
 [HTTP profile](docs/en/streamable-http.md), report authentication, session isolation
 or proxy issues privately. Revoke affected OAuth credentials at their issuer.
 Security-sensitive changes include token handling, logging, unintended writes, target validation
@@ -50,7 +50,7 @@ and [publishing safeguards](docs/en/publishing.md).
 аккаунт. Замените токен в [приватной конфигурации](docs/ru/configuration.md),
 запустите сервер с выключенной записью и сверьте профиль.
 
-## Managed tokens in v0.16.0
+## Managed tokens in v0.17.0
 
 Use one private local directory (0700) outside Git and build outputs for each
 account. Use absolute paths without symlinks. The token and lock files require
@@ -61,7 +61,7 @@ exchange and renewal requests contain credentials in query parameters.
 If the app secret leaks, replace it in the app settings. After revoking a token,
 [initialize a new store](docs/en/configuration.md#recovery-and-rollback).
 
-## Защита токена в v0.16.0
+## Защита токена в v0.17.0
 
 Для каждого аккаунта используйте отдельный локальный каталог (0700) вне Git и
 каталогов сборки. Нужен абсолютный путь без символических ссылок. Файл токена
@@ -89,7 +89,18 @@ Removing the file alone leaves a running process with its snapshot. HTTP cannot 
 ## HTTP event streams · Потоки событий HTTP
 
 The SSE event ID can contain the MCP session ID. Keep raw streams, authorization
-headers and request bodies out of logs. [Verification scope](docs/development/v0.16.0-review.md).
+headers and request bodies out of logs. [Verification scope](docs/development/v0.17.0-review.md).
 
 ID события SSE может содержать идентификатор сессии MCP. Не записывайте в журналы
 сырые потоки событий, заголовки авторизации и тела запросов.
+
+
+## HTTP metrics · Метрики HTTP
+
+Keep `/internal/metrics` off the public proxy. Use a separate private collector key.
+The MCP JWT cannot read metrics. Rotate the key on both sides and restart the server.
+[Collector setup](docs/en/streamable-http.md#optional-prometheus-export).
+
+Не публикуйте `/internal/metrics` через внешний прокси. Для сборщика нужен отдельный
+ключ. JWT клиента MCP не даёт доступа к метрикам. При смене ключа обновите обе
+копии и перезапустите сервер. [Настройка](docs/ru/streamable-http.md#экспорт-prometheus).
