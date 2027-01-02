@@ -4,13 +4,21 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.18.0](releases/v0.18.0.md)**
+**Current release · Текущая версия — [v0.19.0](releases/v0.19.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.19.0](releases/v0.19.0.md) · Helm Chart
+
+[#230](https://github.com/letenkov/threads-mcp-spring-ai/issues/230) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/27) · [Verification](development/v0.19.0-review.md) · [Minikube results](development/v0.19.0-plan.md)
+
+[Install with Helm 3](en/kubernetes.md#helm) from GHCR without signing in. CI compares the rendered resources with Kustomize. The Minikube lab covers configuration upgrades and rollback on one replica.
+
+[Установка через Helm 3](ru/kubernetes.md#helm) из GHCR доступна без авторизации. CI сравнивает манифесты с Kustomize. В Minikube проверили обновление настроек и откат на одной реплике.
 
 ### [v0.18.0](releases/v0.18.0.md) · Kubernetes Deployment
 
@@ -234,7 +242,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/27) | Helm Chart | Проверить Helm-чарт и опубликовать его в OCI-реестре |
 | [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
 | [v0.21.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
@@ -247,7 +254,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#230](https://github.com/letenkov/threads-mcp-spring-ai/issues/230) | Package and test the Helm chart · Проверить и опубликовать Helm-чарт | In Progress | v0.19.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.20.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.20.0 |
 | [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.20.0 |
@@ -274,18 +280,6 @@ The client must confirm the account, exact text and target before each write.
 [Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
-
-### v0.19.0 · Helm Chart
-
-[Chart plan · План разработки чарта](development/v0.19.0-plan.md)
-
-**Acceptance (#230).** Validate values and compare rendered manifests with #83 in CI.
-Repeat the Minikube lifecycle and monitoring checks. Publish a versioned OCI chart
-and verify a clean installation from the registry.
-
-**Критерии готовности (#230).** В CI проверить параметры и сравнить результат
-рендеринга с манифестами #83. Повторить все проверки #83 в Minikube.
-Опубликовать чарт в OCI-реестре и проверить чистую установку из него.
 
 ### v0.20.0 · Load Testing · Нагрузочное тестирование
 
@@ -354,6 +348,9 @@ and share short summaries on Threads and Telegram.
 The [ADR register](development/adr/README.md) includes [ADR 017](development/adr/017-kubernetes-deployment.md) for v0.18.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
 
+For v0.19.0, Helm preserves the deployment boundaries in ADR 017.
+
+Для v0.19.0 сверили чарт с ADR 017 и базовой конфигурацией Kustomize.
 Для v0.18.0 сверили ADR 017 с манифестами и результатами проверки в Minikube.
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
