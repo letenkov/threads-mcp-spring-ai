@@ -1,0 +1,49 @@
+rule_files: [rules.yml]
+evaluation_interval: 30s
+tests:
+  - name: idle then failed attempts and rate limit followed by recovery
+    interval: 30s
+    input_series:
+      - series: 'up{job="threads-lab",instance="local"}'
+        values: '1x24'
+      - series: 'threads_read_upstream_total{job="threads-lab",instance="local",result="timeout"}'
+        values: '0x3 4x20'
+      - series: 'threads_read_upstream_total{job="threads-lab",instance="local",result="rate_limit"}'
+        values: '0x3 1x20'
+      - series: 'threads_read_rejected_total{job="threads-lab",instance="local",reason="quota"}'
+        values: '0+1x24'
+    alert_rule_test:
+      - {eval_time: 1m, alertname: ThreadsUpstreamFailures, exp_alerts: []}
+      - {eval_time: 1m, alertname: ThreadsRateLimited, exp_alerts: []}
+      - {eval_time: 1m, alertname: ThreadsScrapeUnavailable, exp_alerts: []}
+      - eval_time: 3m
+        alertname: ThreadsUpstreamFailures
+        exp_alerts:
+          - exp_labels: {job: threads-lab, instance: local, severity: warning}
+            exp_annotations: {summary: Repeated Threads API failures}
+      - eval_time: 3m
+        alertname: ThreadsRateLimited
+        exp_alerts:
+          - exp_labels: {job: threads-lab, instance: local, severity: warning}
+            exp_annotations: {summary: Threads API rate limit observed}
+      - {eval_time: 8m, alertname: ThreadsUpstreamFailures, exp_alerts: []}
+      - {eval_time: 8m, alertname: ThreadsRateLimited, exp_alerts: []}
+  - name: missing target
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ThreadsScrapeUnavailable
+        exp_alerts:
+          - exp_labels: {job: threads-lab, severity: critical}
+            exp_annotations: {summary: Threads MCP metrics unavailable}
+  - name: scrape failure and recovery
+    interval: 30s
+    input_series:
+      - series: 'up{job="threads-lab",instance="local"}'
+        values: '1 0 0 0 1 1'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: ThreadsScrapeUnavailable
+        exp_alerts:
+          - exp_labels: {job: threads-lab, instance: local, severity: critical}
+            exp_annotations: {summary: Threads MCP metrics unavailable}
+      - {eval_time: 2m, alertname: ThreadsScrapeUnavailable, exp_alerts: []}

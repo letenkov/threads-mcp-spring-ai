@@ -113,6 +113,12 @@ threads.metrics.enabled=true
 threads.metrics.token-file=/absolute/private/metrics.token
 ~~~
 
+The snapshot includes English HELP, process CPU, committed virtual memory, JVM heap,
+threads, uptime and GC totals. Virtual memory does not measure resident memory.
+For a managed token with a known expiry outside shared mode,
+`threads_token_expires_in_seconds` reports remaining seconds. A missing series
+means the lifetime is unavailable.
+
 Use a dedicated random 32-byte value encoded as unpadded Base64URL (43 characters,
 optional final LF). Store it outside the checkout in a private local directory.
 Use an absolute physical path to a regular file owned by the service user, mode
@@ -124,6 +130,8 @@ Use [Prometheus file credentials](https://prometheus.io/docs/prometheus/latest/c
 with a private copy of the same secret. Keep this route off the public proxy.
 Restart after changing the secret. To disable export, remove both settings and
 restart. STDIO opens no listener. See [ADR 016](../development/adr/016-http-metrics.md).
+
+The [Grafana dashboard and three Prometheus rules](../../deploy/monitoring/README.md) use the job `threads-lab`. Change the selectors to `threads-mcp` for the example below.
 
 ~~~yaml
 scrape_configs:

@@ -54,3 +54,27 @@ docker compose exec -T prometheus wget -qO- 'http://127.0.0.1:9090/api/v1/query?
 Стенд не проверяет производственную ротацию ключей, панели или оповещения.
 Время хранения данных — один час. Для удаления только тестовых данных и ключа
 остановите клиентов и из этой папки выполните `docker compose down -v`.
+
+## Проверка образа с собственным ENTRYPOINT
+
+Из корня репозитория после сборки JAR выполните в отдельной оболочке
+с Docker Compose 2.24.4 или новее. Используется отдельный проект стенда.
+Первая команда запуска проверяет режим без экспорта. Дождитесь доступного
+discovery и HTTP 401 при сборе. Вторая включает экспорт.
+
+~~~sh
+docker build --network none --iidfile target/metrics-lab.id -f deploy/http/Dockerfile .
+export LAB_IMAGE=$(cat target/metrics-lab.id)
+cd examples/experiments/metrics-mcp
+export COMPOSE_PROJECT_NAME=threads-accept-220
+export COMPOSE_FILE=compose.yaml:image.yaml
+LAB_EXPORT=false docker compose up -d
+docker compose exec -T prometheus wget -qO- http://127.0.0.1:8080/.well-known/oauth-protected-resource/mcp
+docker compose exec -T prometheus wget -qO- http://localhost:9090/api/v1/targets
+docker compose up -d --force-recreate mcp prometheus
+~~~
+
+После успешного сбора и первого расчёта правил выполните `python3 -B check.py`
+и `python3 -B check-dashboard.py`. [Панели и проверка оповещений](../../../deploy/monitoring/README.md).
+В этом варианте сервер читает отдельную копию ключа с UID 10001, сборщик — с UID 65534.
+Для удаления временного стенда в этой же оболочке выполните `docker compose down -v`.

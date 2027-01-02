@@ -4,6 +4,10 @@
 
 ### Added
 
+- Provision an [18-panel Grafana dashboard and three Prometheus alerts](deploy/monitoring/README.md) with fixture tests for failures, recovery, idle and missing data.
+
+- Describe exported metrics in English. Include process CPU usage, committed virtual memory, JVM memory, uptime, platform threads, GC totals and known managed token lifetime in the protected HTTP snapshot.
+
 - Add optional Prometheus export for loopback Streamable HTTP with a separate collector credential. Track MCP HTTP requests and upstream read outcomes separately from tool results (#219).
 
 ### Changed

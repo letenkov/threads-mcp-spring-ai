@@ -13,11 +13,13 @@ Use those measurements in the [v0.20.0 production readiness plan](v0.20.0-plan.m
 
 ## HTTP metrics in the development build
 
-Run `./mvnw -B --no-transfer-progress -Dtest=MetricsExportTest,ReadMetricsTest,ArchitectureTest test`.
+Run `./mvnw -B --no-transfer-progress -Dtest=MetricsExportTest,ReadMetricsTest,ArchitectureTest,TokenLifecycleServiceTest test`.
 The tests use a temporary private file and an ephemeral loopback port. Check the
 disabled mode, bearer separation, local rejections versus external outcomes,
 asynchronous completion and the seconds histogram. The [acceptance matrix](v0.17.0-plan.md)
 also requires separate packaged and Docker checks before release.
+Run the [alert fixtures and dashboard checks](../../deploy/monitoring/README.md)
+against the isolated [JAR and image lab](../../examples/experiments/metrics-mcp/README.md).
 
 ## Local image recovery
 

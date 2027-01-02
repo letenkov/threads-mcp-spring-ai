@@ -2,8 +2,9 @@
 import json
 from pathlib import Path
 import subprocess
-import time
 import signal
+import time
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent
 QUERY = 'threads_mcp_http_requests_total{job="threads-lab",result="4xx"}'
@@ -65,20 +66,40 @@ def local(*args):
                           cwd=ROOT, timeout=6, capture_output=True, text=True)
 
 
-def counter():
-    data = local("-qO-", "http://127.0.0.1:9090/api/v1/query?query=threads_mcp_http_requests_total")
+def sample(expr):
+    url = "http://127.0.0.1:9090/api/v1/query?" + urlencode({"query": expr})
+    data = local("-qO-", url)
     if data.returncode:
         return None
-    for series in json.loads(data.stdout)["data"]["result"]:
-        if series["metric"].get("result") == "4xx":
-            return int(series["value"][1])
-    return 0
+    rows = json.loads(data.stdout)["data"]["result"]
+    return float(rows[0]["value"][1]) if len(rows) == 1 else None
+
+
+def counter():
+    # Prometheus may retain a series from the previous JVM for the lookback window.
+    # Only use a counter from the same scrape as the current healthy target.
+    up = 'up{job="threads-lab"}'
+    expr = (f'({QUERY} and on(job, instance) (timestamp({QUERY}) == on(job, instance) timestamp({up}))) '
+            f'or on(job, instance) (0 * ({up} == 1))')
+    return sample(expr)
+
+
+def baseline():
+    first = None
+    for _ in range(30):
+        current = sample('timestamp(up{job="threads-lab"}) and (up{job="threads-lab"} == 1)')
+        if first is None:
+            first = current
+        elif current is not None and current > first:
+            value = counter()
+            if value is not None:
+                return int(value)
+        time.sleep(1)
+    raise RuntimeError("No fresh successful scrape from the lab")
 
 
 def main():
-    before = counter()
-    if before is None:
-        raise RuntimeError("Start the Compose lab and wait for Prometheus")
+    before = baseline()
     response = local("-S", "-O", "/dev/null", "http://127.0.0.1:8080/mcp")
     if "HTTP/1.1 401" not in response.stderr:
         raise RuntimeError("Expected HTTP 401 from the lab")

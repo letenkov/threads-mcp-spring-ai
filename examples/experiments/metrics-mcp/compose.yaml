@@ -48,6 +48,7 @@ services:
     user: "65534:65534"
     volumes:
       - credentials:/keys:ro
+      - ../../../deploy/monitoring/rules.yml:/etc/prometheus/rules.yml:ro
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--query.timeout=5s", "--query.max-samples=100000", "--storage.tsdb.retention.time=1h"]
   grafana:
@@ -60,6 +61,8 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
     volumes:
+      - ../../../deploy/monitoring/provider.yaml:/etc/grafana/provisioning/dashboards/threads.yaml:ro
+      - ../../../deploy/monitoring/dashboards:/etc/threads/dashboards:ro
       - ./datasource.yaml:/etc/grafana/provisioning/datasources/threads.yaml:ro
   prom-agent:
     profiles: [agent]
