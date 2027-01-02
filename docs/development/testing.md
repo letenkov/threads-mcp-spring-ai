@@ -81,7 +81,17 @@ Allow missing links. Finally, pass `INVALID_CURSOR_TEST` as `after` and check
 for `INVALID_ARGUMENT` with `retryable=false`. Do not retry or publish.
 Record only counts and outcomes. Keep account data and cursors out of the report.
 
-### Named profile verification (#164)
+### Named profile verification (#164, #205)
+
+Run `bash scripts/smoke_profiles.sh` after packaging the JAR. The script starts
+Java with a temporary home, an empty executable search path and synthetic
+credentials. It checks the first-run template, invalid arguments, missing
+credentials, implicit and explicit `default`, and concurrent STDIO sessions.
+The read-only process must list 9 tools while `--profile work` lists 11.
+Changing or deleting a running profile must fail. After EOF only the stopped
+profile becomes editable. A malformed managed store must fail without leaking
+its contents or preventing a later restart. No tool calls or Meta requests
+are needed. A successful managed login is outside this check.
 
 Run `python3 -B -m unittest discover -s scripts -p 'test_local_profiles.py'`.
 The [launcher tests](../../scripts/test_local_profiles.py) use temporary homes,
