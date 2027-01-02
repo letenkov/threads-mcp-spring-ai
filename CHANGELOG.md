@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+## 0.18.0 — 2027-01-02
+
 ### Added
 
 - Add a [single-replica Kubernetes deployment](docs/en/kubernetes.md) with a pinned v0.17.1 HTTP image, TLS proxy and local health probes (#83).
+
+### Tests
+
 - Exercise JWT authorization, synthetic profile reads, metrics key rotation, Grafana and rollback in an isolated Minikube lab.
 
 ### Documentation

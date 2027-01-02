@@ -4,13 +4,20 @@
 
 [GitHub Project](https://github.com/users/letenkov/projects/13) · [Kanban](https://github.com/users/letenkov/projects/13/views/1) · [Releases · Релизы](https://github.com/users/letenkov/projects/13/views/2) · [Roadmap · График релизов](https://github.com/users/letenkov/projects/13/views/3)
 
-**Current release · Текущая версия — [v0.17.1](releases/v0.17.1.md)**
+**Current release · Текущая версия — [v0.18.0](releases/v0.18.0.md)**
 
 The release priorities below are agreed. Dates and scope are open. Each implementation needs separate approval.
 
 Приоритеты следующих версий согласованы. Сроки и состав релизов открыты. Начало реализации согласуем отдельно.
 
 ## Released · Выпущено
+
+### [v0.18.0](releases/v0.18.0.md) · Kubernetes Deployment
+
+[#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) · Done · [Minikube guide](en/kubernetes.md) · [Инструкция для Minikube](ru/kubernetes.md) · [Verification](development/v0.18.0-review.md) · [Milestone](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22)
+
+One read-only replica runs behind nginx. Restarting it interrupts discovery.
+Одна реплика обслуживает запросы чтения через nginx. При перезапуске discovery временно недоступен.
 
 ### [v0.17.1](releases/v0.17.1.md) · Publishing Error Diagnostics
 
@@ -227,7 +234,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Version | Goal | Цель |
 |---|---|---|
-| [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes Deployment | Развернуть HTTP-сервер в Minikube через kubectl |
 | [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/27) | Helm Chart | Проверить Helm-чарт и опубликовать его в OCI-реестре |
 | [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
 | [v0.21.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
@@ -241,7 +247,6 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with kubectl · Проверить манифесты в Minikube | In Progress | v0.18.0 |
 | [#230](https://github.com/letenkov/threads-mcp-spring-ai/issues/230) | Package and test the Helm chart · Проверить и опубликовать Helm-чарт | Todo | v0.19.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.20.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.20.0 |
@@ -255,39 +260,20 @@ The client must confirm the account, exact text and target before each write.
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
 | [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
-| [#233](https://github.com/letenkov/threads-mcp-spring-ai/issues/233) | Document Desktop publishing limits · Описать ограничение одновременных публикаций в Desktop | Todo | — |
 
 [Research backlog · Доступ агента к метрикам через отдельный Prometheus MCP](research/prometheus-mcp.md)
 
 [Meta API findings · Тренды, поиск и собственные ответы](research/meta-api-access.md)
+
+### Completed outside milestones · Завершено вне релизов
+
+[#233](https://github.com/letenkov/threads-mcp-spring-ai/issues/233) · Done · [Desktop publishing limits](en/publishing.md#one-publication-at-a-time) · [Ограничения публикации](ru/publishing.md) · No milestone / Вне релиза
 
 ### Keyword search · Поиск по ключевым словам
 
 [Investigation #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) found that local MCP preserved the API results. [Public search](en/tools.md#threads_search_posts) requires Meta approval of the app’s search permission.
 
 По результатам [проверки #155](https://github.com/letenkov/threads-mcp-spring-ai/issues/155) локальный MCP сохранил выдачу API. Для [поиска по публикациям других авторов](ru/tools.md#threads_search_posts) Meta должна одобрить право поиска для приложения.
-
-### v0.18.0 · Kubernetes Deployment
-
-[Deployment plan · План развёртывания](development/v0.18.0-plan.md) · [ADR 017](development/adr/017-kubernetes-deployment.md)
-
-Use kubectl and plain manifests on Minikube. Pin the GHCR image by digest.
-Keep one replica while quotas and loop protection are process-local. Reference existing Secrets.
-
-Развернуть HTTP-образ по digest через kubectl в Minikube без Helm.
-Использовать одну реплику, пока квоты и защита от циклов локальны для процесса.
-Указать ссылки на существующие Secret.
-
-**Acceptance (#83).** Test install, restart, upgrade and rollback. After each step,
-check startup, readiness and liveness probes and authenticated reads against fixtures.
-Verify protected metrics collection and dashboards from #194 after every step.
-Test alert firing and recovery in Minikube.
-
-**Критерии готовности (#83).** Проверить установку, перезапуск, обновление и откат.
-После каждого шага проверить пробы запуска, готовности и работоспособности,
-а также чтение с авторизацией на тестовых данных. После каждого шага
-сверить защищённый сбор метрик и дашборды из #194. Проверить срабатывание
-и снятие оповещений в Minikube.
 
 ### v0.19.0 · Helm Chart
 
@@ -365,8 +351,10 @@ and share short summaries on Threads and Telegram.
 
 ### Architecture decision review · Актуализация ADR
 
-The [ADR register](development/adr/README.md) records the review against v0.17.1.
+The [ADR register](development/adr/README.md) includes [ADR 017](development/adr/017-kubernetes-deployment.md) for v0.18.0.
 Recheck affected decisions at the [release gate](development/testing.md#release-documentation-gate).
+
+Для v0.18.0 сверили ADR 017 с манифестами и результатами проверки в Minikube.
 
 29 декабря 2026 года сверили ADR 001–008 с реализацией и отчётами.
 Добавили [квоты и повторы](development/adr/009-meta-quota.md) и
