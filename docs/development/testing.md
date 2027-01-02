@@ -7,6 +7,7 @@ real Threads credentials. Automated checks require no Meta account. Maven may do
 the wrapper distribution and dependencies.
 
 See the [v0.19.0 k6 test plan](v0.19.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
+Use those measurements in the [v0.20.0 production readiness plan](v0.20.0-plan.md) for outage and recovery tests.
 
 ## Local image recovery
 

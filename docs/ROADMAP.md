@@ -213,7 +213,8 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|
 | [v0.17.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/21) | Observability & Monitoring | Настроить Prometheus, дашборд Grafana и оповещения |
 | [v0.18.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/22) | Kubernetes & Helm | Развернуть HTTP-сервер в Minikube и проверить обновление и откат |
-| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Production Readiness | Сравнить JAR, Docker и Kubernetes под нагрузкой и при сбоях |
+| [v0.19.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/23) | Load Testing | Сравнить JAR, Docker и Kubernetes под нагрузкой |
+| [v0.20.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/25) | Production Readiness | Проверить восстановление после сбоев и определить условия эксплуатации |
 | [v1.0.0](https://github.com/letenkov/threads-mcp-spring-ai/milestone/3) | Stable MCP API | Зафиксировать стабильный API инструментов MCP |
 
 ### Open tasks · Открытые задачи
@@ -226,11 +227,12 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|---|
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
-| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare load and recovery · Сравнить нагрузку и восстановление | Todo | v0.19.0 |
+| [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.19.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.19.0 |
 | [#198](https://github.com/letenkov/threads-mcp-spring-ai/issues/198) | Docker benchmark · Проверить один контейнер | Todo | v0.19.0 |
 | [#199](https://github.com/letenkov/threads-mcp-spring-ai/issues/199) | Kubernetes benchmark · Проверить одну реплику в Minikube | Todo | v0.19.0 |
 | [#200](https://github.com/letenkov/threads-mcp-spring-ai/issues/200) | Comparison and resource guidance · Сравнить результаты и подобрать ресурсы | Todo | v0.19.0 |
+| [#216](https://github.com/letenkov/threads-mcp-spring-ai/issues/216) | Verify recovery and safe operation · Проверить восстановление и безопасность повторов | Todo | v0.20.0 |
 | [#82](https://github.com/letenkov/threads-mcp-spring-ai/issues/82) | Verify the stable MCP contract · Описать и проверить стабильный контракт MCP | Todo | v1.0.0 |
 | [#195](https://github.com/letenkov/threads-mcp-spring-ai/issues/195) | Investigate shared quotas and loop protection · Изучить общие квоты и защиту от повторов между репликами | Todo | — |
 | [#84](https://github.com/letenkov/threads-mcp-spring-ai/issues/84) | Write deployment guides · Подготовить инструкции по развёртыванию | Todo | — |
@@ -287,7 +289,7 @@ Test alert firing and recovery in Minikube.
 сверить защищённый сбор метрик и дашборды из #194. Проверить срабатывание
 и снятие оповещений в Minikube.
 
-### v0.19.0 · Production Readiness · Готовность к эксплуатации
+### v0.19.0 · Load Testing · Нагрузочное тестирование
 
 [Test plan and report template · План и шаблон отчёта](development/v0.19.0-plan.md)
 
@@ -301,14 +303,25 @@ Compare results and recommend CPU and memory budgets for each environment.
 окружении запускать один экземпляр. Использовать мониторинг из v0.17.0 и Helm
 из v0.18.0. Сравнить результаты и подобрать CPU и память для каждой среды.
 
-**Acceptance (#81).** Record a reproducible workload, throughput, latency, errors and recovery
-time during simulated Meta and Auth0 outages. Verify monitoring detects failures
-and recovery never replays writes, including those with unknown outcomes.
+**Acceptance (#81).** Compare throughput, latency, errors, resource use and protection events
+across at least three runs per environment. Report variation and recommended resource budgets.
 
-**Критерии готовности (#81).** Зафиксировать воспроизводимую нагрузку, пропускную способность, задержки,
-ошибки и время восстановления при имитации отказов Meta и Auth0. Проверить,
-что мониторинг отражает сбои, а при восстановлении сервер не повторяет запись
-даже при неизвестном результате.
+**Критерии готовности (#81).** Сравнить пропускную способность, задержки, ошибки,
+потребление ресурсов и срабатывания защиты минимум в трёх прогонах на среду.
+Показать разброс и обосновать рекомендации по CPU и памяти.
+
+### v0.20.0 · Production Readiness · Готовность к эксплуатации
+
+[Recovery plan · План проверки восстановления](development/v0.20.0-plan.md)
+
+**Acceptance (#216).** Use the v0.19.0 baseline to measure recovery from separate Meta and Auth0
+outages. Verify alert firing and clearing, redaction and absence of automatic write replay
+in offline fixtures. Document operating limits and blockers before v1.0.0.
+
+**Критерии готовности (#216).** На основе замеров v0.19.0 проверить восстановление после
+раздельных отказов Meta и Auth0, срабатывание и снятие оповещений, отсутствие секретов
+в отчётах. На изолированных фикстурах исключить автоматический повтор записи.
+Зафиксировать эксплуатационные ограничения и препятствия для v1.0.0.
 
 ### v1.0.0 · Stable MCP API · Стабильный API MCP
 
