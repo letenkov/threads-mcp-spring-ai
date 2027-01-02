@@ -227,8 +227,8 @@ The client must confirm the account, exact text and target before each write.
 |---|---|---|---|
 | [#194](https://github.com/letenkov/threads-mcp-spring-ai/issues/194) | Export metrics and test alerts · Подключить экспорт метрик и проверить оповещения | Todo | v0.17.0 |
 | [#218](https://github.com/letenkov/threads-mcp-spring-ai/issues/218) | Metrics contract and access ADR · [Согласовать состав метрик и доступ](development/adr/016-http-metrics.md) | Done | v0.17.0 |
-| [#219](https://github.com/letenkov/threads-mcp-spring-ai/issues/219) | Prometheus export · Подключить экспорт Prometheus | In Progress | v0.17.0 |
-| [#220](https://github.com/letenkov/threads-mcp-spring-ai/issues/220) | Access and redaction tests · Проверить доступ и состав меток | Todo | v0.17.0 |
+| [#219](https://github.com/letenkov/threads-mcp-spring-ai/issues/219) | Prometheus export · Подключить экспорт Prometheus | Done | v0.17.0 |
+| [#220](https://github.com/letenkov/threads-mcp-spring-ai/issues/220) | Access and redaction tests · Проверить доступ и состав меток | In Progress | v0.17.0 |
 | [#221](https://github.com/letenkov/threads-mcp-spring-ai/issues/221) | Grafana and alerts · Подготовить дашборд и оповещения | Todo | v0.17.0 |
 | [#222](https://github.com/letenkov/threads-mcp-spring-ai/issues/222) | JAR and Docker acceptance · Провести приёмку JAR и Docker | Todo | v0.17.0 |
 | [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with Helm · Проверить Helm-чарт в Minikube | Todo | v0.18.0 |
@@ -245,6 +245,8 @@ The client must confirm the account, exact text and target before each write.
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
 | [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
 
+[Research backlog · Доступ агента к метрикам через отдельный Prometheus MCP](research/prometheus-mcp.md)
+
 [Meta API findings · Тренды, поиск и собственные ответы](research/meta-api-access.md)
 
 ### Keyword search · Поиск по ключевым словам
@@ -259,11 +261,13 @@ The client must confirm the account, exact text and target before each write.
 
 Connect existing Micrometer meters to an opt-in Prometheus registry. Protect
 the scrape endpoint on the existing HTTP server. Keep STDIO free of HTTP ports.
+Include English HELP, CPU, JVM memory, GC, live threads, uptime and known managed token lifetime.
 Show calls, latency, tool errors, quota and loop rejections in Grafana.
 
 Подключить существующие метрики Micrometer к Prometheus по явной настройке.
 Ограничить доступ к метрикам на существующем HTTP-сервере. В STDIO порты
-не открывать. Отобразить в Grafana вызовы, задержки, ошибки инструментов,
+не открывать. Добавить английские описания HELP, CPU, память JVM, сборку мусора,
+потоки, время работы и известный срок действия управляемого токена. Отобразить в Grafana вызовы, задержки, ошибки инструментов,
 отказы по квоте и блокировки повторов.
 
 **Acceptance (#194).** Test standalone Java and Docker with export on and off.

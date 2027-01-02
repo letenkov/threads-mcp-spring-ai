@@ -14,7 +14,7 @@ In the development build, [ADR 016](adr/016-http-metrics.md) adds an optional
 before the MCP security chain. Its terminal filter serves a local snapshot
 without invoking MCP, OAuth or Meta. The registry admits only fixed names and labels.
 [HTTP observations](../../src/main/java/ru/letenkov/threadsmcp/config/McpRequestMetrics.java)
-count requests before authorization. Read outcomes and dispatches have different denominators.
+count requests before authorization. [Runtime metrics](../../src/main/java/ru/letenkov/threadsmcp/config/RuntimeMetrics.java) use local MXBeans and fixed English descriptions. Read outcomes and dispatches have different denominators.
 
 The server is a single Java 21 Maven module. A local MCP client starts one process
 for one Threads account. Spring Boot provides configuration and dependency injection.

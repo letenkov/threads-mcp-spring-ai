@@ -4,9 +4,15 @@
 
 ### Added
 
+- Provision an [18-panel Grafana dashboard and three Prometheus alerts](deploy/monitoring/README.md) with fixture tests for failures, recovery, idle and missing data.
+
+- Describe exported metrics in English. Include process CPU usage, committed virtual memory, JVM memory, uptime, platform threads, GC totals and known managed token lifetime in the protected HTTP snapshot.
+
 - Add optional Prometheus export for loopback Streamable HTTP with a separate collector credential. Track MCP HTTP requests and upstream read outcomes separately from tool results (#219).
 
 ### Changed
+
+- Document the [isolated Prometheus MCP and Grafana MCP lab](examples/experiments/metrics-mcp/README.md) and its read-only counter check.
 
 - Accept [ADR 016](docs/development/adr/016-http-metrics.md) for HTTP metrics, collector access and rollback (#218).
 - Document the [v0.17.0 monitoring plan](docs/development/v0.17.0-plan.md), existing Micrometer coverage and acceptance checks for Java and Docker (#194).

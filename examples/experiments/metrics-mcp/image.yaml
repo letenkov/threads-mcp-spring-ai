@@ -1,0 +1,23 @@
+services:
+  key:
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        set -o pipefail
+        if [ ! -f /keys/token ]; then
+          umask 077
+          head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=' > /keys/token
+          chown 65534:65534 /keys/token
+        fi
+        install -m 0400 -o 10001 -g 10001 /keys/token /keys/server
+  mcp:
+    image: ${LAB_IMAGE:?Set LAB_IMAGE to the local image ID}
+    entrypoint: !reset null
+    user: !reset null
+    volumes: !override
+      - credentials:/keys:ro
+      - ../../../deploy/http/http.example.properties:/run/threads/http.properties:ro
+    environment:
+      THREADS_METRICS_ENABLED: ${LAB_EXPORT:-true}
+      THREADS_METRICS_TOKEN_FILE: /keys/server

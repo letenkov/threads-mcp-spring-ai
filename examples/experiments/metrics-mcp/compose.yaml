@@ -1,0 +1,81 @@
+name: threads-metrics-lab
+networks:
+  default:
+    internal: true
+volumes:
+  credentials:
+services:
+  key:
+    image: &java eclipse-temurin:21-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7
+    network_mode: none
+    volumes: [credentials:/keys]
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        set -o pipefail
+        if [ ! -f /keys/token ]; then
+          umask 077
+          head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=' > /keys/token
+          chown 65534:65534 /keys/token
+        fi
+  mcp:
+    image: *java
+    depends_on:
+      key:
+        condition: service_completed_successfully
+    user: "65534:65534"
+    environment:
+      THREADS_ACCESS_TOKEN: fixture-only
+    volumes:
+      - credentials:/keys:ro
+      - ${LAB_JAR:-../../../target/threads-mcp-spring-ai.jar}:/app.jar:ro
+    entrypoint:
+      - java
+      - -jar
+      - /app.jar
+      - --spring.config.location=classpath:/application.yml
+      - --spring.profiles.active=streamable-http
+      - --threads.http.issuer=https://issuer.example.org
+      - --threads.http.jwks=https://issuer.example.org/keys
+      - --threads.http.resource=https://mcp.example.org/mcp
+      - --threads.http.subject=owner
+      - --threads.metrics.enabled=true
+      - --threads.metrics.token-file=/keys/token
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    network_mode: service:mcp
+    user: "65534:65534"
+    volumes:
+      - credentials:/keys:ro
+      - ../../../deploy/monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--query.timeout=5s", "--query.max-samples=100000", "--storage.tsdb.retention.time=1h"]
+  grafana:
+    image: grafana/grafana:12.1.0@sha256:6ac590e7cabc2fbe8d7b8fc1ce9c9f0582177b334e0df9c927ebd9670469440f
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ../../../deploy/monitoring/provider.yaml:/etc/grafana/provisioning/dashboards/threads.yaml:ro
+      - ../../../deploy/monitoring/dashboards:/etc/threads/dashboards:ro
+      - ./datasource.yaml:/etc/grafana/provisioning/datasources/threads.yaml:ro
+  prom-agent:
+    profiles: [agent]
+    image: ghcr.io/pab1it0/prometheus-mcp-server:1.6.2@sha256:3c3921301229618d0b00a46a06e3b0c25745b31855f16919cf7b4fa040d47ec6
+    environment:
+      PROMETHEUS_URL: http://mcp:9090
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  grafana-agent:
+    profiles: [agent]
+    image: grafana/mcp-grafana:2.10.0@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d
+    environment:
+      GRAFANA_URL: http://grafana:3000
+    command: ["-t", "stdio", "--usage-stats=disabled", "--disable-write", "--enabled-tools=prometheus"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

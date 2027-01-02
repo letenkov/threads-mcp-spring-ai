@@ -1,0 +1,21 @@
+groups:
+  - name: threads-mcp
+    interval: 30s
+    rules:
+      - alert: ThreadsScrapeUnavailable
+        expr: up{job="threads-lab"} == 0 or absent(up{job="threads-lab"})
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: Threads MCP metrics unavailable
+      - alert: ThreadsUpstreamFailures
+        expr: sum by (job, instance) (increase(threads_read_upstream_total{job="threads-lab",result=~"api_error|timeout|transport_error"}[5m])) >= 3
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Repeated Threads API failures
+      - alert: ThreadsRateLimited
+        expr: sum by (job, instance) (increase(threads_read_upstream_total{job="threads-lab",result="rate_limit"}[5m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Threads API rate limit observed
