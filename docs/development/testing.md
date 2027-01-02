@@ -6,6 +6,8 @@ Run commands at the repository root with Java 21 and Python 3. Use a shell witho
 real Threads credentials. Automated checks require no Meta account. Maven may download
 the wrapper distribution and dependencies.
 
+See the [v0.17.0 monitoring plan](v0.17.0-plan.md) for existing meter coverage and planned JAR and Docker checks.
+
 See the [v0.19.0 k6 test plan](v0.19.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
 Use those measurements in the [v0.20.0 production readiness plan](v0.20.0-plan.md) for outage and recovery tests.
 

@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Document the [v0.17.0 monitoring plan](docs/development/v0.17.0-plan.md), existing Micrometer coverage and acceptance checks for Java and Docker (#194).
 - Split the roadmap into [v0.19.0 Load Testing](docs/development/v0.19.0-plan.md) and [v0.20.0 Production Readiness](docs/development/v0.20.0-plan.md) (#81, #216).
 
 ## 0.16.0 — 2027-01-02
