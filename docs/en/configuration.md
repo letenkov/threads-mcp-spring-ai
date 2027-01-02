@@ -135,6 +135,20 @@ no-argument launch to create a blank template, even if `work` exists.
 To keep your private project file, use `python3 -I scripts/run_local.py --env-file`.
 Omit that flag with the v0.15.0 launcher.
 
+### Manage an existing profile in the v0.16.0 build
+
+Run these commands from the project root. Stop the selected profile before
+changing or deleting it. Other profiles can stay connected.
+
+| Command | What to expect |
+|---|---|
+| `java -jar target/threads-mcp-spring-ai.jar profile list` | Prints sorted profile names to stderr without tokens or account IDs. |
+| `java -jar target/threads-mcp-spring-ai.jar profile update work` | Enter one JSON line such as `{"writeEnabled":false}`. Other settings stay unchanged. Once set, the owner ID cannot change. |
+| `java -jar target/threads-mcp-spring-ai.jar profile delete work` | Review the local files, including any stored token. Press Enter to cancel. Type exactly `work` to delete them. This does not revoke access in Threads. |
+
+A stored `token.json` blocks a change of token mode. If deletion stops because
+of an unknown file or link, inspect the directory before proceeding.
+
 ### Manual directory setup for v0.15.0
 
 Create the following layout outside the checkout. Use a private physical path
