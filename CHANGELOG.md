@@ -5,6 +5,7 @@
 ### Documentation
 
 - Split the [roadmap](docs/ROADMAP.md) into Kubernetes Deployment (v0.18.0) and Helm Chart (v0.19.0). Move Load Testing to v0.20.0 and Production Readiness to v0.21.0.
+- Explain [Desktop publishing concurrency](docs/en/publishing.md#one-publication-at-a-time) and how to handle `PUBLISH_BUSY` (#233).
 
 ## 0.17.1 — 2027-01-02
 

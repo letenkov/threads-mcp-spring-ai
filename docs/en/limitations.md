@@ -16,6 +16,7 @@ sessions. Scheduled execution remains unverified.
 | Identity | One account per process. Optional [token renewal](configuration.md#managed-tokens) on macOS and Linux. No built-in OAuth callback or account switch |
 | Read access | Profile, posts, selected metrics, replies and conversations within the token's permissions. [Search and mentions](tools.md#threads_search_posts) require separate permissions. Searching other accounts’ public posts requires Meta approval of `threads_keyword_search` for the app |
 | Write access | Two opt-in text tools over STDIO only. Desktop also supports [one image](images.md). No video, scheduling, editing or post deletion. Only Desktop requires a client form and maintains a local publication journal |
+| [Desktop publishing](publishing.md#one-publication-at-a-time) | One operation per process, including confirmation time. An overlapping call returns `PUBLISH_BUSY`. There is no queue. |
 | Pagination | Default 25, maximum 50 per page. No automatic page traversal. `after` accepts 1–1024 ASCII letters, digits or `_+./=-`, excluding a leading `//` |
 | Insights | Separate account and post targets. Only account metrics other than `followers_count` and `follower_demographics` accept dates. [Demographics](tools.md#threads_get_insights) require at least 100 followers and one breakdown per call. No stored history |
 | Timeouts | Per HTTP request, 5 s connect and 30 s read by default. A single tool call may make several requests |

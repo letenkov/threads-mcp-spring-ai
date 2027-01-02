@@ -44,7 +44,7 @@ Each form allows up to 90 seconds. A single-use snapshot stays in memory for up 
 
 After all three confirmations the server uses `~/.threads-mcp/image-simulation.json` and its sibling `image-simulation.lock` (0600). Keep both files. The journal stores operation IDs, timestamps, phases, synthetic object IDs and a fingerprint. It contains no caption, image, path, URL or token. Anyone with the file could test guesses about the inputs. Keep it private.
 
-A new draft with the same account, exact caption and prepared PNG returns `ALREADY_SIMULATED` for 24 hours after completion, even after changing the Page or token. `PUBLISH_BUSY` means another process holds the lock. On `PUBLISH_STATE_UNAVAILABLE` check permissions and free space. Never reset a damaged journal to bypass a block.
+A new draft with the same account, exact caption and prepared PNG returns `ALREADY_SIMULATED` for 24 hours after completion, even after changing the Page or token. [`PUBLISH_BUSY`](publishing.md#one-publication-at-a-time) means another operation is in progress or the journal is locked. On `PUBLISH_STATE_UNAVAILABLE` check permissions and free space. Never reset a damaged journal to bypass a block.
 
 For `SIMULATION_STOPPED` or `SIMULATION_UNRESOLVED` stop and inspect the operation locally. From the extracted plugin directory run
 

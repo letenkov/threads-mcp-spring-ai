@@ -15,7 +15,8 @@ source first. If you see a duplicate name during import, [update the existing pl
 | `FORM_UNAVAILABLE` | Use a trusted interactive client with MCP form support. Stop if the client approves on its own. |
 | `DECLINED`, `CANCELLED`, `NOT_CONFIRMED`, `CONFIRMATION_TIMEOUT` | Stop. Do not retry. The form expires after 90 seconds. |
 | `TARGET_CHANGED`, `TARGET_UNAVAILABLE` | Read the discussion again and review the exact parent before a new decision. |
-| `ALREADY_PUBLISHED`, `PUBLISH_BUSY` | Look for the earlier post or wait for the other session. Do not resubmit. |
+| `ALREADY_PUBLISHED` | Find the earlier post in Threads. Do not resubmit it. |
+| [`PUBLISH_BUSY`](publishing.md#one-publication-at-a-time) | Wait for the active operation to finish and check Threads. Another session may hold the journal lock. Do not retry automatically. |
 | `PUBLISH_STATE_UNAVAILABLE` | Stop. Preserve the journal and locks. Check ownership and private directory permissions. |
 | `PUBLISH_OUTCOME_UNKNOWN` or lost response | Verify the account, text, time and target in Threads. A missing result on one page is inconclusive. |
 

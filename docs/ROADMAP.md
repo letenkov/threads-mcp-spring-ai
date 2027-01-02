@@ -255,6 +255,7 @@ The client must confirm the account, exact text and target before each write.
 | [#85](https://github.com/letenkov/threads-mcp-spring-ai/issues/85) | Explain repeated MCP calls · Разобрать повторы вызовов при смене сессии ChatGPT | Todo | — |
 | [#159](https://github.com/letenkov/threads-mcp-spring-ai/issues/159) | Investigate Desktop locale detection · Исследовать передачу языка интерфейса Desktop | Todo | — |
 | [#160](https://github.com/letenkov/threads-mcp-spring-ai/issues/160) | Localize Desktop publishing confirmations · Локализовать подтверждения публикации в Desktop | Todo | — |
+| [#233](https://github.com/letenkov/threads-mcp-spring-ai/issues/233) | Document Desktop publishing limits · Описать ограничение одновременных публикаций в Desktop | Todo | — |
 
 [Research backlog · Доступ агента к метрикам через отдельный Prometheus MCP](research/prometheus-mcp.md)
 
