@@ -1,0 +1,26 @@
+# Use a dedicated namespace. Quotas and loop protection are process-local.
+replicaCount: 1
+
+# Keep the digest even when specifying a version tag.
+image: ghcr.io/letenkov/threads-mcp:0.17.1@sha256:5fee7354bd383f9582e2e8962b97a841c163b1601e2ce561535141d9f1b6f352
+proxyImage: docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+
+# Names only. Provision both Secrets separately in the release namespace.
+existingSecrets:
+  settings: threads-settings
+  tls: threads-tls
+
+# Public configuration. The host must match DNS and the TLS certificate.
+http:
+  host: mcp.example.org
+  issuer: https://issuer.example.org
+  jwks: https://issuer.example.org/keys
+  subject: example-owner
+
+resources:
+  mcp:
+    requests: {cpu: 200m, memory: 256Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  proxy:
+    requests: {cpu: 20m, memory: 16Mi}
+    limits: {cpu: 200m, memory: 64Mi}

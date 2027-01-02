@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: threads-http
+data:
+  THREADS_HTTP_ISSUER: {{ .Values.http.issuer | quote }}
+  THREADS_HTTP_JWKS: {{ .Values.http.jwks | quote }}
+  THREADS_HTTP_SUBJECT: {{ .Values.http.subject | quote }}
+  THREADS_HTTP_RESOURCE: {{ printf "https://%s/mcp" .Values.http.host | quote }}
+  PROBE_HOST: {{ .Values.http.host | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: threads-checks
+data:
+  probe.sh: |
+{{ .Files.Get "files/probe.sh" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: threads-proxy
+data:
+  nginx.conf: |
+{{ .Files.Get "files/nginx.conf" | replace "mcp.example.org" .Values.http.host | indent 4 }}

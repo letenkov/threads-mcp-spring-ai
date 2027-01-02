@@ -10,6 +10,46 @@ See the [v0.17.0 monitoring plan](v0.17.0-plan.md) for existing meter coverage a
 
 Verify [plain Kubernetes manifests](v0.18.0-plan.md) first, then repeat the same Minikube checks for the [Helm chart](v0.19.0-plan.md).
 
+For the [local Helm chart](../../deploy/helm/threads-mcp/README.md), run
+`python3 -B deploy/helm/check.py` with Helm and kubectl on PATH. It runs strict lint,
+renders the chart and its archive, tests overrides and rejects invalid settings.
+It compares the default resources with `kubectl kustomize deploy/kubernetes`
+after accounting for ConfigMap name suffixes and the Helm Pod checksum.
+No cluster or Meta connection is used.
+
+For cluster tests, follow the [Minikube prerequisites](../en/kubernetes.md).
+With Helm 3 on PATH, run `python3 -Bu deploy/kubernetes/lab/verify_helm.py`.
+The [Helm runner](../../deploy/kubernetes/lab/verify_helm.py) packages the local
+chart, then invokes install, upgrade, rollback and uninstall in an isolated
+namespace. The disposable post-renderer adds fixture routing and metrics
+collection outside the package. Check that the printed namespace disappears
+after the run. The original `verify.py` command still tests kubectl.
+
+To check an OCI download, use an empty directory and an independently recorded
+SHA-256 of the packaged `.tgz` file. The OCI manifest digest identifies a
+different object. Run the following only after the chart version is published
+and the dedicated Minikube lab is ready.
+
+```bash
+archive_dir=$(mktemp -d)
+chart_version=$(awk '$1 == "version:" {print $2}' deploy/helm/threads-mcp/Chart.yaml)
+helm pull oci://ghcr.io/letenkov/charts/threads-mcp --version "$chart_version" --destination "$archive_dir" &&
+python3 -Bu deploy/kubernetes/lab/verify_helm.py --download \
+  "$archive_dir/threads-mcp-$chart_version.tgz" "${CHART_SHA256:?set the trusted archive checksum}"
+```
+
+The download check verifies the bytes and rendered manifests before Helm install.
+It tests a fresh installation, synthetic reads, protected metrics, Grafana and
+uninstall. Use the default mode for the upgrade, rollback and alert scenarios.
+
+The full CI job `checks` downloads Helm 3.19.0 and kubectl 1.38.0 for Linux
+AMD64 into a temporary directory. It verifies both SHA-256 checksums before
+extracting or running the tools. Update both the URL and the checksum when
+changing a tool version. Changes under `deploy/helm/` or `deploy/kubernetes/`
+select the full check on pull requests and pushes to main. Documentation-only
+runs and stable tag pushes skip this step. Stable release events run it again
+before asset publication.
+
 See the [v0.20.0 k6 test plan](v0.20.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
 Use those measurements in the [v0.21.0 production readiness plan](v0.21.0-plan.md) for outage and recovery tests.
 

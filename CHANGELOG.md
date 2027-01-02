@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Configure the single-replica HTTP deployment with a [local Helm chart](deploy/helm/threads-mcp/README.md). Set the host, resource budgets and existing Secret names in values (#230).
+
+### Tests
+
+- Verify a downloaded Helm archive against a trusted SHA-256 and local manifests before testing a clean installation in Minikube.
+- Run [Helm checks](deploy/helm/check.py) in full CI builds. Reject invalid settings and differences from the kubectl baseline.
+- Exercise the [local Helm package](deploy/kubernetes/lab/verify_helm.py) in a disposable Minikube namespace with synthetic API responses, metrics key rotation, rollback and alert recovery (#230).
+
 ## 0.18.0 — 2027-01-02
 
 ### Added
