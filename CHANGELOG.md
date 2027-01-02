@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Add optional Prometheus export for loopback Streamable HTTP with a separate collector credential. Track MCP HTTP requests and upstream read outcomes separately from tool results (#219).
+
 ### Changed
 
+- Accept [ADR 016](docs/development/adr/016-http-metrics.md) for HTTP metrics, collector access and rollback (#218).
 - Document the [v0.17.0 monitoring plan](docs/development/v0.17.0-plan.md), existing Micrometer coverage and acceptance checks for Java and Docker (#194).
 - Split the roadmap into [v0.19.0 Load Testing](docs/development/v0.19.0-plan.md) and [v0.20.0 Production Readiness](docs/development/v0.20.0-plan.md) (#81, #216).
 
@@ -320,7 +325,7 @@
 - Use feature names in the image guides, plugin skill, tool descriptions and confirmation forms.
 - Rewrote ten prompts in everyday language and added eight more [English](docs/en/examples.md) and [Russian](docs/ru/examples.md) prompts for finding unanswered comments, drafting, confirming publication and verifying results without retrying.
 - Moved the [ADR 003 implementation plan](docs/development/adr/003-token-writer-handoff-plan.md) alongside the decision and updated the journal links.
-- Proposed the [Desktop image publishing architecture](docs/development/adr/006-desktop-image-publishing.md) and [v0.6.0 acceptance plan](docs/development/v0.6.0-plan.md).
+- Accepted the [Desktop image publishing architecture](docs/development/adr/006-desktop-image-publishing.md) and [v0.6.0 acceptance plan](docs/development/v0.6.0-plan.md).
 - Split the [Desktop media roadmap](docs/ROADMAP.md) into image publishing for v0.6.0 and video research and publishing for v0.7.0.
 - Updated the [roadmap](docs/ROADMAP.md) to prioritize media publishing, search and mentions, and analytics before server deployment.
 - Reserved automatic media uploads to object storage for future Enterprise and Cloud editions. Documented why direct Desktop uploads are blocked by the Threads API URL requirement.
@@ -340,7 +345,7 @@
 - Switched the sample image and video to purple and mint. Read-only checks still recognize previously published test cards.
 - Added an isolated [Desktop attachment probe](examples/experiments/file-input/README.md) for testing file metadata without downloading or publishing media.
 - Added a separate [local PNG probe](examples/experiments/file-path/README.md) to check one known test file by path.
-- Proposed [one-file access in Desktop](docs/development/adr/005-desktop-media-access.md) for a local PNG experiment. No production permissions changed.
+- Accepted [one-file access in Desktop](docs/development/adr/005-desktop-media-access.md) for a local PNG experiment. No production permissions changed.
 - Added [threads-file-test4](examples/experiments/file-folders/README.md) to test two configurable private PNG folders with per-file confirmation.
 - Added [release documentation checks](docs/development/testing.md#release-documentation-gate) to CI and the pre-tag release command.
 

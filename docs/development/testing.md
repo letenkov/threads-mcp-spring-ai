@@ -11,6 +11,14 @@ See the [v0.17.0 monitoring plan](v0.17.0-plan.md) for existing meter coverage a
 See the [v0.19.0 k6 test plan](v0.19.0-plan.md) for the planned comparison of standalone Java, Docker and Kubernetes.
 Use those measurements in the [v0.20.0 production readiness plan](v0.20.0-plan.md) for outage and recovery tests.
 
+## HTTP metrics in the development build
+
+Run `./mvnw -B --no-transfer-progress -Dtest=MetricsExportTest,ReadMetricsTest,ArchitectureTest test`.
+The tests use a temporary private file and an ephemeral loopback port. Check the
+disabled mode, bearer separation, local rejections versus external outcomes,
+asynchronous completion and the seconds histogram. The [acceptance matrix](v0.17.0-plan.md)
+also requires separate packaged and Docker checks before release.
+
 ## Local image recovery
 
 Use a monotonic test clock to finish a 65-second operation with a confirmed

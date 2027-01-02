@@ -102,3 +102,37 @@ curl -sS -i --max-time 10 "$base/mcp"
    `THREADS_ACCESS_TOKEN` empty and ask ChatGPT to call only `threads_get_profile`.
    Expect the tool error `NOT_AUTHORIZED`. An HTTP 401 instead indicates an MCP
    authentication problem. Keep the real account token unset until discovery is verified.
+
+## Optional Prometheus export in the development build
+
+This feature is absent from the v0.16.0 download. For a source build, add these
+properties to the existing private HTTP settings file and restart the process.
+
+~~~properties
+threads.metrics.enabled=true
+threads.metrics.token-file=/absolute/private/metrics.token
+~~~
+
+Use a dedicated random 32-byte value encoded as unpadded Base64URL (43 characters,
+optional final LF). Store it outside the checkout in a private local directory.
+Use an absolute physical path to a regular file owned by the service user, mode
+0400 or 0600, without links. The server stops on invalid configuration.
+Never reuse the Threads token or MCP JWT.
+
+Configure the collector on the same host to read `GET http://127.0.0.1:8080/internal/metrics`.
+Use [Prometheus file credentials](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+with a private copy of the same secret. Keep this route off the public proxy.
+Restart after changing the secret. To disable export, remove both settings and
+restart. STDIO opens no listener. See [ADR 016](../development/adr/016-http-metrics.md).
+
+~~~yaml
+scrape_configs:
+  - job_name: threads-mcp
+    metrics_path: /internal/metrics
+    follow_redirects: false
+    authorization:
+      type: Bearer
+      credentials_file: /absolute/collector/metrics.token
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+~~~

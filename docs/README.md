@@ -53,7 +53,9 @@
 
 - [ADR 015 · Управление локальными профилями · Accepted](development/adr/015-local-profile-management.md)
 - [План v0.16.0 · Управление локальными профилями](development/java-profile-cli.md) · [Отчёт о проверках](development/v0.16.0-review.md)
+- [ADR 016 · Метрики Streamable HTTP для Prometheus · Accepted](development/adr/016-http-metrics.md)
 - [План v0.17.0 · Метрики Micrometer, Prometheus и Grafana](development/v0.17.0-plan.md)
+- [Проверки мониторинга v0.17.0](development/v0.17.0-review.md)
 - [План v0.19.0 · Нагрузочные испытания JAR, Docker и Kubernetes](development/v0.19.0-plan.md)
 - [План v0.20.0 · Готовность к эксплуатации](development/v0.20.0-plan.md)
 - [План v0.15.0 · Усиление безопасности](development/v0.15.0-plan.md)
