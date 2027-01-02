@@ -16,6 +16,7 @@ export const groups = [
     ['shared-stdio','Общий STDIO','Shared STDIO'],
     ['streamable-http','Streamable HTTP','Streamable HTTP'],
     ['http-deployment','Развёртывание HTTP','HTTP deployment'],
+    ['kubernetes','Kubernetes в Minikube','Kubernetes on Minikube'],
     ['openai-tunnel','OpenAI Tunnel','OpenAI Tunnel']]],
   ['Блог','Blog',[
     ['blog','Все статьи','All articles'],

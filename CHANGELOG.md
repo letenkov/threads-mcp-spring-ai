@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Add a [single-replica Kubernetes deployment](docs/en/kubernetes.md) with a pinned v0.17.1 HTTP image, TLS proxy and local health probes (#83).
+- Exercise JWT authorization, synthetic profile reads, metrics key rotation, Grafana and rollback in an isolated Minikube lab.
+
 ### Documentation
 
 - Record the decision for a [Minikube deployment](docs/development/adr/017-kubernetes-deployment.md) with local probes and protected metrics collection.
