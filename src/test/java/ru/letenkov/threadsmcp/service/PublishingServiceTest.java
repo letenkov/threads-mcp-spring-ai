@@ -128,13 +128,38 @@ class PublishingServiceTest {
 
     @Test
     void invalidTextAndTargetsNeverReachHttp() {
-        for (String text :
-                new String[] {null, "", " \n\t", "\u00A0", "\t\u00A0", "\uD800", "я".repeat(501), "😀".repeat(126)}) {
+        for (String text : new String[] {null, "", " \n\t", "\u00A0", "\t\u00A0", "\uD800", "a".repeat(1001)}) {
             failure(INVALID_ARGUMENT, null, () -> service.create(text));
             failure(INVALID_ARGUMENT, null, () -> service.reply("123", text));
         }
         for (String target : new String[] {null, " ", "123?x=1", "../me", "https://example.org", "1".repeat(33)}) {
             failure(INVALID_ARGUMENT, null, () -> service.reply(target, "test"));
+        }
+    }
+
+    @Test
+    void weightedLengthBeforeAnyRequest() {
+        PublishingService.validateText("a".repeat(491) + "🚀😁");
+        PublishingService.validateText("a".repeat(492) + "🚀😁");
+        assertLength("a".repeat(493) + "🚀😁", 501);
+        assertLength("a".repeat(505) + "🚀😁", 513);
+        assertLength("я".repeat(501), 501);
+        assertLength("😀".repeat(126), 504);
+        assertLength("a".repeat(500) + " \nhttps://x.io", 514);
+        assertLength("a".repeat(500) + "👩‍💻", 511);
+    }
+
+    private void assertLength(String text, int length) {
+        for (Executable call : new Executable[] {
+            () -> service.create(text), () -> service.reply("123", text), () -> PublishingService.validateCaption(text)
+        }) {
+            var problem = assertThrows(Failure.class, call).problem;
+            assertEquals(Code.TEXT_TOO_LONG, problem.code());
+            assertEquals(length, problem.actualLength());
+            assertEquals(500, problem.limit());
+            assertEquals(length - 500, problem.exceededBy());
+            assertFalse(problem.retryable());
+            assertFalse(problem.message().contains(text));
         }
     }
 

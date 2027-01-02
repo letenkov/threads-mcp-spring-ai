@@ -19,6 +19,8 @@ import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.ImageReason.SIZE_LIMIT;
+import static ru.letenkov.threadsmcp.client.ApiErrorMapper.ImageReason.UNSUPPORTED_FORMAT;
 import static ru.letenkov.threadsmcp.service.LocalImage.require;
 
 /** Normalize supported PNG and JPEG files to an opaque, metadata-free PNG in memory. */
@@ -35,11 +37,12 @@ final class ImageSnapshot {
     }
 
     static void dimensions(int w, int h) throws IOException {
-        require(w > 0 && h > 0 && w <= 4096 && h <= 4096 && (long) w * h <= 16_000_000);
+        require(w > 0 && h > 0);
+        require(w <= 4096 && h <= 4096 && (long) w * h <= 16_000_000, SIZE_LIMIT);
     }
 
     static byte[] encode(byte[] bytes, boolean png) throws IOException {
-        require(bytes.length <= LocalImage.LIMIT);
+        require(bytes.length <= LocalImage.LIMIT, SIZE_LIMIT);
         return encodePng(decode(bytes, png));
     }
 
@@ -59,7 +62,7 @@ final class ImageSnapshot {
             });
             dimensions(reader.getWidth(0), reader.getHeight(0));
             decoded = reader.read(0);
-            require(!decoded.getColorModel().hasAlpha());
+            require(!decoded.getColorModel().hasAlpha(), UNSUPPORTED_FORMAT);
         } finally {
             reader.dispose();
         }
@@ -72,13 +75,13 @@ final class ImageSnapshot {
         try (var stream = new MemoryCacheImageOutputStream(new FilterOutputStream(output) {
             @Override
             public void write(byte[] b, int off, int len) throws IOException {
-                require(len <= LocalImage.LIMIT - output.size());
+                require(len <= LocalImage.LIMIT - output.size(), SIZE_LIMIT);
                 out.write(b, off, len);
             }
 
             @Override
             public void write(int b) throws IOException {
-                require(output.size() < LocalImage.LIMIT);
+                require(output.size() < LocalImage.LIMIT, SIZE_LIMIT);
                 out.write(b);
             }
         })) {
@@ -158,7 +161,9 @@ final class ImageSnapshot {
                 dimensions(width, height);
                 int depth = b.get();
                 int color = b.get();
-                require(depth == 8 && (color == 0 || color == 2) && b.get() == 0 && b.get() == 0 && b.get() == 0);
+                require(
+                        depth == 8 && (color == 0 || color == 2) && b.get() == 0 && b.get() == 0 && b.get() == 0,
+                        UNSUPPORTED_FORMAT);
                 stride = 1 + width * (color == 2 ? 3 : 1);
             } else if (type == 0x49444154) { // IDAT
                 data = true;
@@ -289,9 +294,11 @@ final class ImageSnapshot {
                     skipEnd = pos + n;
                 }
                 case 0xc0, 0xc2 -> {
-                    require(!frame && n >= 6 && bytes[pos] == 8);
+                    require(!frame && n >= 6);
+                    require(bytes[pos] == 8 && (remote || marker != 0xc2), UNSUPPORTED_FORMAT);
                     int components = bytes[pos + 5];
-                    require((components == 1 || components == 3) && n == 6 + 3 * components);
+                    require(components == 1 || components == 3, UNSUPPORTED_FORMAT);
+                    require(n == 6 + 3 * components);
                     dimensions(b.getChar(pos + 3), b.getChar(pos + 1));
                     if (marker == 0xc2) {
                         require(remote

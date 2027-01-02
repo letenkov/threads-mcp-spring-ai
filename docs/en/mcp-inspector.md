@@ -1,6 +1,6 @@
 # Use MCP Inspector without an AI client
 
-[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.17.0
+[Documentation](../README.md) · [Русский](../ru/mcp-inspector.md) · v0.17.1
 
 Use [Inspector](https://github.com/modelcontextprotocol/inspector) to start the local Java server and call a tool yourself. Use a trusted machine with Java 21, Node.js and npx. Commands below use a macOS/Linux shell. The CLI was tested on macOS. Browser steps are guidance and have not been independently verified.
 
@@ -25,7 +25,7 @@ Use a [Threads user token](meta-setup.md) and the [private launcher setup](confi
 
 **CLI checks without API access.** Each command starts a new process. Listing works even with an expired token. The second command should return `INVALID_ARGUMENT` and exit 5 because the page limit exceeds 50.
 
-For the v0.17.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+For the v0.17.1 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
 
 ```bash
 npx -y @modelcontextprotocol/inspector@2.20.0 --cli python3 -I "$PWD/scripts/run_local.py" --env-file --method tools/list

@@ -2,6 +2,7 @@ package ru.letenkov.threadsmcp.client;
 
 import java.time.Clock;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import tools.jackson.databind.JsonNode;
 
 public final class ApiErrorMapper {
@@ -26,6 +27,7 @@ public final class ApiErrorMapper {
         PUBLISH_OUTCOME_UNKNOWN("Outcome unknown. Check Threads manually before attempting another write.", false),
         INVALID_DRAFT("Prepare a new image preview.", false),
         IMAGE_UNAVAILABLE("Image unavailable.", false),
+        TEXT_TOO_LONG("Shorten the text to fit the weighted limit.", false),
         INVALID_ARGUMENT("Check tool arguments.", false),
         NOT_AUTHORIZED("Check the Threads access token and its expiry.", false),
         PERMISSION_DENIED("Check the account and permissions.", false),
@@ -46,8 +48,33 @@ public final class ApiErrorMapper {
         }
     }
 
+    public enum ImageReason {
+        PATH_POLICY("Use a simple PNG or JPEG filename directly in the configured folder."),
+        UNSUPPORTED_FORMAT("Export as an 8-bit RGB PNG without alpha or a baseline JPEG."),
+        SIZE_LIMIT("Reduce file and preview to 8000000 bytes each, 4096 pixels per side and 16000000 pixels total."),
+        UNAVAILABLE("Check local access and try a fresh export.");
+
+        private final String message;
+
+        ImageReason(String message) {
+            this.message = message;
+        }
+    }
+
     public record Problem(
-            Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {}
+            Code code,
+            String message,
+            boolean retryable,
+            Integer retryAfterSeconds,
+            String containerId,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer actualLength,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer limit,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer exceededBy,
+            @JsonInclude(JsonInclude.Include.NON_NULL) ImageReason reason) {
+        public Problem(Code code, String message, boolean retryable, Integer retryAfterSeconds, String containerId) {
+            this(code, message, retryable, retryAfterSeconds, containerId, null, null, null, null);
+        }
+    }
 
     public enum Stage {
         FETCH_PROFILE,
@@ -82,6 +109,23 @@ public final class ApiErrorMapper {
 
         public Failure(Code code) {
             this(code, null, null);
+        }
+
+        public static Failure imageUnavailable(ImageReason reason) {
+            return new Failure(
+                    new Problem(Code.IMAGE_UNAVAILABLE, reason.message, false, null, null, null, null, null, reason),
+                    null,
+                    null);
+        }
+
+        public static Failure textTooLong(int length, int limit) {
+            String message = ("Shorten the text by %d weighted units (%d/%d). "
+                            + "Emoji count as UTF-8 bytes, other text as code points.")
+                    .formatted(length - limit, length, limit);
+            return new Failure(
+                    new Problem(Code.TEXT_TOO_LONG, message, false, null, null, length, limit, length - limit, null),
+                    null,
+                    null);
         }
 
         private Failure(Code code, Integer delay, TokenIssue issue) {
@@ -205,7 +249,16 @@ public final class ApiErrorMapper {
 
         public Failure forWrite(String containerId) {
             return new Failure(
-                    new Problem(problem.code(), problem.message(), false, problem.retryAfterSeconds(), containerId),
+                    new Problem(
+                            problem.code(),
+                            problem.message(),
+                            false,
+                            problem.retryAfterSeconds(),
+                            containerId,
+                            problem.actualLength(),
+                            problem.limit(),
+                            problem.exceededBy(),
+                            problem.reason()),
                     tokenIssue,
                     diagnostic);
         }

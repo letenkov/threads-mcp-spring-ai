@@ -137,9 +137,9 @@ public class PublishingService {
             length += emoji
                     ? cluster.getBytes(StandardCharsets.UTF_8).length
                     : cluster.codePointCount(0, cluster.length());
-            if (length > TEXT_LIMIT) {
-                throw new Failure(INVALID_ARGUMENT);
-            }
+        }
+        if (length > TEXT_LIMIT) {
+            throw Failure.textTooLong(length, TEXT_LIMIT);
         }
     }
 }

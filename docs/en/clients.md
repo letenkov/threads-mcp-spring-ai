@@ -1,6 +1,6 @@
 # Connect a local MCP client
 
-[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.17.0
+[Documentation](../README.md) · [Русский](../ru/clients.md) · v0.17.1
 
 Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the following setups. The client starts a child process. Do not start a separate copy of the server.
 
@@ -11,7 +11,7 @@ Use [MCP Inspector](mcp-inspector.md) for a manual check, or choose one of the f
    - [Python launcher](../../examples/codex-posix.example.toml) for macOS/Linux with a [private .env](configuration.md). Replace the entire script path. Java 21 must be on the client's PATH.
 2. Keep each argument separate. Restart Codex and check the registration privately.
 
-For the v0.17.0 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
+For the v0.17.1 build, put `--env-file` immediately after `run_local.py` to use the project `.env`. Omit this flag with the v0.15.0 launcher.
 
 ```bash
 codex mcp list
@@ -20,7 +20,7 @@ codex mcp get threads
 
 3. In a new session ask to list tools for **threads** without calling them. Expect nine read tools. With authorized access, ask for your profile only, verify the username, then request five posts.
 
-The CLI parsed both [Codex configurations](https://learn.chatgpt.com/docs/extend/mcp?surface=cli). Registration alone does not establish a successful tool call. These standalone JAR checks did not cover interactive publishing approval. See [Desktop plugin checks](../development/v0.17.0-review.md).
+The CLI parsed both [Codex configurations](https://learn.chatgpt.com/docs/extend/mcp?surface=cli). Registration alone does not establish a successful tool call. These standalone JAR checks did not cover interactive publishing approval. See [Desktop plugin checks](../development/v0.17.1-review.md).
 
 ### Requests to try after setup
 

@@ -18,6 +18,8 @@ import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
+import ru.letenkov.threadsmcp.client.ApiErrorMapper.ImageReason;
+
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
 /** The caller supplies one trusted root, never an MCP argument. */
@@ -27,6 +29,15 @@ final class LocalImage {
     private static final Set<OpenOption> READ = Set.of(StandardOpenOption.READ, NOFOLLOW_LINKS);
     private final Path folder;
     private final LongSupplier clock;
+
+    static final class Rejection extends IOException {
+        final ImageReason reason;
+
+        Rejection(ImageReason reason) {
+            super("IMAGE_UNAVAILABLE");
+            this.reason = reason;
+        }
+    }
 
     LocalImage(Path folder, LongSupplier clock) {
         this.folder = folder;
@@ -44,16 +55,20 @@ final class LocalImage {
     // Test seams for deterministic directory and file replacement during an approved read.
     byte[] prepare(String raw, Predicate<String> consent, Runnable beforeOpen, Runnable afterOpen) throws IOException {
         try {
-            require(raw != null && raw.length() <= 320 && folder.isAbsolute() && folder.equals(folder.normalize()));
+            require(
+                    raw != null && raw.length() <= 320 && folder.isAbsolute() && folder.equals(folder.normalize()),
+                    ImageReason.PATH_POLICY);
             Path file = Path.of(raw);
-            require(folder.equals(file.getParent())
-                    && raw.equals(file.toString())
-                    && NAME.matcher(file.getFileName().toString()).matches()
-                    && raw.codePoints()
-                            .noneMatch(c -> Character.isISOControl(c)
-                                    || Character.getType(c) == Character.FORMAT
-                                    || c == 0x2028
-                                    || c == 0x2029));
+            require(
+                    folder.equals(file.getParent())
+                            && raw.equals(file.toString())
+                            && NAME.matcher(file.getFileName().toString()).matches()
+                            && raw.codePoints()
+                                    .noneMatch(c -> Character.isISOControl(c)
+                                            || Character.getType(c) == Character.FORMAT
+                                            || c == 0x2028
+                                            || c == 0x2029),
+                    ImageReason.PATH_POLICY);
             long start = clock.getAsLong();
             require(consent != null
                     && consent.test(raw)
@@ -62,9 +77,19 @@ final class LocalImage {
             return ImageSnapshot.encode(read(file, beforeOpen, afterOpen), raw.matches("(?is).*\\.png"));
         } catch (ru.letenkov.threadsmcp.client.ApiErrorMapper.Failure refusal) {
             throw refusal;
+        } catch (Rejection rejected) {
+            throw rejected;
+        } catch (ImageSnapshot.UnsupportedProfile rejected) {
+            throw new Rejection(ImageReason.UNSUPPORTED_FORMAT);
         } catch (IOException | RuntimeException failed) {
             // Provider exceptions can include a private path or metadata.
             throw new IOException("IMAGE_UNAVAILABLE");
+        }
+    }
+
+    static void require(boolean valid, ImageReason reason) throws IOException {
+        if (!valid) {
+            throw new Rejection(reason);
         }
     }
 
@@ -96,10 +121,10 @@ final class LocalImage {
                 && a.fileKey() != null
                 && a.owner().equals(owner)
                 && a.size() > 0
-                && a.size() <= LIMIT
                 && !Files.isHidden(file)
                 && file.equals(file.toRealPath())
                 && Integer.valueOf(1).equals(Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS)));
+        require(a.size() <= LIMIT, ImageReason.SIZE_LIMIT);
         return a;
     }
 

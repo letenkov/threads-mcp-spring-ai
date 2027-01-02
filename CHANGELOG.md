@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.17.1 — 2027-01-02
+
+### Fixed
+
+- [#227](https://github.com/letenkov/threads-mcp-spring-ai/issues/227) Return `TEXT_TOO_LONG` with the full weighted length, limit and excess for oversized posts, replies and image captions within the input safety bound.
+- [#228](https://github.com/letenkov/threads-mcp-spring-ai/issues/228) Explain path, encoding and size failures during image preview without exposing file details. Keep `IMAGE_UNAVAILABLE` and disable retries.
+
 ## 0.17.0 — 2027-01-02
 
 ### Added
