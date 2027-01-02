@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- Add a [single-replica Kubernetes deployment](docs/en/kubernetes.md) with a pinned v0.17.1 HTTP image, TLS proxy and local health probes (#83).
+- Exercise JWT authorization, synthetic profile reads, metrics key rotation, Grafana and rollback in an isolated Minikube lab.
+
 ### Documentation
 
+- Record the decision for a [Minikube deployment](docs/development/adr/017-kubernetes-deployment.md) with local probes and protected metrics collection.
 - Split the [roadmap](docs/ROADMAP.md) into Kubernetes Deployment (v0.18.0) and Helm Chart (v0.19.0). Move Load Testing to v0.20.0 and Production Readiness to v0.21.0.
 - Explain [Desktop publishing concurrency](docs/en/publishing.md#one-publication-at-a-time) and how to handle `PUBLISH_BUSY` (#233).
 

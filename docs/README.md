@@ -56,7 +56,7 @@
 - [ADR 016 · Метрики Streamable HTTP для Prometheus · Accepted](development/adr/016-http-metrics.md)
 - [План v0.17.0 · Метрики Micrometer, Prometheus и Grafana](development/v0.17.0-plan.md)
 - [Проверки мониторинга v0.17.0](development/v0.17.0-review.md)
-- [План v0.18.0 · Kubernetes Deployment через kubectl](development/v0.18.0-plan.md)
+- [План v0.18.0 · Kubernetes Deployment через kubectl](development/v0.18.0-plan.md) · [Minikube RU](ru/kubernetes.md) · [EN](en/kubernetes.md)
 - [План v0.19.0 · Helm Chart и публикация в OCI](development/v0.19.0-plan.md)
 - [План v0.20.0 · Нагрузочные испытания JAR, Docker и Kubernetes](development/v0.20.0-plan.md)
 - [План v0.21.0 · Готовность к эксплуатации](development/v0.21.0-plan.md)

@@ -241,7 +241,7 @@ The client must confirm the account, exact text and target before each write.
 
 | Issue | Task · Задача | Status · Статус | Milestone · Версия |
 |---|---|---|---|
-| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with kubectl · Проверить манифесты в Minikube | Todo | v0.18.0 |
+| [#83](https://github.com/letenkov/threads-mcp-spring-ai/issues/83) | Deploy with kubectl · Проверить манифесты в Minikube | In Progress | v0.18.0 |
 | [#230](https://github.com/letenkov/threads-mcp-spring-ai/issues/230) | Package and test the Helm chart · Проверить и опубликовать Helm-чарт | Todo | v0.19.0 |
 | [#81](https://github.com/letenkov/threads-mcp-spring-ai/issues/81) | Compare k6 results · Сравнить результаты нагрузочных испытаний | Todo | v0.20.0 |
 | [#197](https://github.com/letenkov/threads-mcp-spring-ai/issues/197) | Standalone JAR baseline · Измерить JAR без Docker | Todo | v0.20.0 |
@@ -269,7 +269,7 @@ The client must confirm the account, exact text and target before each write.
 
 ### v0.18.0 · Kubernetes Deployment
 
-[Deployment plan · План развёртывания](development/v0.18.0-plan.md)
+[Deployment plan · План развёртывания](development/v0.18.0-plan.md) · [ADR 017](development/adr/017-kubernetes-deployment.md)
 
 Use kubectl and plain manifests on Minikube. Pin the GHCR image by digest.
 Keep one replica while quotas and loop protection are process-local. Reference existing Secrets.
