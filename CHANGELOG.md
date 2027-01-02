@@ -8,6 +8,7 @@
 
 ### Tests
 
+- Verify a downloaded Helm archive against a trusted SHA-256 and local manifests before testing a clean installation in Minikube.
 - Run [Helm checks](deploy/helm/check.py) in full CI builds. Reject invalid settings and differences from the kubectl baseline.
 - Exercise the [local Helm package](deploy/kubernetes/lab/verify_helm.py) in a disposable Minikube namespace with synthetic API responses, metrics key rotation, rollback and alert recovery (#230).
 

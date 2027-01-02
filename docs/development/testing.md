@@ -25,6 +25,23 @@ namespace. The disposable post-renderer adds fixture routing and metrics
 collection outside the package. Check that the printed namespace disappears
 after the run. The original `verify.py` command still tests kubectl.
 
+To check an OCI download, use an empty directory and an independently recorded
+SHA-256 of the packaged `.tgz` file. The OCI manifest digest identifies a
+different object. Run the following only after the chart version is published
+and the dedicated Minikube lab is ready.
+
+```bash
+archive_dir=$(mktemp -d)
+chart_version=$(awk '$1 == "version:" {print $2}' deploy/helm/threads-mcp/Chart.yaml)
+helm pull oci://ghcr.io/letenkov/charts/threads-mcp --version "$chart_version" --destination "$archive_dir" &&
+python3 -Bu deploy/kubernetes/lab/verify_helm.py --download \
+  "$archive_dir/threads-mcp-$chart_version.tgz" "${CHART_SHA256:?set the trusted archive checksum}"
+```
+
+The download check verifies the bytes and rendered manifests before Helm install.
+It tests a fresh installation, synthetic reads, protected metrics, Grafana and
+uninstall. Use the default mode for the upgrade, rollback and alert scenarios.
+
 The full CI job `checks` downloads Helm 3.19.0 and kubectl 1.38.0 for Linux
 AMD64 into a temporary directory. It verifies both SHA-256 checksums before
 extracting or running the tools. Update both the URL and the checksum when
