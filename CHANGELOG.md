@@ -4,6 +4,7 @@
 
 ### Documentation
 
+- Record the decision for a [Minikube deployment](docs/development/adr/017-kubernetes-deployment.md) with local probes and protected metrics collection.
 - Split the [roadmap](docs/ROADMAP.md) into Kubernetes Deployment (v0.18.0) and Helm Chart (v0.19.0). Move Load Testing to v0.20.0 and Production Readiness to v0.21.0.
 
 ## 0.17.1 — 2027-01-02
