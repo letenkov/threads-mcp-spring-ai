@@ -28,6 +28,15 @@ export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
 python3 -Bu deploy/kubernetes/lab/verify.py
 ```
 
+Для проверки локального чарта установите Helm 3 и замените последнюю команду Python
+на `python3 -Bu deploy/kubernetes/lab/verify_helm.py`. [Сценарий Helm](../../deploy/kubernetes/lab/verify_helm.py)
+собирает архив, выполняет `helm install`, перезапускает Deployment и через
+`helm upgrade` меняет ссылку на Secret настроек и ключ метрик. После проверки
+ревизии 2 сценарий восстанавливает ревизию 1 как ревизию 3, проверяет
+восстановление мониторинга и выполняет `helm uninstall`. Временный обработчик
+манифестов добавляет настройки тестового API и сборщика метрик только на стенде.
+Образ остаётся прежним. Установку из OCI-реестра проверяем отдельно.
+
 В Linux достаточно `openssl` из PATH, строку с Homebrew пропустите.
 [Скрипт](../../deploy/kubernetes/lab/run.py) использует только указанные выше kubeconfig и контекст.
 Он создаёт временный namespace `threads-check-…`, сертификаты, JWT и ключи

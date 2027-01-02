@@ -164,7 +164,7 @@ def isolation(ip):
     print('PASS HTTPS baseline then egress timeout before MCP startup')
 
 
-def deploy(ip):
+def deploy(ip, install):
     Path('http.properties').write_text('threads.api.access-token=' + secrets.token_urlsafe(32) +
                                       '\nthreads.api.expected-user-id=42\nthreads.metrics.enabled=true\n'
                                       'threads.metrics.token-file=/keys/token\n')
@@ -204,13 +204,17 @@ remote_write:
                     volume('scrape', 'configMap', 'scrape'), volume('wal'),
                     dict(name='private', emptyDir=dict(medium='Memory', sizeLimit='1Mi'))])
     agent['volumeMounts'][2]['name'] = 'tls-agent'
-    shutil.copytree(BASE, 'overlay', ignore=shutil.ignore_patterns('lab'))
     patch = dict(apiVersion='apps/v1', kind='Deployment', metadata=dict(name=APP), spec=dict(template=dict(spec=spec)))
+    install(patch)
+    return k('get', 'service/' + APP, '-o', 'jsonpath={.spec.clusterIP}')
+
+
+def install_kubectl(patch):
+    shutil.copytree(BASE, 'overlay', ignore=shutil.ignore_patterns('lab'))
     Path('overlay/lab.json').write_text(json.dumps(patch))
     with open('overlay/kustomization.yaml', 'a') as f:
         f.write('\npatches:\n  - path: lab.json\n')
     k('apply', '-k', 'overlay')
-    return k('get', 'service/' + APP, '-o', 'jsonpath={.spec.clusterIP}')
 
 
 def ready():
@@ -224,7 +228,7 @@ def ready():
     return pod_info['metadata']['name']
 
 
-def lab(acceptance):
+def lab(acceptance, install):
     check(k('get', 'node', PROFILE, '-o', 'jsonpath={.metadata.name}') == PROFILE, 'lab node')
     certs()
     k('create', 'namespace', NS)
@@ -233,7 +237,7 @@ def lab(acceptance):
         policy('observer-egress', dict(app='observer'), egress=[])
         ip = observer()
         isolation(ip)
-        service = deploy(ip)
+        service = deploy(ip, install)
         print('Ready', ready(), MCP)
         acceptance(service)
     except Exception:
@@ -244,8 +248,8 @@ def lab(acceptance):
         print('Requested cleanup', NS)
 
 
-def main(acceptance):
+def main(acceptance, install=install_kubectl):
     os.umask(0o077)
     with tempfile.TemporaryDirectory() as work:
         os.chdir(work)
-        lab(acceptance)
+        lab(acceptance, install)

@@ -17,6 +17,14 @@ It compares the default resources with `kubectl kustomize deploy/kubernetes`
 after accounting for ConfigMap name suffixes and the Helm Pod checksum.
 No cluster or Meta connection is used.
 
+For cluster tests, follow the [Minikube prerequisites](../en/kubernetes.md).
+With Helm 3 on PATH, run `python3 -Bu deploy/kubernetes/lab/verify_helm.py`.
+The [Helm runner](../../deploy/kubernetes/lab/verify_helm.py) packages the local
+chart, then invokes install, upgrade, rollback and uninstall in an isolated
+namespace. The disposable post-renderer adds fixture routing and metrics
+collection outside the package. Check that the printed namespace disappears
+after the run. The original `verify.py` command still tests kubectl.
+
 The full CI job `checks` downloads Helm 3.19.0 and kubectl 1.38.0 for Linux
 AMD64 into a temporary directory. It verifies both SHA-256 checksums before
 extracting or running the tools. Update both the URL and the checksum when

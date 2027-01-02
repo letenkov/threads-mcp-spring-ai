@@ -132,9 +132,13 @@ def available(ip):
 
 
 def change(ip, name, *args):
+    replace_pod(ip, name, lambda: k(*args))
+
+
+def replace_pod(ip, name, action):
     old = ready()
     check(available(ip), 'initial availability')
-    k(*args)
+    action()
     start = time.monotonic()
     first = None
     while time.monotonic() - start < 100:
@@ -186,6 +190,10 @@ def acceptance(ip):
     stage(ip, 'second')
     change(ip, 'rollback', 'rollout', 'undo', 'deployment/' + APP)
     stage(ip)
+    check_recovery(ip)
+
+
+def check_recovery(ip):
     wait_for(lambda: alert() == 'inactive', 'initial inactive')
     patch(ip, 'wrong key', 'first', 'second')
     wait_for(lambda: up() == ['0'], 'up=0')

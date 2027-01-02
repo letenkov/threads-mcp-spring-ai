@@ -28,6 +28,15 @@ export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
 python3 -Bu deploy/kubernetes/lab/verify.py
 ```
 
+For the local chart, install Helm 3 and replace the last Python command with
+`python3 -Bu deploy/kubernetes/lab/verify_helm.py`. The [Helm check](../../deploy/kubernetes/lab/verify_helm.py)
+packages the chart, runs `helm install`, restarts the Deployment, then runs
+`helm upgrade` with a different settings Secret and rotates the metrics key.
+It verifies revision 2, rolls back to revision 1 as revision 3 and checks recovery
+before `helm uninstall`. The lab adds its fixture and monitoring configuration
+through a temporary post-renderer. The image stays fixed throughout.
+This test uses a local archive. Registry installation is a separate check.
+
 On Linux use `openssl` from PATH instead of exporting OPENSSL.
 The [runner](../../deploy/kubernetes/lab/run.py) pins the kubeconfig and context shown above. It
 creates a fresh `threads-check-…` namespace and generates temporary TLS,
